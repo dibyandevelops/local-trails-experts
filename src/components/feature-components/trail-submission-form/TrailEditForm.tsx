@@ -17,6 +17,7 @@ import { fetchTrailById, updateTrail, uploadTrailRoute } from '@/services/trails
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { apiClient } from '@/services/api/client';
 import StoreLocationPicker from '@/components/feature-components/store-locator/store-location-picker';
+import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 
 type FormValues = {
   name: string;
@@ -30,6 +31,7 @@ type FormValues = {
   elevation_gain_m: string;
   estimated_time_hours: string;
   komoot_embed_url: string;
+  youtube_video_url: string;
   safety_labels: TrailSafetyLabel[];
   acceptTerms: boolean;
 };
@@ -98,6 +100,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       elevation_gain_m: toStringOrEmpty(trail?.elevation_gain_m),
       estimated_time_hours: toStringOrEmpty(trail?.estimated_time_hours),
       komoot_embed_url: trail?.komoot_embed_url ?? '',
+      youtube_video_url: trail?.youtube_video_url ?? '',
       safety_labels:
         (trail?.safety_labels && trail.safety_labels.length > 0
           ? (trail.safety_labels as TrailSafetyLabel[])
@@ -144,6 +147,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
   const estimatedTimeValue = watch('estimated_time_hours') || '';
   const komootPreviewUrl = normalizeKomootEmbedInput(komootValue);
   const komootLooksValid = komootPreviewUrl ? isKomootEmbedUrl(komootPreviewUrl) : true;
+  const youtubeLooksValid = isYouTubeVideoUrlValid(watch('youtube_video_url') || '');
   const canGenerateDescription =
     Boolean(nameValue.trim()) &&
     Boolean(locationValue.trim()) &&
@@ -156,6 +160,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       setNotice('Trail updated.');
       setError(null);
       queryClient.setQueryData(QUERY_KEYS.trails.byId(trailId), nextTrail);
+      queryClient.setQueryData([...QUERY_KEYS.trails.byId(trailId), 'summary'], nextTrail);
       await queryClient.invalidateQueries({ queryKey: ['trails'] });
       await queryClient.invalidateQueries({ queryKey: ['trails-paginated'] });
       await queryClient.invalidateQueries({ queryKey: ['trails-infinite'] });
@@ -272,6 +277,10 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
   const onSubmit = (values: FormValues) => {
     setError(null);
     setNotice(null);
+    if (!isYouTubeVideoUrlValid(values.youtube_video_url || '')) {
+      setError('Enter a valid YouTube video URL or embed link.');
+      return;
+    }
 
     updateMutation.mutate({
       name: values.name.trim(),
@@ -287,6 +296,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       image_url: trailImages[0] || null,
       trail_images: trailImages,
       komoot_embed_url: normalizeKomootEmbedInput(values.komoot_embed_url) || null,
+      youtube_video_url: normalizeYouTubeVideoUrl(values.youtube_video_url) || null,
       safety_labels: values.safety_labels || [],
     });
   };
@@ -487,6 +497,22 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
                 : 'This doesn’t look like a Komoot embed link. Use Share → Embed.'}
             </p>
           )}
+        </div>
+
+        <div>
+          <label htmlFor="trail-youtube-video" className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200">
+            YouTube trail video (optional)
+          </label>
+          <input
+            id="trail-youtube-video"
+            type="text"
+            {...register('youtube_video_url')}
+            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 focus:border-transparent focus:ring-2 focus:ring-green-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            placeholder="Paste YouTube video URL or embed link"
+            maxLength={2000}
+          />
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">The video appears on the public trail page.</p>
+          {!youtubeLooksValid && <p className="mt-2 text-xs text-rose-700 dark:text-rose-300">Enter a valid YouTube video URL or embed link.</p>}
         </div>
 
         <div>

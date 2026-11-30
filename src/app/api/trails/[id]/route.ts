@@ -5,6 +5,7 @@ import { getAuthFromRequest } from '@/lib/auth';
 import { normalizeSafetyLabels } from '@/lib/trail-safety';
 import { COMMUNITY_NAME } from '@/lib/branding';
 import { rateLimit } from '@/lib/rate-limit';
+import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 
 function normalizeKomootEmbedInput(raw: string) {
   const value = raw.trim();
@@ -49,6 +50,7 @@ export async function GET(
           t.image_url,
           t.trail_images,
           t.komoot_embed_url,
+          t.youtube_video_url,
           NULL::jsonb AS route_data,
           t.created_at,
           t.updated_at,
@@ -323,6 +325,23 @@ export async function PATCH(
       body,
       'safety_labels'
     );
+    const hasYouTubeVideoField = Object.prototype.hasOwnProperty.call(
+      body,
+      'youtube_video_url'
+    );
+    const rawYouTubeVideoUrl = String(body.youtube_video_url || '').trim();
+    const youtubeVideoUrl = hasYouTubeVideoField
+      ? normalizeYouTubeVideoUrl(rawYouTubeVideoUrl)
+      : trail.youtube_video_url ?? null;
+    if (hasYouTubeVideoField && rawYouTubeVideoUrl && !youtubeVideoUrl) {
+      return NextResponse.json(
+        { error: 'Enter a valid YouTube video URL or embed link.' },
+        { status: 400 }
+      );
+    }
+    if (rawYouTubeVideoUrl.length > 2000) {
+      return NextResponse.json({ error: 'YouTube video URL is too long.' }, { status: 400 });
+    }
     const nextName = body.name ?? trail.name;
 
     const result = await pool.query(
@@ -343,9 +362,10 @@ export async function PATCH(
         image_url = $12,
         trail_images = $13,
         komoot_embed_url = $14,
-        safety_labels = $15,
+        youtube_video_url = $15,
+        safety_labels = $16,
         updated_at = NOW()
-      WHERE id = $16
+      WHERE id = $17
       RETURNING *
       `,
       [
@@ -365,6 +385,7 @@ export async function PATCH(
         body.komoot_embed_url
           ? normalizeKomootEmbedInput(body.komoot_embed_url)
           : trail.komoot_embed_url ?? null,
+        youtubeVideoUrl,
         hasSafetyLabelsField
           ? normalizeSafetyLabels(body.safety_labels)
           : trail.safety_labels ?? [],

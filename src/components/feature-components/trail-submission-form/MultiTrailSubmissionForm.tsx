@@ -17,6 +17,7 @@ import { TRAIL_DIFFICULTY_OPTIONS } from '@/services/constants/difficulty';
 import { apiClient } from '@/services/api/client';
 import { ApiPath } from '@/services/api/paths';
 import StoreLocationPicker from '@/components/feature-components/store-locator/store-location-picker';
+import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 
 const MAX_TRAILS_PER_UPLOAD = 4;
 
@@ -32,6 +33,7 @@ type TrailCreateForm = {
   elevation_gain_m: string;
   estimated_time_hours: string;
   komoot_embed_url: string;
+  youtube_video_url: string;
   image_url: string;
   safety_labels: TrailSafetyLabel[];
 };
@@ -48,6 +50,7 @@ const createInitialForm = (): TrailCreateForm => ({
   elevation_gain_m: '',
   estimated_time_hours: '',
   komoot_embed_url: '',
+  youtube_video_url: '',
   image_url: '',
   safety_labels: [...DEFAULT_TRAIL_SAFETY_LABELS],
 });
@@ -422,6 +425,10 @@ export default function MultiTrailSubmissionForm({
       const file = gpxFiles[i];
       if (!file) continue;
       if (!form.name?.trim() || !form.difficulty || !form.location?.trim() || !form.sport_type) continue;
+      if (!isYouTubeVideoUrlValid(form.youtube_video_url || '')) {
+        setError(`Trail ${i + 1}: enter a valid YouTube video URL or embed link.`);
+        return;
+      }
       valid.push({ index: i + 1, form, file });
     }
 
@@ -453,6 +460,7 @@ export default function MultiTrailSubmissionForm({
         payload.append('elevation_gain_m', (form.elevation_gain_m || '').trim());
         payload.append('estimated_time_hours', (form.estimated_time_hours || '').trim());
         payload.append('komoot_embed_url', normalizeKomootEmbedInput(form.komoot_embed_url || ''));
+        payload.append('youtube_video_url', normalizeYouTubeVideoUrl(form.youtube_video_url || '') || '');
         payload.append('image_url', (form.image_url || '').trim());
         payload.append(
           'trail_images',
@@ -858,6 +866,13 @@ export default function MultiTrailSubmissionForm({
                             : "This doesn’t look like a Komoot embed link. Use Share → Embed."}
                         </p>
                       )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200">YouTube trail video (optional)</label>
+                      <input type="text" {...register(`trails.${index}.youtube_video_url`)} className={inputClass} placeholder="Paste YouTube video URL or embed link" maxLength={2000} />
+                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">The video will appear on this trail’s public page.</p>
+                      {values[index]?.youtube_video_url?.trim() && !isYouTubeVideoUrlValid(values[index].youtube_video_url) && <p className="mt-2 text-xs text-rose-700 dark:text-rose-300">Enter a valid YouTube video URL or embed link.</p>}
                     </div>
 
                     {canEditSafetyLabels && (

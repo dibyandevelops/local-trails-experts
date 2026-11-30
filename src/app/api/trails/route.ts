@@ -9,6 +9,7 @@ import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
 import { getUniqueTrailSlug } from '@/lib/trail-slug';
 import { rateLimit } from '@/lib/rate-limit';
 import { isAllowedImageUrl } from '@/lib/image-url';
+import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 
 const MAX_TRAIL_UPLOAD_BYTES = 2 * 1024 * 1024;
 const MAX_TRAIL_IMAGES = 12;
@@ -512,6 +513,8 @@ export async function POST(request: NextRequest) {
     const komoot_embed_url = normalizeKomootEmbedInput(
       String(formData.get('komoot_embed_url') || '')
     );
+    const rawYouTubeVideoUrl = String(formData.get('youtube_video_url') || '').trim();
+    const youtube_video_url = normalizeYouTubeVideoUrl(rawYouTubeVideoUrl);
     const rawTrailImages = String(formData.get('trail_images') || '').trim();
     let trailImagesInput: string[] = [];
     if (rawTrailImages) {
@@ -597,10 +600,17 @@ export async function POST(request: NextRequest) {
       difficulty.length > 80 ||
       location.length > 240 ||
       sport_type.length > 80 ||
-      komoot_embed_url.length > MAX_TEXT_URL_LENGTH
+      komoot_embed_url.length > MAX_TEXT_URL_LENGTH ||
+      rawYouTubeVideoUrl.length > MAX_TEXT_URL_LENGTH
     ) {
       return NextResponse.json(
         { error: 'Trail details are too long.' },
+        { status: 400 }
+      );
+    }
+    if (rawYouTubeVideoUrl && !youtube_video_url) {
+      return NextResponse.json(
+        { error: 'Enter a valid YouTube video URL or embed link.' },
         { status: 400 }
       );
     }
@@ -654,10 +664,10 @@ export async function POST(request: NextRequest) {
       `
       INSERT INTO trails (
         name, slug, description, difficulty, location, latitude, longitude,
-        distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_images, komoot_embed_url, safety_labels, route_data, sport_type,
+        distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_images, komoot_embed_url, youtube_video_url, safety_labels, route_data, sport_type,
         status, submitted_by_user_id, approved_by_admin_id, approved_at, is_hidden
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18,$19,$20,$21)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20,$21,$22)
       RETURNING *
       `,
       [
@@ -674,6 +684,7 @@ export async function POST(request: NextRequest) {
         image_url || trailImagesInput[0] || null,
         trailImagesInput,
         komoot_embed_url || null,
+        youtube_video_url,
         // Public: anyone can submit safety labels; admins can still edit later.
         normalizeSafetyLabels(safetyLabelsInput),
         JSON.stringify(routeData),

@@ -82,6 +82,7 @@ export async function fetchPublicTrailByIdentifier(
       t.image_url,
       t.trail_images,
       t.komoot_embed_url,
+      t.youtube_video_url,
       NULL::jsonb AS route_data,
       t.created_at,
       t.updated_at,

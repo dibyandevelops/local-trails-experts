@@ -41,6 +41,7 @@ import {
 import { resizeImageToDataUrl } from '@/lib/image';
 import DateText from '@/components/ui/date-text';
 import { getTrailAttributionLabel } from '@/lib/trail-attribution';
+import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 import ThemedDropdown, { type ThemedDropdownItem } from '@/components/ui/themed-dropdown';
 import AppDialog from '@/components/ui/app-dialog';
 import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
@@ -414,6 +415,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const [allAssociatedExpertsOpen, setAllAssociatedExpertsOpen] = useState(false);
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+  const [youtubeVideoOpen, setYoutubeVideoOpen] = useState(false);
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const [requestDescription, setRequestDescription] = useState('');
   const [selectedExpertId, setSelectedExpertId] = useState('');
@@ -544,6 +546,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     staleTime: 60_000,
     refetchOnMount: false,
   });
+  const youtubeEmbedUrl = normalizeYouTubeVideoUrl(trail?.youtube_video_url || '');
 
   const { data: trailMapData, isLoading: loadingTrailMap } = useQuery<Trail>({
     queryKey: ['trail-map', trailId],
@@ -692,9 +695,9 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   );
 
   useEffect(() => {
-    // Keep the LocoXperts map as the default. Komoot remains an optional fallback.
-    setMapProvider('internal');
-  }, [trailId]);
+    // Show the Komoot route automatically when this trail has no local GPX route.
+    setMapProvider(!loadingTrailMap && !hasRoute && hasKomootEmbed ? 'komoot' : 'internal');
+  }, [trailId, loadingTrailMap, hasRoute, hasKomootEmbed]);
   const mapCenter = useMemo(() => {
     if (mapBounds) {
       return {
@@ -1845,6 +1848,52 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
             )}
             <CampaignSupportDropdown campaigns={activeCampaigns} />
             <TrailAlertsDropdown updates={trailUpdates} />
+            {youtubeEmbedUrl && (
+              <Dialog.Root open={youtubeVideoOpen} onOpenChange={setYoutubeVideoOpen}>
+                <Dialog.Trigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-slate-700 dark:bg-slate-900 dark:text-red-400 dark:hover:border-red-800 dark:hover:bg-red-950/40"
+                    aria-label="Watch trail video"
+                    title="Watch trail video"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+                      <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z" />
+                    </svg>
+                    <span>Trail video</span>
+                  </button>
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm" />
+                  <Dialog.Content className="fixed left-1/2 top-1/2 z-[80] w-[calc(100vw-1.5rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-700 bg-slate-950 p-4 shadow-2xl sm:p-6">
+                    <div className="mb-3 flex items-start justify-between gap-4">
+                      <div>
+                        <Dialog.Title className="text-lg font-bold text-white">{trail.name} trail video</Dialog.Title>
+                        <Dialog.Description className="mt-1 text-sm text-slate-300">YouTube video for this trail.</Dialog.Description>
+                      </div>
+                      <Dialog.Close
+                        aria-label="Close trail video"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-600 text-xl leading-none text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+                      >
+                        ×
+                      </Dialog.Close>
+                    </div>
+                    {youtubeVideoOpen && (
+                      <div className="aspect-video overflow-hidden rounded-xl bg-black">
+                        <iframe
+                          className="h-full w-full"
+                          src={youtubeEmbedUrl}
+                          title={`${trail.name} trail video`}
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                        />
+                      </div>
+                    )}
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+            )}
             <button
               type="button"
               onClick={copyTrailLink}
