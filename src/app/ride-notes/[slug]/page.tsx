@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import RideNoteChecklist from '@/components/ride-notes/ride-note-checklist';
 import RideNoteShareButton from '@/components/ride-notes/ride-note-share-button';
@@ -86,6 +87,42 @@ function renderContent(content: string) {
     accumulator.push(block);
     return accumulator;
   }, []);
+}
+
+function renderTextWithLinks(text: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const markdownLink = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = markdownLink.exec(text)) !== null) {
+    const [, label, href] = match;
+    let safeHref = '';
+    try {
+      const parsed = new URL(href);
+      if (parsed.protocol === 'https:') safeHref = parsed.toString();
+    } catch {
+      safeHref = '';
+    }
+
+    if (!safeHref) continue;
+    if (match.index > cursor) parts.push(text.slice(cursor, match.index));
+    parts.push(
+      <a
+        key={`${match.index}-${href}`}
+        href={safeHref}
+        target="_blank"
+        rel="noreferrer"
+        className="font-semibold text-emerald-800 underline decoration-emerald-400 underline-offset-2 hover:text-emerald-600 dark:text-lime-200 dark:decoration-lime-500 dark:hover:text-lime-100"
+      >
+        {label}
+      </a>
+    );
+    cursor = match.index + match[0].length;
+  }
+
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return parts.length > 0 ? parts : [text];
 }
 
 function getNoteDescription(excerpt: string | null, content: string) {
@@ -289,7 +326,7 @@ export default async function RideNoteDetailPage({ params }: RideNotePageProps) 
                 );
               }
 
-              return <p key={index}>{block.text}</p>;
+              return <p key={index}>{renderTextWithLinks(block.text)}</p>;
             })}
           </div>
 

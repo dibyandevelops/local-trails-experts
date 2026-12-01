@@ -70,7 +70,9 @@ export async function POST(
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (auth.role !== 'participant' && auth.role !== 'admin') {
+    const userResult = await pool.query('SELECT role FROM users WHERE id = $1 LIMIT 1', [auth.sub]);
+    const role = userResult.rows[0]?.role;
+    if (role !== 'participant' && role !== 'admin') {
       return NextResponse.json(
         { error: 'Only participants or admins can submit trail reviews.' },
         { status: 403 }
@@ -87,7 +89,7 @@ export async function POST(
 
     const comment = body.comment?.trim() || null;
 
-    if (auth.role === 'participant') {
+    if (role === 'participant') {
       const eligibility = await pool.query(
         `
         SELECT 1

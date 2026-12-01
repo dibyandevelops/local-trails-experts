@@ -24,6 +24,7 @@ const FundraisingCampaignsPanel = dynamic(() => import('@/components/admin/fundr
 const OrganizationOpsPanel = dynamic(() => import('@/components/admin/organization-ops-panel'), { loading: AdminPanelLoading });
 const HazardousTrailsPanel = dynamic(() => import('@/components/admin/hazardous-trails-panel'), { loading: AdminPanelLoading });
 const PendingTrailsPanel = dynamic(() => import('@/components/admin/pending-trails-panel'), { loading: AdminPanelLoading });
+const TrailFeedbackPanel = dynamic(() => import('@/components/admin/trail-feedback-panel'), { loading: AdminPanelLoading });
 const UsersPanel = dynamic(() => import('@/components/admin/users-panel'), { loading: AdminPanelLoading });
 const MarketplaceModerationPanel = dynamic(() => import('@/components/admin/marketplace-moderation-panel'), { loading: AdminPanelLoading });
 const ResourcesAdminPanel = dynamic(() => import('@/components/admin/resources-admin-panel'), { loading: AdminPanelLoading });
@@ -209,6 +210,7 @@ export default function AdminPage() {
         <OrganizationMembersPanel />
         <FundraisingCampaignsPanel />
         <OrganizationOpsPanel />
+        <TrailFeedbackPanel />
         <HazardousTrailsPanel />
         <PendingTrailsPanel />
       </AdminSection>

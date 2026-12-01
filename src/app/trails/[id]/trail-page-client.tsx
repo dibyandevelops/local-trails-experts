@@ -453,6 +453,11 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const [reviewAcceptTerms, setReviewAcceptTerms] = useState(false);
   const [reviewMessage, setReviewMessage] = useState<string | null>(null);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [feedbackType, setFeedbackType] = useState<'review' | 'condition' | 'hazard' | 'route_correction' | 'trail_details'>('review');
+  const [feedbackDetails, setFeedbackDetails] = useState('');
+  const [feedbackObservedAt, setFeedbackObservedAt] = useState('');
+  const [feedbackGpxFile, setFeedbackGpxFile] = useState<File | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [sportTypeDraft, setSportTypeDraft] = useState<Trail['sport_type']>('mtb');
   const [sportSafetyModalOpen, setSportSafetyModalOpen] = useState(false);
   const [hazardModalOpen, setHazardModalOpen] = useState(false);
@@ -547,6 +552,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     refetchOnMount: false,
   });
   const youtubeEmbedUrl = normalizeYouTubeVideoUrl(trail?.youtube_video_url || '');
+  const canonicalTrailId = trail?.id || trailId;
 
   const { data: trailMapData, isLoading: loadingTrailMap } = useQuery<Trail>({
     queryKey: ['trail-map', trailId],
@@ -609,12 +615,29 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     queryFn: ({ signal }) => fetchTrailReviews(trailId, signal),
     enabled: loadSecondaryDetails && Boolean(trailId),
   });
+  const { data: recentTrailFeedback = [] } = useQuery<Array<{
+    id: string;
+    report_type: 'condition' | 'hazard' | 'route_correction' | 'trail_details';
+    details: string;
+    observed_at: string | null;
+    status: 'pending' | 'verified';
+    created_at: string;
+  }>>({
+    queryKey: ['trail-feedback', canonicalTrailId],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/trails/${canonicalTrailId}/feedback`, { signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'Failed to load trail feedback');
+      return Array.isArray(data?.reports) ? data.reports : [];
+    },
+    enabled: Boolean(trail?.id),
+    staleTime: 60_000,
+  });
   const { data: joinedEvents = [] } = useQuery({
     queryKey: QUERY_KEYS.events.joinedByParticipant,
     queryFn: ({ signal }) => fetchMyParticipantEvents(signal),
     enabled: currentUser?.role === 'participant',
   });
-  const canonicalTrailId = trail?.id || trailId;
   const { data: savedTrailState } = useQuery<{ saved: boolean }>({
     queryKey: ['saved-trail', canonicalTrailId, currentUser?.id],
     queryFn: async ({ signal }) => {
@@ -819,6 +842,30 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     },
   });
 
+  const feedbackReportMutation = useMutation({
+    mutationFn: async () => {
+      const form = new FormData();
+      form.set('report_type', feedbackType);
+      form.set('details', feedbackDetails);
+      if (feedbackObservedAt) form.set('observed_at', feedbackObservedAt);
+      if (feedbackType === 'route_correction' && feedbackGpxFile) form.set('gpx_file', feedbackGpxFile);
+      const response = await fetch(`/api/trails/${canonicalTrailId}/feedback`, { method: 'POST', body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'Failed to send feedback');
+      return data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['trail-feedback', canonicalTrailId] });
+      setFeedbackMessage('Thanks. Your feedback has been sent for review.');
+      setFeedbackDetails('');
+      setFeedbackObservedAt('');
+      setFeedbackGpxFile(null);
+    },
+    onError: (error) => {
+      setFeedbackMessage(error instanceof Error ? error.message : 'Failed to send feedback.');
+    },
+  });
+
   const savedTrailMutation = useMutation({
     mutationFn: async (saved: boolean) => {
       const response = await fetch(`/api/trails/${canonicalTrailId}/save`, {
@@ -1015,7 +1062,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const isOwnerExpert =
     currentUser?.role === 'expert' && trail?.submitted_by_user_id === currentUser?.id;
   const canManageTrail = isAdmin || isOwnerExpert;
-  const canFlagHazard = currentUser?.role === 'admin' || currentUser?.role === 'expert';
   const shuttleEligible = isShuttleEligibleSport(trail?.sport_type);
   const canUploadPhotos = canManageTrail;
   const canCreateEvent = currentUser?.role === 'admin' || currentUser?.role === 'expert';
@@ -1380,7 +1426,8 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
 
   const handleOpenReviewModal = () => {
     if (loadingCurrentUser) {
-      setReviewMessage('Checking your account. Please try again in a second.');
+      setFeedbackMessage('Checking your account. You can continue in a moment.');
+      setReviewModalOpen(true);
       return;
     }
     if (!currentUser) {
@@ -1391,19 +1438,18 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
       window.dispatchEvent(
         new CustomEvent('open-login', {
           detail: {
-            message: 'Login to review this trail.',
+            message: 'Login to share feedback about this trail.',
             next,
           },
         })
       );
       return;
     }
-    if (!canReviewTrail) {
-      setReviewMessage('You can review this trail only after joining a ride.');
-      setReviewModalOpen(true);
-      return;
-    }
     setReviewMessage(null);
+    setFeedbackMessage(null);
+    setFeedbackType('review');
+    setReviewRating(existingReview?.rating || 5);
+    setReviewComment(existingReview?.comment || '');
     setReviewModalOpen(true);
   };
 
@@ -1472,16 +1518,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
           : 'Save trail',
       onSelect: handleToggleSavedTrail,
       disabled: savedTrailMutation.isPending,
-    },
-    {
-      label: !currentUser
-        ? 'Write Review (Login)'
-        : !canReviewTrail
-          ? 'Write Review (Join First)'
-          : existingReview
-            ? 'Update Review'
-            : 'Write Review',
-      onSelect: handleOpenReviewModal,
     },
     ...(komootNavigateUrl
       ? [
@@ -1581,21 +1617,12 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
           } as ThemedDropdownItem,
         ]
       : []),
-    ...(!isAdmin && canFlagHazard
-      ? [
-          {
-            label: 'Report hazard',
-            onSelect: () => setHazardModalOpen(true),
-            separatorBefore: true,
-          } as ThemedDropdownItem,
-        ]
-      : []),
     ...(canManageTrail
       ? [
           {
             label: 'Change cover',
             onSelect: () => setCoverModalOpen(true),
-            separatorBefore: !isAdmin && !canFlagHazard,
+            separatorBefore: !isAdmin,
           } as ThemedDropdownItem,
         ]
       : []),
@@ -1604,7 +1631,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
           {
             label: photoUploading ? 'Uploading photos...' : 'Upload photos',
             onSelect: () => photoInputRef.current?.click(),
-            separatorBefore: !canManageTrail && !(!isAdmin && canFlagHazard),
+            separatorBefore: !canManageTrail,
           } as ThemedDropdownItem,
         ]
       : []),
@@ -1894,6 +1921,13 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 </Dialog.Portal>
               </Dialog.Root>
             )}
+            <button
+              type="button"
+              onClick={handleOpenReviewModal}
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-lime-300 px-4 text-xs font-black text-emerald-950 shadow-sm transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+            >
+              Ridden this trail recently?
+            </button>
             <button
               type="button"
               onClick={copyTrailLink}
@@ -2408,8 +2442,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         </section>
       )}
 
-      {(loadingReviews || Boolean(reviewData?.reviews?.length)) && (
-        <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
               Reviews
@@ -2417,13 +2450,17 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
             <h2 className="mt-2 text-lg font-semibold text-gray-900 dark:text-white">
               Trail ratings & feedback
             </h2>
-            <div className="mt-2 flex items-center gap-3 text-sm text-gray-600 dark:text-slate-300">
-              <span className="text-xl font-semibold text-gray-900 dark:text-white">
-                {reviewSummary.averageRating.toFixed(1)}
-              </span>
-              {renderStars(reviewSummary.averageRating)}
-              <span>({reviewSummary.count} reviews)</span>
-            </div>
+            {reviewSummary.count > 0 ? (
+              <div className="mt-2 flex items-center gap-3 text-sm text-gray-600 dark:text-slate-300">
+                <span className="text-xl font-semibold text-gray-900 dark:text-white">
+                  {reviewSummary.averageRating.toFixed(1)}
+                </span>
+                {renderStars(reviewSummary.averageRating)}
+                <span>({reviewSummary.count} reviews)</span>
+              </div>
+            ) : !loadingReviews ? (
+              <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">No rider reviews yet.</p>
+            ) : null}
           </div>
           <div className="mt-4 space-y-3">
             {loadingReviews ? (
@@ -2468,8 +2505,31 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               ))
             )}
           </div>
+          {recentTrailFeedback.length > 0 && (
+            <div className="mt-6 border-t border-gray-200 pt-4 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white">Recent trail reports</h3>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {recentTrailFeedback.map((report) => (
+                  <article key={report.id} className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-950/50">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-lime-200">
+                        {report.report_type.replace('_', ' ')}
+                      </span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${report.status === 'verified' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'}`}>
+                        {report.status === 'verified' ? 'Verified' : 'Rider reported · unverified'}
+                      </span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700 dark:text-slate-200">{report.details}</p>
+                    <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
+                      {report.observed_at ? <>Observed <DateText value={report.observed_at} pattern="PPP" /> · </> : null}
+                      Reported <DateText value={report.created_at} pattern="PPP" />
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
-      )}
 
 
 
@@ -2704,44 +2764,91 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
 
       <AppDialog
         open={reviewModalOpen}
-        onOpenChange={setReviewModalOpen}
-        title={existingReview ? 'Update Your Review' : 'Review This Trail'}
-        description="Share your experience to help other riders."
+        onOpenChange={(open) => {
+          setReviewModalOpen(open);
+          if (!open) {
+            setFeedbackMessage(null);
+            setReviewMessage(null);
+          }
+        }}
+        title="Ridden this trail recently?"
+        description="Help other riders with a review, a current condition report, or a suggested correction."
       >
-            <form
-              onSubmit={async (event) => {
-                event.preventDefault();
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setReviewMessage(null);
+            setFeedbackMessage(null);
+            if (feedbackType === 'review') {
+              if (!canReviewTrail) {
+                setReviewMessage('To leave a rating, join a ride on this trail first. You can still send a condition or route report.');
+                return;
+              }
+              if (!reviewAcceptTerms) {
+                setReviewMessage('Please accept the terms before submitting.');
+                return;
+              }
+              await reviewMutation.mutateAsync({ rating: reviewRating, comment: reviewComment });
+              setReviewMessage(existingReview ? 'Your review has been updated.' : 'Thanks. Your review has been shared.');
+              return;
+            }
+            if (!currentUser) {
+              setFeedbackMessage('Please sign in to send trail feedback.');
+              return;
+            }
+            if (!reviewAcceptTerms) {
+              setFeedbackMessage('Please accept the terms before submitting.');
+              return;
+            }
+            if (['condition', 'hazard'].includes(feedbackType) && !feedbackObservedAt) {
+              setFeedbackMessage('Add the date you observed this condition.');
+              return;
+            }
+            if (feedbackType === 'route_correction' && !feedbackGpxFile) {
+              setFeedbackMessage('Choose the corrected GPX file to continue.');
+              return;
+            }
+            await feedbackReportMutation.mutateAsync();
+          }}
+          className="mt-4 grid gap-4"
+        >
+          <div>
+            <label htmlFor="trail-feedback-type" className="mb-1 block text-sm font-semibold text-gray-800 dark:text-slate-100">What would you like to share?</label>
+            <select
+              id="trail-feedback-type"
+              value={feedbackType}
+              onChange={(event) => {
+                setFeedbackType(event.target.value as typeof feedbackType);
+                setFeedbackMessage(null);
                 setReviewMessage(null);
-                if (!canReviewTrail) {
-                  setReviewMessage('You can review this trail only after joining a ride.');
-                  return;
-                }
-                if (!reviewAcceptTerms) {
-                  setReviewMessage('Please accept the terms before submitting your review.');
-                  return;
-                }
-                await reviewMutation.mutateAsync({
-                  rating: reviewRating,
-                  comment: reviewComment,
-                });
               }}
-              className="mt-4 grid gap-3"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
+              <option value="review">Review my ride</option>
+              <option value="condition">Trail condition</option>
+              <option value="hazard">Safety hazard</option>
+              <option value="route_correction">Incorrect route / GPX</option>
+              <option value="trail_details">Incorrect trail details</option>
+            </select>
+          </div>
+
+          {feedbackType === 'review' ? (
+            <>
+              {!canReviewTrail && (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                  To leave a rating, join a ride on this trail first. Condition and route reports are open to any signed-in rider.
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-3">
-                <label className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                  Rating
-                </label>
+                <label htmlFor="trail-feedback-rating" className="text-sm font-semibold text-gray-800 dark:text-slate-100">Rating</label>
                 <select
+                  id="trail-feedback-rating"
                   value={reviewRating}
                   onChange={(event) => setReviewRating(Number(event.target.value))}
                   disabled={!canReviewTrail}
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
-                  {[5, 4, 3, 2, 1].map((value) => (
-                    <option key={`trail-rating-${value}`} value={value}>
-                      {value} star{value > 1 ? 's' : ''}
-                    </option>
-                  ))}
+                  {[5, 4, 3, 2, 1].map((value) => <option key={`trail-rating-${value}`} value={value}>{value} star{value > 1 ? 's' : ''}</option>)}
                 </select>
                 {renderStars(reviewRating)}
               </div>
@@ -2750,40 +2857,53 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 onChange={(event) => setReviewComment(event.target.value)}
                 rows={4}
                 disabled={!canReviewTrail}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 placeholder="Share what riders should expect on this trail."
               />
-              <label className="flex items-start gap-2 text-xs text-gray-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={reviewAcceptTerms}
-                  onChange={(event) => setReviewAcceptTerms(event.target.checked)}
-                  disabled={!canReviewTrail}
-                  className="mt-0.5 h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500"
-                />
-                <span>
-                  I agree to the{' '}
-                  <a href="/terms" className="font-semibold text-emerald-700 hover:underline">
-                    Terms &amp; Conditions
-                  </a>{' '}
-                  and{' '}
-                  <a href="/privacy" className="font-semibold text-emerald-700 hover:underline">
-                    Privacy Policy
-                  </a>
-                  .
-                </span>
-              </label>
-              {reviewMessage && (
-                <p className="text-xs text-emerald-800 dark:text-emerald-200">{reviewMessage}</p>
+            </>
+          ) : (
+            <>
+              {['condition', 'hazard'].includes(feedbackType) && (
+                <div>
+                  <label htmlFor="trail-feedback-observed-at" className="mb-1 block text-sm font-semibold text-gray-800 dark:text-slate-100">When did you see it?</label>
+                  <input id="trail-feedback-observed-at" type="date" value={feedbackObservedAt} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setFeedbackObservedAt(event.target.value)} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
+                </div>
               )}
-              <button
-                type="submit"
-                disabled={reviewMutation.isPending || !reviewAcceptTerms || !canReviewTrail}
-                className="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {reviewMutation.isPending ? 'Saving...' : existingReview ? 'Update Review' : 'Submit Review'}
-                </button>
-              </form>
+              {feedbackType === 'route_correction' && (
+                <div>
+                  <label htmlFor="trail-feedback-gpx" className="mb-1 block text-sm font-semibold text-gray-800 dark:text-slate-100">Corrected GPX route</label>
+                  <input id="trail-feedback-gpx" type="file" accept=".gpx,application/gpx+xml" onChange={(event) => setFeedbackGpxFile(event.target.files?.[0] || null)} className="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:px-3 file:py-2 file:font-semibold file:text-emerald-900 dark:text-slate-200 dark:file:bg-emerald-950/50 dark:file:text-emerald-100" />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">GPX up to 2 MB. It will be reviewed before it can replace the published route.</p>
+                </div>
+              )}
+              <textarea
+                value={feedbackDetails}
+                onChange={(event) => setFeedbackDetails(event.target.value)}
+                rows={4}
+                minLength={10}
+                maxLength={2000}
+                required
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                placeholder={feedbackType === 'condition' ? 'Describe the current surface or trail access.' : feedbackType === 'hazard' ? 'Describe the hazard and where riders will encounter it.' : feedbackType === 'route_correction' ? 'What is wrong with the current route? Where should the corrected line go?' : 'Which trail detail is incorrect, and what should it say?'}
+              />
+            </>
+          )}
+
+          <label className="flex items-start gap-2 text-xs text-gray-700 dark:text-slate-300">
+            <input type="checkbox" checked={reviewAcceptTerms} onChange={(event) => setReviewAcceptTerms(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>I agree to the <a href="/terms" className="font-semibold text-emerald-700 hover:underline">Terms &amp; Conditions</a> and <a href="/privacy" className="font-semibold text-emerald-700 hover:underline">Privacy Policy</a>.</span>
+          </label>
+          {(reviewMessage || feedbackMessage) && (
+            <p role="status" className="text-sm text-emerald-800 dark:text-emerald-200">{reviewMessage || feedbackMessage}</p>
+          )}
+          <button
+            type="submit"
+            disabled={reviewMutation.isPending || feedbackReportMutation.isPending || !reviewAcceptTerms || (feedbackType === 'review' && !canReviewTrail)}
+            className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {reviewMutation.isPending || feedbackReportMutation.isPending ? 'Sending...' : feedbackType === 'review' ? existingReview ? 'Update Review' : 'Submit Review' : 'Send for Review'}
+          </button>
+        </form>
       </AppDialog>
 
       <Dialog.Root open={createEventOpen} onOpenChange={setCreateEventOpen}>
@@ -2900,7 +3020,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         </Dialog.Root>
       )}
 
-      {canFlagHazard && (
+      {isAdmin && (
         <AppDialog
           open={hazardModalOpen}
           onOpenChange={setHazardModalOpen}
