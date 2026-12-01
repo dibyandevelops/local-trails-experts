@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import HomeTrailSearch from '@/components/home/home-trail-search';
+import RandomTrailPicker from '@/components/home/random-trail-picker';
 import ListTrailCta from '@/components/home/list-trail-cta';
 import { getHomeFeaturedTrails, getHomeSpotlight } from '@/lib/data/public-home';
 import { getPublicRideNotes, type PublicRideNote } from '@/lib/data/public-ride-notes';
@@ -97,6 +98,7 @@ export async function HomePage({ locale = DEFAULT_LOCALE }: { locale?: Locale })
               {copy.heroDescription}
             </p>
             <HomeTrailSearch featuredTrails={featuredTrails} copy={copy.search} />
+            <RandomTrailPicker />
 
             <div className="mt-5 grid max-w-3xl gap-3 sm:grid-cols-2">
               <ListTrailCta

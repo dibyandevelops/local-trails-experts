@@ -18,6 +18,8 @@ type TrailsPageHeaderProps = {
   canUploadTrails: boolean;
   onViewModeChange: (mode: TrailsViewMode) => void;
   onOpenFilters: () => void;
+  onPickRandomTrail: () => void;
+  isPickingRandomTrail: boolean;
   onUploadTrails: () => void;
   onPlanWithGuide: () => void;
   onSearchInputChange: (value: string) => void;
@@ -33,6 +35,8 @@ export function TrailsPageHeader({
   canUploadTrails,
   onViewModeChange,
   onOpenFilters,
+  onPickRandomTrail,
+  isPickingRandomTrail,
   onUploadTrails,
   onPlanWithGuide,
   onSearchInputChange,
@@ -64,6 +68,17 @@ export function TrailsPageHeader({
 
         <div className="flex flex-wrap items-center gap-2">
           <TrailViewToggle value={viewMode} onChange={onViewModeChange} />
+          <button
+            type="button"
+            onClick={onPickRandomTrail}
+            disabled={isPickingRandomTrail}
+            className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-950 shadow-sm transition hover:bg-amber-100 disabled:cursor-wait disabled:opacity-60 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-900/50"
+          >
+            <svg viewBox="0 0 20 20" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 4h3v3M3 6h2.5c3.8 0 5.2 8 9 8H17M14 12l3 2-3 2M3 14h2.5c1.6 0 2.8-1.4 3.8-3M11 7c1-1.4 2-3 3.5-3H17M14 2l3 2-3 2" />
+            </svg>
+            {isPickingRandomTrail ? 'Finding a trail…' : 'Surprise me'}
+          </button>
           <button
             type="button"
             onClick={onOpenFilters}

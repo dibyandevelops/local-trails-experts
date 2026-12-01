@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Trail } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -19,6 +19,7 @@ import {
   TRAIL_SORT_OPTIONS,
 } from '@/components/feature-components/trails/trails-page-options';
 import { useTrailsPageData } from '@/hooks/trails/use-trails-page-data';
+import { fetchTrailsPaginated } from '@/services/trails/trails.service';
 import {
   usePageShowReset,
   useSyncOpenFilters,
@@ -33,6 +34,7 @@ import { TrailsFilterDialog } from '@/components/feature-components/trails/trail
 import { TrailsResults } from '@/components/feature-components/trails/trails-results';
 import {
   CreateTrailEventDialog,
+  RandomTrailDialog,
   TrailMapDialog,
   TrailsToast,
 } from '@/components/feature-components/trails/trails-page-dialogs';
@@ -69,6 +71,11 @@ function openTrailsRegisterPrompt(message: string) {
 function TrailsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [randomTrailDialogOpen, setRandomTrailDialogOpen] = useState(false);
+  const [randomTrail, setRandomTrail] = useState<Trail | null>(null);
+  const [randomTrailMatchesCount, setRandomTrailMatchesCount] = useState(0);
+  const [pickingRandomTrail, setPickingRandomTrail] = useState(false);
+  const [randomTrailError, setRandomTrailError] = useState('');
 
   const {
     filtersOpen,
@@ -440,6 +447,32 @@ function TrailsPageContent() {
     void fetchNextPage();
   };
 
+  const pickRandomTrail = useCallback(async () => {
+    setRandomTrailDialogOpen(true);
+    setPickingRandomTrail(true);
+    setRandomTrail(null);
+    setRandomTrailError('');
+    try {
+      const result = await fetchTrailsPaginated({
+        ...filterQuery,
+        sort: 'random',
+        randomSeed: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
+        offset: 0,
+        pageSize: 1,
+      });
+      setRandomTrailMatchesCount(result.pagination.total);
+      if (!result.trails.length) {
+        setRandomTrailError('No trails match your current filters. Try adjusting them and shuffle again.');
+      } else {
+        setRandomTrail(result.trails[0]);
+      }
+    } catch (cause) {
+      setRandomTrailError(cause instanceof Error ? cause.message : 'Could not pick a trail right now. Please try again.');
+    } finally {
+      setPickingRandomTrail(false);
+    }
+  }, [filterQuery]);
+
   return (
     <div className="space-y-6">
       <TrailsPageHeader
@@ -450,6 +483,8 @@ function TrailsPageContent() {
         canUploadTrails={user?.role === 'admin' || user?.role === 'expert' || user?.role === 'participant'}
         onViewModeChange={setViewMode}
         onOpenFilters={() => setFiltersOpen(true)}
+        onPickRandomTrail={() => void pickRandomTrail()}
+        isPickingRandomTrail={pickingRandomTrail}
         onUploadTrails={() => router.push('/upload')}
         onPlanWithGuide={() => openTrailRequest()}
         onSearchInputChange={setSearchInput}
@@ -544,6 +579,20 @@ function TrailsPageContent() {
           void refetchMapTrail();
         }}
         onMapStyleModeChange={setMapStyleMode}
+      />
+
+      <RandomTrailDialog
+        open={randomTrailDialogOpen}
+        trail={randomTrail}
+        matchesCount={randomTrailMatchesCount}
+        loading={pickingRandomTrail}
+        error={randomTrailError}
+        onOpenChange={setRandomTrailDialogOpen}
+        onShuffle={() => void pickRandomTrail()}
+        onOpenTrail={(selectedTrail) => {
+          setRandomTrailDialogOpen(false);
+          router.push(`/trails/${selectedTrail.slug || selectedTrail.id}`);
+        }}
       />
 
       <TrailImageCarouselModal
