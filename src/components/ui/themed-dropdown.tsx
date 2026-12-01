@@ -55,7 +55,7 @@ export default function ThemedDropdown({
         >
           {items.map((item) => {
             const commonClass =
-              'block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm leading-tight text-gray-700 outline-none transition-colors data-[highlighted]:bg-gray-100 data-[highlighted]:text-gray-900 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-slate-200 dark:data-[highlighted]:bg-emerald-900/30 dark:data-[highlighted]:text-emerald-100';
+              'block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm leading-tight text-gray-700 !outline-none transition-colors data-[highlighted]:bg-gray-100 data-[highlighted]:text-gray-900 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-slate-200 dark:data-[highlighted]:bg-emerald-900/30 dark:data-[highlighted]:text-emerald-100';
             const toneClass =
               item.tone === 'danger'
                 ? 'text-red-700 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-800 dark:text-red-300 dark:data-[highlighted]:bg-red-950/40 dark:data-[highlighted]:text-red-200'
