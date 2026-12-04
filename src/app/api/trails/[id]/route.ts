@@ -355,9 +355,9 @@ export async function PATCH(
       return NextResponse.json({ error: 'Choose valid trail suitability activities.' }, { status: 400 });
     }
     const nextSportType = body.sport_type ?? trail.sport_type ?? 'mtb';
-    const suitableActivities = (hasSuitableActivitiesField
-      ? normalizeTrailSuitability(body.suitable_activities)
-      : trail.suitable_activities ?? []).filter((activity) => activity !== nextSportType);
+    const suitableActivities = normalizeTrailSuitability(
+      hasSuitableActivitiesField ? body.suitable_activities : trail.suitable_activities
+    ).filter((activity) => activity !== nextSportType);
     const nextName = body.name ?? trail.name;
 
     const result = await pool.query(
