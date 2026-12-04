@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { Trail } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
 import { normalizeSafetyLabels } from '@/lib/trail-safety';
+import { isTrailSuitability, normalizeTrailSuitability } from '@/lib/trail-suitability';
 import { parseGPX } from '@/lib/gpx-parser';
 import { DEFAULT_TRAIL_SPORT } from '@/services/constants/sports';
 import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
@@ -568,6 +569,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const rawSuitableActivities = String(formData.get('suitable_activities') || '').trim();
+    let suitableActivitiesInput: unknown = [];
+    if (rawSuitableActivities) {
+      try {
+        suitableActivitiesInput = JSON.parse(rawSuitableActivities);
+      } catch {
+        return NextResponse.json({ error: 'Choose valid trail suitability activities.' }, { status: 400 });
+      }
+    }
+    if (
+      !Array.isArray(suitableActivitiesInput) ||
+      suitableActivitiesInput.some((value) => !isTrailSuitability(value))
+    ) {
+      return NextResponse.json({ error: 'Choose valid trail suitability activities.' }, { status: 400 });
+    }
+    const suitableActivities = normalizeTrailSuitability(suitableActivitiesInput).filter(
+      (activity) => activity !== sport_type
+    );
+
     const gpxFile = formData.get('gpx_file') as File | null;
     if (!gpxFile) {
       return NextResponse.json(
@@ -664,10 +684,10 @@ export async function POST(request: NextRequest) {
       `
       INSERT INTO trails (
         name, slug, description, difficulty, location, latitude, longitude,
-        distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_images, komoot_embed_url, youtube_video_url, safety_labels, route_data, sport_type,
+        distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_images, komoot_embed_url, youtube_video_url, safety_labels, route_data, sport_type, suitable_activities,
         status, submitted_by_user_id, approved_by_admin_id, approved_at, is_hidden
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20,$21,$22)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20,$21,$22,$23)
       RETURNING *
       `,
       [
@@ -689,6 +709,7 @@ export async function POST(request: NextRequest) {
         normalizeSafetyLabels(safetyLabelsInput),
         JSON.stringify(routeData),
         sport_type,
+        suitableActivities,
         trailStatus,
         auth.sub,
         isAdmin ? auth.sub : null,

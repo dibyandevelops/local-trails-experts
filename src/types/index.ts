@@ -22,7 +22,10 @@ export type SportType =
   | 'local_tour'
   | 'road_cycling'
   | 'xc_trails'
-  | 'gravel_rides';
+  | 'gravel_rides'
+  | 'dirt_bike_riding';
+
+export type TrailSuitability = Exclude<SportType, 'training' | 'local_tour'>;
 
 export interface RoutePoint {
   latitude: number;
@@ -47,6 +50,7 @@ export interface Trail {
   description: string | null;
   difficulty: Difficulty;
   sport_type?: SportType | null;
+  suitable_activities?: TrailSuitability[] | null;
   location: string;
   safety_labels?: string[] | null;
   is_hazardous?: boolean | null;

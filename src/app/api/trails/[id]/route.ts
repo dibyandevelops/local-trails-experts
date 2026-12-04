@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { Trail } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
 import { normalizeSafetyLabels } from '@/lib/trail-safety';
+import { isTrailSuitability, normalizeTrailSuitability } from '@/lib/trail-suitability';
 import { COMMUNITY_NAME } from '@/lib/branding';
 import { rateLimit } from '@/lib/rate-limit';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
@@ -36,6 +37,7 @@ export async function GET(
           t.description,
           t.difficulty,
           t.sport_type,
+          t.suitable_activities,
           t.location,
           t.safety_labels,
           t.is_hazardous,
@@ -325,6 +327,10 @@ export async function PATCH(
       body,
       'safety_labels'
     );
+    const hasSuitableActivitiesField = Object.prototype.hasOwnProperty.call(
+      body,
+      'suitable_activities'
+    );
     const hasYouTubeVideoField = Object.prototype.hasOwnProperty.call(
       body,
       'youtube_video_url'
@@ -342,6 +348,16 @@ export async function PATCH(
     if (rawYouTubeVideoUrl.length > 2000) {
       return NextResponse.json({ error: 'YouTube video URL is too long.' }, { status: 400 });
     }
+    if (
+      hasSuitableActivitiesField &&
+      (!Array.isArray(body.suitable_activities) || body.suitable_activities.some((value) => !isTrailSuitability(value)))
+    ) {
+      return NextResponse.json({ error: 'Choose valid trail suitability activities.' }, { status: 400 });
+    }
+    const nextSportType = body.sport_type ?? trail.sport_type ?? 'mtb';
+    const suitableActivities = (hasSuitableActivitiesField
+      ? normalizeTrailSuitability(body.suitable_activities)
+      : trail.suitable_activities ?? []).filter((activity) => activity !== nextSportType);
     const nextName = body.name ?? trail.name;
 
     const result = await pool.query(
@@ -364,8 +380,9 @@ export async function PATCH(
         komoot_embed_url = $14,
         youtube_video_url = $15,
         safety_labels = $16,
+        suitable_activities = $17,
         updated_at = NOW()
-      WHERE id = $17
+      WHERE id = $18
       RETURNING *
       `,
       [
@@ -373,7 +390,7 @@ export async function PATCH(
         trail.slug,
         body.description ?? trail.description,
         body.difficulty ?? trail.difficulty,
-        body.sport_type ?? trail.sport_type ?? 'mtb',
+        nextSportType,
         body.location ?? trail.location,
         body.latitude ?? trail.latitude,
         body.longitude ?? trail.longitude,
@@ -389,6 +406,7 @@ export async function PATCH(
         hasSafetyLabelsField
           ? normalizeSafetyLabels(body.safety_labels)
           : trail.safety_labels ?? [],
+        suitableActivities,
         id,
       ]
     );

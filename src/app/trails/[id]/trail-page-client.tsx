@@ -42,6 +42,7 @@ import { resizeImageToDataUrl } from '@/lib/image';
 import DateText from '@/components/ui/date-text';
 import { getTrailAttributionLabel } from '@/lib/trail-attribution';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import { normalizeTrailSuitability, TRAIL_SUITABILITY_OPTIONS } from '@/lib/trail-suitability';
 import ThemedDropdown, { type ThemedDropdownItem } from '@/components/ui/themed-dropdown';
 import AppDialog from '@/components/ui/app-dialog';
 import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
@@ -553,6 +554,10 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   });
   const youtubeEmbedUrl = normalizeYouTubeVideoUrl(trail?.youtube_video_url || '');
   const canonicalTrailId = trail?.id || trailId;
+  const otherActivityLabels = normalizeTrailSuitability(trail?.suitable_activities)
+    .filter((activity) => activity !== trail?.sport_type)
+    .map((activity) => TRAIL_SUITABILITY_OPTIONS.find((option) => option.value === activity)?.label)
+    .filter((label): label is string => Boolean(label));
 
   const { data: trailMapData, isLoading: loadingTrailMap } = useQuery<Trail>({
     queryKey: ['trail-map', trailId],
@@ -2128,6 +2133,11 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               {trail.sport_type && (
                 <span className="rounded-full border border-emerald-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:border-emerald-900 dark:bg-slate-900/60 dark:text-emerald-200">
                   {getSportLabel(trail.sport_type)}
+                </span>
+              )}
+              {otherActivityLabels.length > 0 && (
+                <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-800 dark:border-sky-900/70 dark:bg-sky-950/40 dark:text-sky-200">
+                  Also suitable for {otherActivityLabels.join(' · ')}
                 </span>
               )}
               {trail.status === 'pending' && (

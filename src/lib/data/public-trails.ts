@@ -68,6 +68,7 @@ export async function fetchPublicTrailByIdentifier(
       t.description,
       t.difficulty,
       t.sport_type,
+      t.suitable_activities,
       t.location,
       t.safety_labels,
       t.is_hazardous,

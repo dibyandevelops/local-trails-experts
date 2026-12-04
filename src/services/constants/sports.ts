@@ -11,6 +11,7 @@ export const SPORT_OPTIONS: Array<{ value: SportType; label: string }> = [
   { value: 'road_cycling', label: 'Road Cycling' },
   { value: 'xc_trails', label: 'XC Trails' },
   { value: 'gravel_rides', label: 'Gravel Rides' },
+  { value: 'dirt_bike_riding', label: 'Dirt Bike Riding' },
   { value: 'training', label: 'Training & Coaching' },
 ];
 
@@ -25,6 +26,7 @@ export const TRAIL_SPORTS: Array<{ value: SportType; label: string }> = [
   { value: 'road_cycling', label: 'Road Cycling' },
   { value: 'xc_trails', label: 'XC Trails' },
   { value: 'gravel_rides', label: 'Gravel Rides' },
+  { value: 'dirt_bike_riding', label: 'Dirt Bike Riding' },
 ];
 
 export const DEFAULT_TRAIL_SPORT: SportType = 'mtb';

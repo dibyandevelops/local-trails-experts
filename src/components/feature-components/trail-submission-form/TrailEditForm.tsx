@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRouter } from 'next/navigation';
-import type { Difficulty, SportType, Trail } from '@/types';
+import type { Difficulty, SportType, Trail, TrailSuitability } from '@/types';
 import {
   DEFAULT_TRAIL_SAFETY_LABELS,
   TRAIL_SAFETY_OPTIONS,
@@ -13,6 +13,7 @@ import {
 } from '@/lib/trail-safety';
 import { DEFAULT_TRAIL_SPORT, TRAIL_SPORTS } from '@/services/constants/sports';
 import { normalizeDifficulty, TRAIL_DIFFICULTY_OPTIONS } from '@/services/constants/difficulty';
+import { normalizeTrailSuitability, TRAIL_SUITABILITY_OPTIONS } from '@/lib/trail-suitability';
 import { fetchTrailById, updateTrail, uploadTrailRoute } from '@/services/trails/trails.service';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { apiClient } from '@/services/api/client';
@@ -24,6 +25,7 @@ type FormValues = {
   description: string;
   difficulty: Difficulty;
   sport_type: SportType;
+  suitable_activities: TrailSuitability[];
   location: string;
   latitude: string;
   longitude: string;
@@ -93,6 +95,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       description: trail?.description ?? '',
       difficulty: (normalizeDifficulty(trail?.difficulty) || 'easy') as Difficulty,
       sport_type: (trail?.sport_type as SportType) ?? DEFAULT_TRAIL_SPORT,
+      suitable_activities: normalizeTrailSuitability(trail?.suitable_activities),
       location: trail?.location ?? '',
       latitude: toStringOrEmpty(trail?.latitude),
       longitude: toStringOrEmpty(trail?.longitude),
@@ -141,6 +144,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
   const latitudeValue = watch('latitude') || '';
   const longitudeValue = watch('longitude') || '';
   const sportValue = watch('sport_type');
+  const suitableActivities = watch('suitable_activities') || [];
   const difficultyValue = watch('difficulty');
   const distanceValue = watch('distance_km') || '';
   const elevationValue = watch('elevation_gain_m') || '';
@@ -287,6 +291,9 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       description: (values.description || '').trim() || null,
       difficulty: values.difficulty,
       sport_type: values.sport_type,
+      suitable_activities: normalizeTrailSuitability(values.suitable_activities).filter(
+        (activity) => activity !== values.sport_type
+      ),
       location: values.location.trim(),
       latitude: parseOptionalNumericInput(values.latitude),
       longitude: parseOptionalNumericInput(values.longitude),
@@ -399,6 +406,39 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
             </select>
           </div>
         </div>
+
+        <fieldset className="rounded-xl border border-gray-200 p-4 dark:border-slate-700">
+          <legend className="px-1 text-sm font-medium text-gray-700 dark:text-slate-200">
+            Also suitable for
+          </legend>
+          <p className="mb-3 text-xs text-gray-500 dark:text-slate-400">
+            Select activities confirmed suitable and allowed on this trail. Dirt bike riding requires confirmed motorized access.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {TRAIL_SUITABILITY_OPTIONS.filter((option) => option.value !== sportValue).map((option) => {
+              const checked = suitableActivities.includes(option.value);
+              return (
+                <label
+                  key={option.value}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-sm ${checked ? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-lime-500 dark:bg-emerald-950/40 dark:text-lime-100' : 'border-gray-300 text-gray-700 dark:border-slate-700 dark:text-slate-200'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => {
+                      const next = event.target.checked
+                        ? [...suitableActivities, option.value]
+                        : suitableActivities.filter((activity) => activity !== option.value);
+                      setValue('suitable_activities', normalizeTrailSuitability(next), { shouldDirty: true });
+                    }}
+                    className="h-4 w-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-500"
+                  />
+                  {option.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200">
