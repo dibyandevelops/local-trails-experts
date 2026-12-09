@@ -104,7 +104,7 @@ export default function OrganizationSubscriptionSettingsPanel() {
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Subscription payment settings</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            Upload the payment QR, set the rider-facing payment note, and control whether organization payments are open.
+            New subscription payments are paused during the free organization pilot. Stored settings are retained for historical administration.
           </p>
         </div>
         <span
@@ -204,6 +204,7 @@ export default function OrganizationSubscriptionSettingsPanel() {
             <input
               type="checkbox"
               checked={isPaymentEnabled}
+              disabled
               onChange={(event) => {
                 setIsPaymentEnabled(event.target.checked);
                 setShowDisableConfirm(false);
@@ -213,7 +214,7 @@ export default function OrganizationSubscriptionSettingsPanel() {
             <span>
               <span className="block font-semibold text-gray-900 dark:text-slate-100">Allow organizations to submit subscription payments</span>
               <span className="mt-1 block text-xs leading-5 text-gray-600 dark:text-slate-300">
-                Keep this paused while the QR is missing or payment details are not ready.
+                Payment collection is disabled during the free organization pilot.
               </span>
             </span>
           </label>

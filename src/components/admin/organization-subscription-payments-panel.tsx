@@ -97,7 +97,7 @@ export default function OrganizationSubscriptionPaymentsPanel() {
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Organization subscription payments</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            Review NPR 5,000/month subscription payment proofs and activate organizations after approval.
+            Review historical organization subscription payment proofs. New payments are paused during the free pilot.
           </p>
         </div>
         <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-200">

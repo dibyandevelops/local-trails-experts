@@ -4,6 +4,7 @@ import { getAuthFromRequest } from '@/lib/auth';
 import { canAdministerOrganization } from '@/lib/organization-access';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import {
+  ORGANIZATION_PAID_SUBSCRIPTIONS_ENABLED,
   ORGANIZATION_SUBSCRIPTION_PRICE_NPR,
   ORGANIZATION_SUBSCRIPTION_PROOF_MAX_BYTES,
   getOrganizationSubscriptionAmount,
@@ -57,7 +58,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (!(await requireOrganizationAdmin(request, id))) {
       return NextResponse.json({ error: 'Organization admin access required.' }, { status: 403 });
     }
-    return NextResponse.json({ payments: await getPayments(id), monthly_price_npr: ORGANIZATION_SUBSCRIPTION_PRICE_NPR });
+    return NextResponse.json({
+      payments: await getPayments(id),
+      monthly_price_npr: ORGANIZATION_SUBSCRIPTION_PRICE_NPR,
+      payments_enabled: ORGANIZATION_PAID_SUBSCRIPTIONS_ENABLED,
+    });
   } catch (error) {
     console.error('Error fetching organization subscription payments:', error);
     return NextResponse.json({ error: 'Failed to fetch subscription payments.' }, { status: 500 });
@@ -73,6 +78,12 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     const auth = await requireOrganizationAdmin(request, id);
     if (!auth) {
       return NextResponse.json({ error: 'Organization admin access required.' }, { status: 403 });
+    }
+    if (!ORGANIZATION_PAID_SUBSCRIPTIONS_ENABLED) {
+      return NextResponse.json(
+        { error: 'Organization subscriptions are free during the current pilot. No payment is due.' },
+        { status: 403 }
+      );
     }
     const settings = await getOrganizationSubscriptionSettings();
     if (!settings.is_payment_enabled || !settings.payment_qr_image_url) {

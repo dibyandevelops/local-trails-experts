@@ -95,6 +95,17 @@ export async function canUseOrganizationRevenueFeatures(organizationId: string) 
   return Boolean((await getOrganizationRevenueEntitlement(organizationId))?.canCreateRevenueFeatures);
 }
 
+export async function canUseOrganizationFreePilotFeatures(organizationId: string) {
+  const result = await pool.query(
+    `SELECT (is_active = TRUE AND is_verified = TRUE) AS can_manage_free_features
+     FROM organizations
+     WHERE id::text = $1 OR slug = $1
+     LIMIT 1`,
+    [organizationId]
+  );
+  return Boolean(result.rows[0]?.can_manage_free_features);
+}
+
 export async function getRevenueOrganizationForUser(
   userId: string
 ): Promise<OrganizationRevenueEntitlement | null> {

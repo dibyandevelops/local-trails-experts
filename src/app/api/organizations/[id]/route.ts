@@ -57,8 +57,10 @@ export async function GET(
     if (!organization.is_active) {
       return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
     }
+    const canShowFreePilotFeatures =
+      organization.is_active === true && organization.is_verified === true;
     const canShowRevenueFeatures =
-      organization.is_verified === true &&
+      canShowFreePilotFeatures &&
       ['trialing', 'active'].includes(organization.subscription_status || 'inactive') &&
       (!organization.subscription_expires_at || new Date(organization.subscription_expires_at) > new Date());
 
@@ -164,7 +166,7 @@ export async function GET(
           ORDER BY created_at DESC
           LIMIT 8
           `,
-          [organization.id, canShowRevenueFeatures]
+          [organization.id, canShowFreePilotFeatures]
         ),
         pool.query(
           `
@@ -186,7 +188,7 @@ export async function GET(
           ORDER BY starts_at DESC, created_at DESC
           LIMIT 1
           `,
-          [organization.id, canShowRevenueFeatures]
+          [organization.id, canShowFreePilotFeatures]
         ),
       ]);
 

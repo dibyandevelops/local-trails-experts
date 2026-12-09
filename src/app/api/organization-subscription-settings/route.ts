@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { isAllowedImageUrl } from '@/lib/image-url';
+import { ORGANIZATION_PAID_SUBSCRIPTIONS_ENABLED } from '@/lib/organization-subscriptions';
 import {
   DEFAULT_ORGANIZATION_SUBSCRIPTION_PAYMENT_NOTE,
   getOrganizationSubscriptionSettings,
@@ -21,10 +22,20 @@ function requireAdmin(request: NextRequest) {
   return auth?.role === 'admin' ? auth : null;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const settings = await getOrganizationSubscriptionSettings();
+    const isAdmin = getAuthFromRequest(request)?.role === 'admin';
     return NextResponse.json(
-      { settings: await getOrganizationSubscriptionSettings() },
+      {
+        settings: ORGANIZATION_PAID_SUBSCRIPTIONS_ENABLED
+          ? settings
+          : {
+              ...settings,
+              is_payment_enabled: false,
+              payment_qr_image_url: isAdmin ? settings.payment_qr_image_url : null,
+            },
+      },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
@@ -46,6 +57,13 @@ export async function PATCH(request: NextRequest) {
       cleanText(body.payment_note, MAX_PAYMENT_NOTE_LENGTH) ||
       DEFAULT_ORGANIZATION_SUBSCRIPTION_PAYMENT_NOTE;
     const isPaymentEnabled = Boolean(body.is_payment_enabled);
+
+    if (isPaymentEnabled && !ORGANIZATION_PAID_SUBSCRIPTIONS_ENABLED) {
+      return NextResponse.json(
+        { error: 'Subscription payments are paused during the free organization pilot.' },
+        { status: 403 }
+      );
+    }
 
     if (paymentQrImageUrl && !isAllowedImageUrl(paymentQrImageUrl, MAX_QR_IMAGE_LENGTH)) {
       return NextResponse.json(

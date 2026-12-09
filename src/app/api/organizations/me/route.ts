@@ -40,7 +40,8 @@ export async function GET(request: NextRequest) {
           AND o.is_verified = TRUE
           AND COALESCE(o.subscription_status, 'inactive') IN ('trialing', 'active')
           AND (o.subscription_expires_at IS NULL OR o.subscription_expires_at > NOW())
-        ) AS can_create_revenue_features
+        ) AS can_create_revenue_features,
+        (o.is_active = TRUE AND o.is_verified = TRUE) AS can_manage_free_partner_features
       FROM organization_members om
       JOIN organizations o ON o.id = om.organization_id
       WHERE om.user_id = $1

@@ -1,11 +1,14 @@
 # Organization Subscriptions
 
-Organization subscriptions unlock revenue features for verified organizations. The current plan is
-NPR 5,000 per month and uses manual QR payment review.
+Organization subscriptions are free during the current pilot. Verified, active organizations can
+publish up to three active services and one monthly promotion for a ride, event, or service. Paid
+subscriptions and payment submission are paused. Marketplace listings, fundraising campaigns, and
+organization ride programs remain behind the paid-feature gate for a future launch.
 
 ## Admin Flow
 
-Admins manage subscription payment setup from the Admin Operations panel.
+Admins can still view the historical payment setup from the Admin Operations panel, but payment
+intake is disabled in application code during the free pilot.
 
 - Upload or replace the payment QR.
 - Edit the payment note shown to organizations.
@@ -21,13 +24,12 @@ QR, note, enabled state, and updater.
 
 ## Organization Flow
 
-Organization owners and admins visit `/organizations/me/subscription`.
+Organization owners and admins visit `/organizations/me/subscription` for the free-pilot feature
+summary.
 
-- If payments are paused or the QR is missing, the payment form is disabled.
-- If a payment proof is already pending, another proof cannot be submitted.
-- If the last payment was rejected, the admin note is shown and the organization can submit again.
-- If approved, the subscription becomes active and the expiry date is extended by the submitted
-  number of months.
+- Verified, active organizations can publish up to three active service listings.
+- Verified, active organizations can publish one event or service promotion per month.
+- The API rejects subscription payment submissions while the free pilot is active.
 
 ## Access Rules
 
@@ -71,14 +73,12 @@ Relevant tables and columns:
 
 ## Testing Checklist
 
-1. As admin, upload a QR, edit the note, enable payments, and reload the admin page.
-2. As an organization owner, open `/organizations/me/subscription` and confirm the QR and note
-   appear.
-3. Submit payment proof and confirm a pending row appears in the admin panel.
-4. Try submitting another proof while one is pending and confirm it is blocked.
-5. Reject a payment without a note and confirm the API/UI requires a reason.
-6. Reject with a note and confirm the organization sees the note.
-7. Approve a new payment and confirm the organization becomes verified, active, and has an updated
-   expiry date.
-8. Confirm marketplace listings, services, campaigns, promotions, and ride programs cannot be
-   published by organizations without active revenue access.
+1. Confirm the public plan page and organization dashboard state that subscriptions are free.
+2. Confirm the payment page does not expose a QR code and the payment submission API rejects new
+   proofs.
+3. As a verified organization, create three active services and confirm a fourth is rejected.
+4. Pause one service and confirm another service can then be published.
+5. Publish one promotion in a month and confirm a second active promotion in that month is
+   rejected.
+6. Confirm unverified or inactive organizations cannot publish services or promotions.
+7. Confirm marketplace listings, campaigns, and organization ride programs remain gated.

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
-import { canAdministerOrganization, canUseOrganizationRevenueFeatures } from '@/lib/organization-access';
+import { canAdministerOrganization, canUseOrganizationFreePilotFeatures } from '@/lib/organization-access';
 import { isAllowedImageUrl } from '@/lib/image-url';
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -81,9 +81,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     if (!auth) {
       return NextResponse.json({ error: 'Organization admin access required.' }, { status: 403 });
     }
-    if (!(await canUseOrganizationRevenueFeatures(id))) {
+    if (!(await canUseOrganizationFreePilotFeatures(id))) {
       return NextResponse.json(
-        { error: 'A verified organization with an active subscription is required to publish monthly promotions.' },
+        { error: 'Only verified, active organizations can publish a monthly event or service promotion.' },
         { status: 403 }
       );
     }
@@ -159,9 +159,9 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     if (!promotionId || typeof body.is_active !== 'boolean') {
       return NextResponse.json({ error: 'Promotion id and active state are required.' }, { status: 400 });
     }
-    if (body.is_active && !(await canUseOrganizationRevenueFeatures(id))) {
+    if (body.is_active && !(await canUseOrganizationFreePilotFeatures(id))) {
       return NextResponse.json(
-        { error: 'A verified organization with an active subscription is required to activate promotions.' },
+        { error: 'Only verified, active organizations can activate promotions.' },
         { status: 403 }
       );
     }

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
-import { canOperateOrganization, canUseOrganizationRevenueFeatures } from '@/lib/organization-access';
+import { canOperateOrganization, canUseOrganizationFreePilotFeatures } from '@/lib/organization-access';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import { inferOrganizationServiceCategory } from '@/lib/organization-service-category';
+import { ORGANIZATION_FREE_PILOT_ACTIVE_SERVICE_LIMIT } from '@/lib/organization-subscriptions';
 
 function normalizeHttpUrl(value: unknown) {
   const text = String(value || '').trim();
@@ -53,9 +54,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!auth) {
       return NextResponse.json({ error: 'Organization expert access required.' }, { status: 403 });
     }
-    if (!(await canUseOrganizationRevenueFeatures(id))) {
+    if (!(await canUseOrganizationFreePilotFeatures(id))) {
       return NextResponse.json(
-        { error: 'A verified organization with an active subscription is required to publish services.' },
+        { error: 'Only verified, active organizations can publish services.' },
         { status: 403 }
       );
     }
@@ -82,6 +83,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     if (websiteRaw && !websiteUrl) {
       return NextResponse.json({ error: 'Service website must be a valid HTTP or HTTPS URL.' }, { status: 400 });
+    }
+    const activeCount = await pool.query(
+      'SELECT COUNT(*)::int AS count FROM organization_services WHERE organization_id = $1 AND is_active = TRUE',
+      [id]
+    );
+    if (activeCount.rows[0]?.count >= ORGANIZATION_FREE_PILOT_ACTIVE_SERVICE_LIMIT) {
+      return NextResponse.json(
+        { error: `The free pilot allows up to ${ORGANIZATION_FREE_PILOT_ACTIVE_SERVICE_LIMIT} active services. Pause one before adding another.` },
+        { status: 409 }
+      );
     }
     await pool.query(
       `
@@ -125,11 +136,28 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!serviceId || typeof body?.is_active !== 'boolean') {
       return NextResponse.json({ error: 'Service id and active state are required.' }, { status: 400 });
     }
-    if (body.is_active && !(await canUseOrganizationRevenueFeatures(id))) {
+    if (body.is_active && !(await canUseOrganizationFreePilotFeatures(id))) {
       return NextResponse.json(
-        { error: 'A verified organization with an active subscription is required to activate services.' },
+        { error: 'Only verified, active organizations can activate services.' },
         { status: 403 }
       );
+    }
+    const current = await pool.query(
+      'SELECT is_active FROM organization_services WHERE id = $1 AND organization_id = $2',
+      [serviceId, id]
+    );
+    if (!current.rows.length) return NextResponse.json({ error: 'Service not found.' }, { status: 404 });
+    if (body.is_active && !current.rows[0].is_active) {
+      const activeCount = await pool.query(
+        'SELECT COUNT(*)::int AS count FROM organization_services WHERE organization_id = $1 AND is_active = TRUE',
+        [id]
+      );
+      if (activeCount.rows[0]?.count >= ORGANIZATION_FREE_PILOT_ACTIVE_SERVICE_LIMIT) {
+        return NextResponse.json(
+          { error: `The free pilot allows up to ${ORGANIZATION_FREE_PILOT_ACTIVE_SERVICE_LIMIT} active services. Pause one before activating another.` },
+          { status: 409 }
+        );
+      }
     }
     const result = await pool.query(
       `UPDATE organization_services SET is_active = $3, updated_at = NOW()

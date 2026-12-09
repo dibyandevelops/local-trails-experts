@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { Megaphone } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,10 +55,10 @@ function formatDate(value: string | null) {
 
 export default function OrganizationPromotionsManagementPanel({
   organizationId,
-  canCreateRevenueFeatures = false,
+  canManageFreePartnerFeatures = false,
 }: {
   organizationId: string;
-  canCreateRevenueFeatures?: boolean;
+  canManageFreePartnerFeatures?: boolean;
 }) {
   const queryClient = useQueryClient();
   const queryKey = ['organization-promotions-management', organizationId] as const;
@@ -99,7 +98,7 @@ export default function OrganizationPromotionsManagementPanel({
     onSuccess: (data) => queryClient.setQueryData(queryKey, data),
   });
   const promotions = query.data?.promotions || [];
-  const isFormDisabled = !canCreateRevenueFeatures || create.isPending;
+  const isFormDisabled = !canManageFreePartnerFeatures || create.isPending;
 
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
@@ -107,25 +106,22 @@ export default function OrganizationPromotionsManagementPanel({
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Monthly promotion slot</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            Promote one service, event, marketplace item, or campaign each month from your organization profile.
+            Promote one upcoming ride, event, or service each month on your public organization profile. Link to its details or registration.
           </p>
         </div>
         <Megaphone className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
       </div>
 
-      {!canCreateRevenueFeatures && (
+      {!canManageFreePartnerFeatures && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/35 dark:text-amber-100">
-          Monthly promotions are available after the organization is verified and subscribed.{' '}
-          <Link href="/organizations/subscription" className="font-bold underline underline-offset-2">
-            View the Partner Plan
-          </Link>
+          Event promotion is available to verified, active organizations in the free pilot.
         </p>
       )}
 
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!canCreateRevenueFeatures || !form.title.trim()) return;
+          if (!canManageFreePartnerFeatures || !form.title.trim()) return;
           create.mutate(form);
         }}
         className="mt-5 grid gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-800 dark:bg-slate-950/40 md:grid-cols-2"
@@ -206,7 +202,7 @@ export default function OrganizationPromotionsManagementPanel({
         <div className="md:col-span-2 flex justify-end">
           <button
             type="submit"
-            disabled={!canCreateRevenueFeatures || !form.title.trim() || create.isPending}
+            disabled={!canManageFreePartnerFeatures || !form.title.trim() || create.isPending}
             className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-emerald-950"
           >
             {create.isPending ? 'Publishing...' : 'Publish promotion'}
