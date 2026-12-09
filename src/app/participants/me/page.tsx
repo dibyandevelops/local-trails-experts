@@ -10,6 +10,7 @@ import { TRAIL_SPORTS, getSportLabel } from '@/services/constants/sports';
 import { getDifficultyLabel } from '@/services/constants/difficulty';
 import { resizeImageToDataUrl } from '@/lib/image';
 import { useQueryClient } from '@tanstack/react-query';
+import { cacheTrailsForOffline } from '@/lib/offline-trails';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import DateText from '@/components/ui/date-text';
 import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
@@ -252,6 +253,12 @@ export default function ParticipantProfilePage() {
         setExperts(expertsData.experts || []);
         setBookings(bookingsData.bookings || []);
         setSavedTrails(savedTrailsData.trails || []);
+        cacheTrailsForOffline(
+          (savedTrailsData.trails || []).map((trail: SavedTrail) => ({
+            id: trail.id,
+            slug: trail.slug,
+          }))
+        );
         setServiceBookings(serviceBookingsData.bookings || []);
       } catch (error) {
         console.error('Error loading participant profile', error);

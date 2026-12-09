@@ -41,6 +41,7 @@ import {
 import { resizeImageToDataUrl } from '@/lib/image';
 import DateText from '@/components/ui/date-text';
 import { getTrailAttributionLabel } from '@/lib/trail-attribution';
+import { cacheTrailsForOffline } from '@/lib/offline-trails';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 import { normalizeTrailSuitability, TRAIL_SUITABILITY_OPTIONS } from '@/lib/trail-suitability';
 import ThemedDropdown, { type ThemedDropdownItem } from '@/components/ui/themed-dropdown';
@@ -560,9 +561,9 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     .filter((label): label is string => Boolean(label));
 
   const { data: trailMapData, isLoading: loadingTrailMap } = useQuery<Trail>({
-    queryKey: ['trail-map', trailId],
-    queryFn: ({ signal }) => fetchTrailMapById(trailId, signal),
-    enabled: Boolean(trailId),
+    queryKey: ['trail-map', canonicalTrailId],
+    queryFn: ({ signal }) => fetchTrailMapById(canonicalTrailId, signal),
+    enabled: Boolean(trail?.id),
     initialData: initialTrail?.route_data ? initialTrail : undefined,
     staleTime: 5 * 60_000,
   });
@@ -888,6 +889,9 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         data
       );
       queryClient.invalidateQueries({ queryKey: ['saved-trails', currentUser?.id] });
+      if (data.saved && trail?.id) {
+        cacheTrailsForOffline([{ id: trail.id, slug: trail.slug }]);
+      }
       showToast(
         data.saved ? 'Trail Saved' : 'Trail Removed',
         data.saved ? 'Added to your saved trails.' : 'Removed from your saved trails.',

@@ -3,7 +3,7 @@ import type { Trail } from '@/types';
 import { apiClient } from '@/services/api/client';
 
 export type SavedTrailsResponse = {
-  trails: Array<Pick<Trail, 'id'>>;
+  trails: Array<Pick<Trail, 'id' | 'slug'>>;
 };
 
 export type GuideTrailsResponse = {

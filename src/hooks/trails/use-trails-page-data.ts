@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -35,6 +35,7 @@ import {
   type SavedTrailsResponse,
 } from '@/services/trails/trails-page.service';
 import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
+import { cacheTrailsForOffline } from '@/lib/offline-trails';
 
 const GUIDE_TRAILS_QUERY_KEY = ['guide-associated-trails'] as const;
 const PARTICIPANT_REQUESTS_QUERY_KEY = ['participant-trail-requests'] as const;
@@ -83,6 +84,13 @@ export function useTrailsPageData({
     enabled: Boolean(user),
     queryFn: ({ signal }) => fetchSavedTrails(signal),
   });
+
+  useEffect(() => {
+    const savedTrails = savedTrailsData?.trails || [];
+    if (savedTrails.length > 0) {
+      cacheTrailsForOffline(savedTrails.map((trail) => ({ id: trail.id, slug: trail.slug })));
+    }
+  }, [savedTrailsData?.trails]);
 
   const { data: guideTrailsData, isLoading: loadingGuideTrails } =
     useQuery<GuideTrailsResponse>({
@@ -240,6 +248,9 @@ export function useTrailsPageData({
             : currentTrails.filter((trail) => trail.id !== payload.trailId),
         };
       });
+      if (data.saved) {
+        cacheTrailsForOffline([{ id: payload.trailId }]);
+      }
       queryClient.setQueryData(['saved-trail', payload.trailId, user?.id], data);
       onToast(
         data.saved ? 'Trail saved' : 'Trail removed',
