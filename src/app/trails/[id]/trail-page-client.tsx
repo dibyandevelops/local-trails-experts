@@ -1489,6 +1489,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     trailOrganizations.find((organization) => organization.is_primary) ||
     trailOrganizations[0] ||
     null;
+  const trailContributorName = trail.submitted_by_name?.trim() || 'LocoXperts Admin';
   const trailConsiderations = [
     trail.is_hazardous
       ? `Hazard alert: ${trail.hazard_note || 'check latest conditions before riding.'}`
@@ -2166,7 +2167,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                   <a
                     href={`/organizations/${primaryTrailOrganization.organization_slug}`}
                     className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-slate-900/70 dark:text-emerald-100 dark:hover:border-emerald-700"
-                    title={`Built-by: ${primaryTrailOrganization.organization_name}`}
+                    title={`${getTrailAttributionLabel(primaryTrailOrganization.relation_type)}: ${primaryTrailOrganization.organization_name}`}
                   >
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-200 bg-white text-[9px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-100">
                       {primaryTrailOrganization.organization_logo_url ? (
@@ -2181,7 +2182,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                       )}
                     </span>
                     <span className="truncate">
-                      Built-by: {primaryTrailOrganization.organization_name}
+                      {getTrailAttributionLabel(primaryTrailOrganization.relation_type)}: {primaryTrailOrganization.organization_name}
                     </span>
                   </a>
                 )}
@@ -2358,6 +2359,13 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
           </div>
         )}
       </section>
+
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400">
+        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" fill="currentColor" aria-hidden="true">
+          <path d="M10 10a3.25 3.25 0 1 0 0-6.5A3.25 3.25 0 0 0 10 10Zm-6 6.25a6 6 0 0 1 12 0v.5H4v-.5Z" />
+        </svg>
+        <span>Trail added by <span className="font-medium text-gray-700 dark:text-slate-300">{trailContributorName}</span></span>
+      </p>
 
       {loadSecondaryDetails && (
         <TrailWeatherForecast latitude={trail.latitude} longitude={trail.longitude} />
