@@ -30,15 +30,7 @@ export const navGroups: NavGroup[] = [
       {
         label: 'Discover rides',
         items: [
-          { label: 'Events', href: '/events', showFor: [...allUsers] },
           { label: 'Upload a Trail', href: '/upload', showFor: ['admin', 'expert', 'participant'] },
-          {
-            label: 'Ride with Guides',
-            href: '/ride-with-experts',
-            badge: 'Beta',
-            showFor: [...allUsers],
-          },
-          { label: 'Community Rides', href: '/community-rides', showFor: [...allUsers] },
           { label: 'Ride Notes', href: '/ride-notes', showFor: [...allUsers] },
         ],
       },
@@ -80,6 +72,9 @@ export const navGroups: NavGroup[] = [
 export const navItems: NavItem[] = [
   { label: 'Home', href: '/home', showFor: ['anonymous', 'participant', 'expert', 'admin'] },
   { label: 'Explore Trails', href: '/trails', showFor: ['anonymous', 'participant', 'expert', 'admin'] },
+  { label: 'Events', href: '/events', showFor: [...allUsers] },
+  { label: 'Community Rides', href: '/community-rides', showFor: [...allUsers] },
+  { label: 'Ride with Guides', href: '/ride-with-experts', badge: 'Beta', showFor: [...allUsers] },
   { label: 'Ride Notes', href: '/ride-notes', showFor: ['anonymous', 'participant', 'expert', 'admin'] },
   { label: 'Toolkit', href: '/toolkit', showFor: ['anonymous', 'participant', 'expert', 'admin'] },
   { label: 'Services', href: '/services', showFor: ['anonymous', 'participant', 'expert', 'admin'] },
