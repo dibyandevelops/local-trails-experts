@@ -33,7 +33,7 @@ function isEnduranceOrTrail(event: Event) {
   return text.includes('endurance') || text.includes('trail');
 }
 
-function EventList({ title, description, events }: { title: string; description: string; events: Event[] }) {
+function EventList({ title, description, emptyMessage, events }: { title: string; description: string; emptyMessage: string; events: Event[] }) {
   return (
     <section className="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/75">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -48,7 +48,7 @@ function EventList({ title, description, events }: { title: string; description:
 
       {events.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/50 p-4 text-sm text-gray-600 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-slate-300">
-          No events published for this category yet.
+          {emptyMessage}
         </div>
       ) : (
         <div className="mt-4 grid gap-3">
@@ -203,17 +203,20 @@ export default function CommunityRidesClient() {
             <EventList
               title="Weekend / Biweekly Long Rides"
               description="Long-route community rides scheduled mostly on weekends, with biweekly endurance blocks."
+              emptyMessage="No upcoming long rides are listed yet. Check back soon or browse all events for other group rides."
               events={weekendOrBiweekly}
             />
             <EventList
               title="Midweek Endurance / Trail Rides"
               description="Midweek sessions focused on consistency, trail skills, and endurance."
+              emptyMessage="No midweek rides are scheduled yet. Browse all events to find another ride that fits your week."
               events={midweekEnduranceOrTrail}
             />
           </div>
           <EventList
             title="Community Training Events"
             description="Structured training-focused sessions planned for seasonal progression."
+            emptyMessage="No community training sessions are scheduled yet. Check back for the next training block."
             events={communityTrainingEvents}
           />
         </div>
