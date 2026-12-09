@@ -10,6 +10,7 @@
     "architecture:check": "node scripts/check-architecture.mjs",
     "architecture:report": "node scripts/check-architecture.mjs --report",
     "db:migrate": "node scripts/migrate.js",
+    "db:migrate:revert": "node scripts/revert-migration.js",
     "db:seed": "node scripts/seed.js",
     "db:smoke": "node scripts/db-smoke.js",
     "test": "vitest run",

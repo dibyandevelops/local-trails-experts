@@ -76,7 +76,7 @@ async function migrate() {
     const migrationsDir = path.join(__dirname, '../database/migrations');
     const files = fs
       .readdirSync(migrationsDir)
-      .filter((file) => file.endsWith('.sql'))
+      .filter((file) => file.endsWith('.sql') && !file.endsWith('.down.sql'))
       .sort(); // Sort to ensure migrations run in order
 
     await ensureMigrationsTable(pool);

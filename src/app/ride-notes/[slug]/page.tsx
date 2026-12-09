@@ -14,7 +14,8 @@ type RideNotePageProps = {
 
 type RideNoteContentBlock =
   | { type: 'paragraph'; text: string }
-  | { type: 'checklist'; sections: RideNoteChecklistSection[] };
+  | { type: 'checklist'; sections: RideNoteChecklistSection[] }
+  | { type: 'details'; summary: string; blocks: RideNoteContentBlock[] };
 
 type RideNoteChecklistSection = {
   heading: string | null;
@@ -39,7 +40,7 @@ function formatDate(value: string | null) {
 }
 
 function renderContent(content: string) {
-  const blocks = content
+  const renderPlainContent = (plainContent: string) => plainContent
     .split(/\n{2,}/)
     .map((block): RideNoteContentBlock | RideNoteChecklistSection | null => {
       const lines = block
@@ -73,7 +74,7 @@ function renderContent(content: string) {
     })
     .filter((block): block is RideNoteContentBlock | RideNoteChecklistSection => block !== null);
 
-  return blocks.reduce<RideNoteContentBlock[]>((accumulator, block) => {
+  const compactChecklists = (blocks: Array<RideNoteContentBlock | RideNoteChecklistSection>) => blocks.reduce<RideNoteContentBlock[]>((accumulator, block) => {
     if ('items' in block) {
       const previousBlock = accumulator[accumulator.length - 1];
       if (previousBlock?.type === 'checklist') {
@@ -87,6 +88,24 @@ function renderContent(content: string) {
     accumulator.push(block);
     return accumulator;
   }, []);
+
+  const detailsBlock = /\[\[details:([^\]]+)\]\]([\s\S]*?)\[\[\/details\]\]/g;
+  const blocks: RideNoteContentBlock[] = [];
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = detailsBlock.exec(content)) !== null) {
+    blocks.push(...compactChecklists(renderPlainContent(content.slice(cursor, match.index))));
+    blocks.push({
+      type: 'details',
+      summary: match[1].trim(),
+      blocks: compactChecklists(renderPlainContent(match[2])),
+    });
+    cursor = match.index + match[0].length;
+  }
+
+  blocks.push(...compactChecklists(renderPlainContent(content.slice(cursor))));
+  return blocks;
 }
 
 function renderTextWithLinks(text: string): ReactNode[] {
@@ -315,19 +334,7 @@ export default async function RideNoteDetailPage({ params }: RideNotePageProps) 
           </div>
 
           <div className="mt-8 space-y-5 text-base leading-8 text-gray-700 dark:text-slate-200">
-            {paragraphs.map((block, index) => {
-              if (block.type === 'checklist') {
-                return (
-                  <RideNoteChecklist
-                    key={index}
-                    title={note.title}
-                    sections={block.sections}
-                  />
-                );
-              }
-
-              return <p key={index}>{renderTextWithLinks(block.text)}</p>;
-            })}
+            {renderRideNoteBlocks(paragraphs, note.title)}
           </div>
 
           {note.trail_name && (
@@ -350,4 +357,25 @@ export default async function RideNoteDetailPage({ params }: RideNotePageProps) 
       </article>
     </div>
   );
+}
+
+function renderRideNoteBlocks(blocks: RideNoteContentBlock[], title: string): ReactNode[] {
+  return blocks.map((block, index) => {
+    if (block.type === 'checklist') {
+      return <RideNoteChecklist key={index} title={title} sections={block.sections} />;
+    }
+    if (block.type === 'details') {
+      return (
+        <details key={index} className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+          <summary className="cursor-pointer font-bold text-emerald-950 marker:text-emerald-700 dark:text-emerald-100 dark:marker:text-lime-300">
+            {block.summary}
+          </summary>
+          <div className="mt-4 space-y-4 text-sm leading-7 text-gray-700 dark:text-slate-200">
+            {renderRideNoteBlocks(block.blocks, title)}
+          </div>
+        </details>
+      );
+    }
+    return <p key={index}>{renderTextWithLinks(block.text)}</p>;
+  });
 }
