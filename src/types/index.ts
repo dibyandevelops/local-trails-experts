@@ -69,6 +69,11 @@ export interface Trail {
   trail_images?: string[] | null;
   komoot_embed_url?: string | null;
   youtube_video_url?: string | null;
+  how_to_get_there?: string | null;
+  water_stops?: string | null;
+  repair_stops?: string | null;
+  best_season?: string | null;
+  last_verified_at?: string | null;
   route_data: RouteData | null;
   created_at: string;
   updated_at: string;

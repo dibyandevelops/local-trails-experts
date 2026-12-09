@@ -7,6 +7,7 @@ import { isTrailSuitability, normalizeTrailSuitability } from '@/lib/trail-suita
 import { COMMUNITY_NAME } from '@/lib/branding';
 import { rateLimit } from '@/lib/rate-limit';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import { isValidTrailVerificationDate, normalizeTrailContentText } from '@/lib/trail-content';
 
 function normalizeKomootEmbedInput(raw: string) {
   const value = raw.trim();
@@ -53,6 +54,11 @@ export async function GET(
           t.trail_images,
           t.komoot_embed_url,
           t.youtube_video_url,
+          t.how_to_get_there,
+          t.water_stops,
+          t.repair_stops,
+          t.best_season,
+          t.last_verified_at,
           NULL::jsonb AS route_data,
           t.created_at,
           t.updated_at,
@@ -196,7 +202,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const currentUserResult = await pool.query(
-      'SELECT role FROM users WHERE id = $1 LIMIT 1',
+      'SELECT role, is_verified_expert FROM users WHERE id = $1 LIMIT 1',
       [auth.sub]
     );
     const currentRole = currentUserResult.rows[0]?.role;
@@ -359,6 +365,46 @@ export async function PATCH(
       hasSuitableActivitiesField ? body.suitable_activities : trail.suitable_activities
     ).filter((activity) => activity !== nextSportType);
     const nextName = body.name ?? trail.name;
+    const trailContentFields = [
+      ['how_to_get_there', normalizeTrailContentText(body.how_to_get_there, 'how_to_get_there')],
+      ['water_stops', normalizeTrailContentText(body.water_stops, 'water_stops')],
+      ['repair_stops', normalizeTrailContentText(body.repair_stops, 'repair_stops')],
+      ['best_season', normalizeTrailContentText(body.best_season, 'best_season')],
+    ] as const;
+    const trailContentError = trailContentFields
+      .filter(([field]) => Object.prototype.hasOwnProperty.call(body, field))
+      .map(([, result]) => result.error)
+      .find(Boolean);
+    if (trailContentError) {
+      return NextResponse.json({ error: trailContentError }, { status: 400 });
+    }
+    const hasLastVerifiedField = Object.prototype.hasOwnProperty.call(body, 'last_verified_at');
+    const lastVerifiedAt = hasLastVerifiedField
+      ? String(body.last_verified_at || '').trim() || null
+      : trail.last_verified_at ?? null;
+    if (hasLastVerifiedField && !isValidTrailVerificationDate(lastVerifiedAt)) {
+      return NextResponse.json(
+        { error: 'Enter a valid last verified date that is not in the future.' },
+        { status: 400 }
+      );
+    }
+    if (
+      hasLastVerifiedField &&
+      lastVerifiedAt &&
+      currentRole !== 'admin' &&
+      !currentUserResult.rows[0]?.is_verified_expert
+    ) {
+      return NextResponse.json(
+        { error: 'Only verified guides or admins can set the last verified date.' },
+        { status: 403 }
+      );
+    }
+    const trailContentValues = Object.fromEntries(
+      trailContentFields.map(([field, result]) => [
+        field,
+        Object.prototype.hasOwnProperty.call(body, field) ? result.value : trail[field] ?? null,
+      ])
+    );
 
     const result = await pool.query(
       `
@@ -381,8 +427,13 @@ export async function PATCH(
         youtube_video_url = $15,
         safety_labels = $16,
         suitable_activities = $17,
+        how_to_get_there = $18,
+        water_stops = $19,
+        repair_stops = $20,
+        best_season = $21,
+        last_verified_at = $22::date,
         updated_at = NOW()
-      WHERE id = $18
+      WHERE id = $23
       RETURNING *
       `,
       [
@@ -407,6 +458,11 @@ export async function PATCH(
           ? normalizeSafetyLabels(body.safety_labels)
           : trail.safety_labels ?? [],
         suitableActivities,
+        trailContentValues.how_to_get_there,
+        trailContentValues.water_stops,
+        trailContentValues.repair_stops,
+        trailContentValues.best_season,
+        lastVerifiedAt,
         id,
       ]
     );

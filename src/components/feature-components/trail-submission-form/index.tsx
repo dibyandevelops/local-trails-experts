@@ -11,6 +11,7 @@ import { normalizeTrailSuitability, TRAIL_SUITABILITY_OPTIONS } from '@/lib/trai
 import { apiClient } from '@/services/api/client';
 import { ApiPath } from '@/services/api/paths';
 import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import TrailContentFields, { type TrailContentValues } from './trail-content-fields';
 
 type TrailCreateForm = {
   name: string;
@@ -26,6 +27,11 @@ type TrailCreateForm = {
   komoot_embed_url: string;
   youtube_video_url: string;
   safety_labels: TrailSafetyLabel[];
+  how_to_get_there: string;
+  water_stops: string;
+  repair_stops: string;
+  best_season: string;
+  last_verified_at: string;
   acceptTerms: boolean;
 };
 
@@ -43,6 +49,11 @@ const INITIAL_FORM: TrailCreateForm = {
   komoot_embed_url: '',
   youtube_video_url: '',
   safety_labels: [],
+  how_to_get_there: '',
+  water_stops: '',
+  repair_stops: '',
+  best_season: '',
+  last_verified_at: '',
   acceptTerms: false,
 };
 
@@ -328,6 +339,11 @@ export default function TrailSubmissionForm({
       formData.append('image_url', parsedPayload.image_url);
       formData.append('komoot_embed_url', parsedPayload.komoot_embed_url);
       formData.append('youtube_video_url', parsedPayload.youtube_video_url);
+      formData.append('how_to_get_there', values.how_to_get_there.trim());
+      formData.append('water_stops', values.water_stops.trim());
+      formData.append('repair_stops', values.repair_stops.trim());
+      formData.append('best_season', values.best_season.trim());
+      formData.append('last_verified_at', values.last_verified_at || '');
       formData.append('trail_images', JSON.stringify(trailImages));
       formData.append('gpx_file', gpxFile);
 
@@ -582,6 +598,20 @@ export default function TrailSubmissionForm({
           <input id="trail-estimated-time" type="number" {...register('estimated_time_hours')} className={inputClass} />
         </div>
       </div>
+
+      <TrailContentFields
+        idPrefix="embedded-trail-content"
+        values={{
+          how_to_get_there: values.how_to_get_there || '',
+          water_stops: values.water_stops || '',
+          repair_stops: values.repair_stops || '',
+          best_season: values.best_season || '',
+          last_verified_at: values.last_verified_at || '',
+        }}
+        onChange={(field: keyof TrailContentValues, value) => {
+          setValue(field, value, { shouldDirty: true });
+        }}
+      />
 
       <div>
         <div className="mb-1 flex items-center gap-2">

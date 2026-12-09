@@ -1,0 +1,6 @@
+ALTER TABLE trails
+  ADD COLUMN IF NOT EXISTS how_to_get_there TEXT,
+  ADD COLUMN IF NOT EXISTS water_stops TEXT,
+  ADD COLUMN IF NOT EXISTS repair_stops TEXT,
+  ADD COLUMN IF NOT EXISTS best_season TEXT,
+  ADD COLUMN IF NOT EXISTS last_verified_at DATE;

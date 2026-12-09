@@ -18,6 +18,7 @@ import { apiClient } from '@/services/api/client';
 import { ApiPath } from '@/services/api/paths';
 import StoreLocationPicker from '@/components/feature-components/store-locator/store-location-picker';
 import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import TrailContentFields, { type TrailContentValues } from './trail-content-fields';
 
 const MAX_TRAILS_PER_UPLOAD = 4;
 
@@ -36,6 +37,11 @@ type TrailCreateForm = {
   youtube_video_url: string;
   image_url: string;
   safety_labels: TrailSafetyLabel[];
+  how_to_get_there: string;
+  water_stops: string;
+  repair_stops: string;
+  best_season: string;
+  last_verified_at: string;
 };
 
 const createInitialForm = (): TrailCreateForm => ({
@@ -53,6 +59,11 @@ const createInitialForm = (): TrailCreateForm => ({
   youtube_video_url: '',
   image_url: '',
   safety_labels: [...DEFAULT_TRAIL_SAFETY_LABELS],
+  how_to_get_there: '',
+  water_stops: '',
+  repair_stops: '',
+  best_season: '',
+  last_verified_at: '',
 });
 
 type Props = {
@@ -462,6 +473,11 @@ export default function MultiTrailSubmissionForm({
         payload.append('komoot_embed_url', normalizeKomootEmbedInput(form.komoot_embed_url || ''));
         payload.append('youtube_video_url', normalizeYouTubeVideoUrl(form.youtube_video_url || '') || '');
         payload.append('image_url', (form.image_url || '').trim());
+        payload.append('how_to_get_there', form.how_to_get_there || '');
+        payload.append('water_stops', form.water_stops || '');
+        payload.append('repair_stops', form.repair_stops || '');
+        payload.append('best_season', form.best_season || '');
+        payload.append('last_verified_at', form.last_verified_at || '');
         payload.append(
           'trail_images',
           JSON.stringify((form.image_url || '').trim() ? [(form.image_url || '').trim()] : [])
@@ -901,6 +917,19 @@ export default function MultiTrailSubmissionForm({
                     )}
                   </div>
                 </details>
+                <TrailContentFields
+                  idPrefix={`trail-${index + 1}-content`}
+                  values={{
+                    how_to_get_there: values[index]?.how_to_get_there || '',
+                    water_stops: values[index]?.water_stops || '',
+                    repair_stops: values[index]?.repair_stops || '',
+                    best_season: values[index]?.best_season || '',
+                    last_verified_at: values[index]?.last_verified_at || '',
+                  }}
+                  onChange={(field: keyof TrailContentValues, value) => {
+                    setValue(`trails.${index}.${field}`, value, { shouldDirty: true });
+                  }}
+                />
               </section>
             );
           })}

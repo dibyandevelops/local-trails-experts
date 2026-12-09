@@ -1490,6 +1490,13 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     trailOrganizations[0] ||
     null;
   const trailContributorName = trail.submitted_by_name?.trim() || 'LocoXperts Admin';
+  const trailFieldNotes = [
+    { label: 'Getting there', value: trail.how_to_get_there },
+    { label: 'Water stops', value: trail.water_stops },
+    { label: 'Repair stops', value: trail.repair_stops },
+    { label: 'Best season', value: trail.best_season },
+    { label: 'Last verified', value: trail.last_verified_at?.slice(0, 10) },
+  ].filter((item): item is { label: string; value: string } => Boolean(item.value?.trim()));
   const trailConsiderations = [
     trail.is_hazardous
       ? `Hazard alert: ${trail.hazard_note || 'check latest conditions before riding.'}`
@@ -2382,6 +2389,24 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
           <p className="mt-2 text-sm leading-7 text-gray-700 dark:text-slate-200">
             {trail.description.trim()}
           </p>
+        </section>
+      )}
+
+      {trailFieldNotes.length > 0 && (
+        <section className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-base font-bold text-gray-900 dark:text-slate-100">Trail information</h2>
+          <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+            {trailFieldNotes.map((item) => (
+              <div key={item.label}>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+                  {item.label}
+                </dt>
+                <dd className="mt-1 whitespace-pre-line text-sm leading-6 text-gray-700 dark:text-slate-200">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 

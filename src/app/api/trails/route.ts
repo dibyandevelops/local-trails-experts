@@ -11,6 +11,7 @@ import { getUniqueTrailSlug } from '@/lib/trail-slug';
 import { rateLimit } from '@/lib/rate-limit';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import { isValidTrailVerificationDate, normalizeTrailContentText } from '@/lib/trail-content';
 
 const MAX_TRAIL_UPLOAD_BYTES = 2 * 1024 * 1024;
 const MAX_TRAIL_IMAGES = 12;
@@ -510,6 +511,32 @@ export async function POST(request: NextRequest) {
     const location = String(formData.get('location') || '').trim();
     const sport_type =
       String(formData.get('sport_type') || '').trim() || DEFAULT_TRAIL_SPORT;
+    const howToGetThere = normalizeTrailContentText(formData.get('how_to_get_there'), 'how_to_get_there');
+    const waterStops = normalizeTrailContentText(formData.get('water_stops'), 'water_stops');
+    const repairStops = normalizeTrailContentText(formData.get('repair_stops'), 'repair_stops');
+    const bestSeason = normalizeTrailContentText(formData.get('best_season'), 'best_season');
+    const lastVerifiedAt = String(formData.get('last_verified_at') || '').trim() || null;
+    const trailContentError = [
+      howToGetThere.error,
+      waterStops.error,
+      repairStops.error,
+      bestSeason.error,
+    ].find(Boolean);
+    if (trailContentError) {
+      return NextResponse.json({ error: trailContentError }, { status: 400 });
+    }
+    if (!isValidTrailVerificationDate(lastVerifiedAt)) {
+      return NextResponse.json(
+        { error: 'Enter a valid last verified date that is not in the future.' },
+        { status: 400 }
+      );
+    }
+    if (lastVerifiedAt && submitter.role !== 'admin' && !submitter.is_verified_expert) {
+      return NextResponse.json(
+        { error: 'Only verified guides or admins can set the last verified date.' },
+        { status: 403 }
+      );
+    }
     const image_url = String(formData.get('image_url') || '').trim();
     const komoot_embed_url = normalizeKomootEmbedInput(
       String(formData.get('komoot_embed_url') || '')
@@ -685,9 +712,10 @@ export async function POST(request: NextRequest) {
       INSERT INTO trails (
         name, slug, description, difficulty, location, latitude, longitude,
         distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_images, komoot_embed_url, youtube_video_url, safety_labels, route_data, sport_type, suitable_activities,
-        status, submitted_by_user_id, approved_by_admin_id, approved_at, is_hidden
+        status, submitted_by_user_id, approved_by_admin_id, approved_at, is_hidden,
+        how_to_get_there, water_stops, repair_stops, best_season, last_verified_at
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20,$21,$22,$23)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::date)
       RETURNING *
       `,
       [
@@ -715,6 +743,11 @@ export async function POST(request: NextRequest) {
         isAdmin ? auth.sub : null,
         isAdmin ? new Date() : null,
         isHidden,
+        howToGetThere.value,
+        waterStops.value,
+        repairStops.value,
+        bestSeason.value,
+        lastVerifiedAt,
       ]
     );
 

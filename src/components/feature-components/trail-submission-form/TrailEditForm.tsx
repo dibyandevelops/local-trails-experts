@@ -19,6 +19,7 @@ import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { apiClient } from '@/services/api/client';
 import StoreLocationPicker from '@/components/feature-components/store-locator/store-location-picker';
 import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import TrailContentFields, { type TrailContentValues } from './trail-content-fields';
 
 type FormValues = {
   name: string;
@@ -34,6 +35,11 @@ type FormValues = {
   estimated_time_hours: string;
   komoot_embed_url: string;
   youtube_video_url: string;
+  how_to_get_there: string;
+  water_stops: string;
+  repair_stops: string;
+  best_season: string;
+  last_verified_at: string;
   safety_labels: TrailSafetyLabel[];
   acceptTerms: boolean;
 };
@@ -104,6 +110,11 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       estimated_time_hours: toStringOrEmpty(trail?.estimated_time_hours),
       komoot_embed_url: trail?.komoot_embed_url ?? '',
       youtube_video_url: trail?.youtube_video_url ?? '',
+      how_to_get_there: trail?.how_to_get_there ?? '',
+      water_stops: trail?.water_stops ?? '',
+      repair_stops: trail?.repair_stops ?? '',
+      best_season: trail?.best_season ?? '',
+      last_verified_at: trail?.last_verified_at?.slice(0, 10) ?? '',
       safety_labels:
         (trail?.safety_labels && trail.safety_labels.length > 0
           ? (trail.safety_labels as TrailSafetyLabel[])
@@ -304,6 +315,11 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       trail_images: trailImages,
       komoot_embed_url: normalizeKomootEmbedInput(values.komoot_embed_url) || null,
       youtube_video_url: normalizeYouTubeVideoUrl(values.youtube_video_url) || null,
+      how_to_get_there: values.how_to_get_there.trim(),
+      water_stops: values.water_stops.trim(),
+      repair_stops: values.repair_stops.trim(),
+      best_season: values.best_season.trim(),
+      last_verified_at: values.last_verified_at || null,
       safety_labels: values.safety_labels || [],
     });
   };
@@ -497,6 +513,20 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
             />
           </div>
         </div>
+
+        <TrailContentFields
+          idPrefix="edit-trail-content"
+          values={{
+            how_to_get_there: watch('how_to_get_there') || '',
+            water_stops: watch('water_stops') || '',
+            repair_stops: watch('repair_stops') || '',
+            best_season: watch('best_season') || '',
+            last_verified_at: watch('last_verified_at') || '',
+          }}
+          onChange={(field: keyof TrailContentValues, value) => {
+            setValue(field, value, { shouldDirty: true });
+          }}
+        />
 
         <div>
           <div className="mb-1 flex items-center gap-2">
