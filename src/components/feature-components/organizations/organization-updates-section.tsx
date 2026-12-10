@@ -44,6 +44,20 @@ export default function OrganizationUpdatesSection({
                 {update.details}
               </p>
             )}
+            {update.media_urls?.length ? (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {update.media_urls.map((url, index) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={`${update.id}-media-${index}`}
+                    src={url}
+                    alt={`${update.title} photo ${index + 1}`}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full rounded-lg object-cover"
+                  />
+                ))}
+              </div>
+            ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-slate-400">
               <Link
                 href={`/trails/${update.trail_slug || update.trail_id}`}

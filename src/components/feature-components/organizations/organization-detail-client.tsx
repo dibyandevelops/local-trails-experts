@@ -9,10 +9,10 @@ import OrganizationPromotionsSection from './organization-promotions-section';
 import OrganizationTrailsSection from './organization-trails-section';
 import OrganizationUpdatesSection from './organization-updates-section';
 import OrganizationServicesSection from './organization-services-section';
-import { useOrganizationDetail } from './hooks/use-organization-detail';
+import { OrganizationDetailRequestError, useOrganizationDetail } from './hooks/use-organization-detail';
 
 export default function OrganizationDetailClient({ slug }: { slug: string }) {
-  const { data, isLoading, error } = useOrganizationDetail(slug);
+  const { data, isLoading, error, refetch, isFetching } = useOrganizationDetail(slug);
 
   if (isLoading) {
     return (
@@ -28,6 +28,7 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
   }
 
   if (error || !data) {
+    const isNotFound = error instanceof OrganizationDetailRequestError && error.status === 404;
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <Link
@@ -38,11 +39,25 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
         </Link>
         <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-            Trail builder not found
+            {isNotFound ? 'Organization not found' : 'Could not load organization'}
           </h1>
           <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
-            This organization may be hidden or no longer available.
+            {isNotFound
+              ? 'This organization may be hidden or the profile link may be incorrect.'
+              : error instanceof Error
+                ? error.message
+                : 'There was a problem loading this organization. Please try again.'}
           </p>
+          {!isNotFound && (
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="mt-4 inline-flex rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-500 dark:text-emerald-950"
+            >
+              {isFetching ? 'Retrying...' : 'Try again'}
+            </button>
+          )}
         </div>
       </div>
     );

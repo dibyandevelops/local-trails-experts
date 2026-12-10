@@ -1,10 +1,12 @@
 import 'server-only';
 import pool from '@/lib/db';
+import type { OrganizationType } from '@/lib/organization-types';
 
 export type OrganizationRow = {
   id: string;
   slug: string;
   name: string;
+  organization_type: OrganizationType | null;
   tagline: string | null;
   logo_url: string | null;
   city: string | null;
@@ -18,13 +20,14 @@ export type OrganizationRow = {
   trail_count: number;
 };
 
-export async function getPublicOrganizations(): Promise<OrganizationRow[]> {
+export async function getPublicOrganizations(type?: OrganizationType): Promise<OrganizationRow[]> {
   const result = await pool.query(
     `
     SELECT
       o.id,
       o.slug,
       o.name,
+      o.organization_type,
       o.tagline,
       o.logo_url,
       o.city,
@@ -44,9 +47,11 @@ export async function getPublicOrganizations(): Promise<OrganizationRow[]> {
     LEFT JOIN organization_members om ON om.organization_id = o.id AND om.status = 'active'
     LEFT JOIN trail_organizations to2 ON to2.organization_id = o.id
     WHERE o.is_active = TRUE
+      AND ($1::text IS NULL OR o.organization_type = $1)
     GROUP BY o.id
     ORDER BY can_create_revenue_features DESC, o.is_verified DESC, trail_count DESC, o.created_at DESC
-    `
+    `,
+    [type || null]
   );
 
   return result.rows as OrganizationRow[];

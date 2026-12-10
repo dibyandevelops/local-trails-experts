@@ -29,6 +29,7 @@ function request(body: Record<string, unknown> = {}) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       name: 'Kathmandu Trail Collective',
+      organization_type: 'community',
       slug: 'kathmandu-trail-collective',
       description: 'Maintaining and documenting local trails.',
       ...body,
@@ -98,6 +99,7 @@ describe('POST /api/organizations/apply', () => {
     expect(response.status).toBe(201);
     expect(body.organization.id).toBe('org-1');
     expect(String(query.mock.calls[2][0])).toContain('TRUE, TRUE');
+    expect(query.mock.calls[2][1]).toContain('community');
     expect(query.mock.calls[2][1]).toContain('expert-1');
     expect(String(query.mock.calls[3][0])).toContain("'org_owner'");
     expect(query).toHaveBeenLastCalledWith('COMMIT');

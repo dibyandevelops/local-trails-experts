@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { isAllowedImageUrl } from '@/lib/image-url';
+import { isOrganizationType } from '@/lib/organization-types';
 
 function normalizeHttpUrl(value: unknown) {
   const text = String(value || '').trim();
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const organizationName = String(body?.name || '').trim();
+    const organizationType = body?.organization_type;
     const slug = String(body?.slug || '').trim().toLowerCase();
     const description = String(body?.description || '').trim();
     const logoUrl = String(body?.logo_url || '').trim() || null;
@@ -52,9 +54,9 @@ export async function POST(request: NextRequest) {
     const websiteUrl = normalizeHttpUrl(websiteRaw);
     const contactEmail = String(expert.email || '').trim().toLowerCase();
 
-    if (!organizationName || !slug || !description) {
+    if (!organizationName || !slug || !description || !isOrganizationType(organizationType)) {
       return NextResponse.json(
-        { error: 'Organization name, slug, and description are required.' },
+        { error: 'Organization name, type, slug, and description are required.' },
         { status: 400 }
       );
     }
@@ -97,15 +99,16 @@ export async function POST(request: NextRequest) {
 
       const organizationResult = await client.query(
         `INSERT INTO organizations (
-           slug, name, tagline, description, logo_url, website_url,
+           slug, name, organization_type, tagline, description, logo_url, website_url,
            contact_email, contact_phone, city, country,
            is_verified, is_active, created_by_user_id, owner_user_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, TRUE, $11, $11)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, TRUE, TRUE, $12, $12)
          RETURNING *`,
         [
           slug,
           organizationName,
+          organizationType,
           String(body?.tagline || '').trim() || null,
           description,
           logoUrl,

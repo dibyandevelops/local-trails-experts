@@ -9,10 +9,12 @@ import { useCurrentUser } from '@/hooks/use-current-user';
 import { resizeImageToDataUrl } from '@/lib/image';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { TRAIL_SPORTS } from '@/services/constants/sports';
+import { ORGANIZATION_TYPE_LABELS, ORGANIZATION_TYPES, type OrganizationType } from '@/lib/organization-types';
 import type { User } from '@/types';
 
 type OrganizationForm = {
   name: string;
+  organization_type: OrganizationType | '';
   slug: string;
   tagline: string;
   description: string;
@@ -102,6 +104,7 @@ export default function CreateOrganizationForm() {
   } = useForm<OrganizationForm>({
     defaultValues: {
       name: '',
+      organization_type: '',
       slug: '',
       tagline: '',
       description: '',
@@ -238,6 +241,7 @@ export default function CreateOrganizationForm() {
 
       <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="mt-6 grid gap-4 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-2">
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization name<input {...register('name', { required: 'Organization name is required.' })} className={inputClass} placeholder="Kathmandu Trail Collective" />{errors.name && <span className="mt-1 block text-xs text-red-600">{errors.name.message}</span>}</label>
+        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization type<select {...register('organization_type', { required: 'Choose the closest organization type.' })} className={inputClass}><option value="">Choose a type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select>{errors.organization_type && <span className="mt-1 block text-xs text-red-600">{errors.organization_type.message}</span>}</label>
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Public URL slug<input {...register('slug', { required: 'Slug is required.', pattern: { value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/, message: 'Use lowercase letters, numbers, and hyphens.' } })} className={inputClass} />{errors.slug && <span className="mt-1 block text-xs text-red-600">{errors.slug.message}</span>}</label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Tagline<input {...register('tagline')} className={inputClass} placeholder="Local rides, trail care, and skills development" /></label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">What does your organization do?<textarea rows={5} {...register('description', { required: 'Describe your organization.' })} className={inputClass} />{errors.description && <span className="mt-1 block text-xs text-red-600">{errors.description.message}</span>}</label>

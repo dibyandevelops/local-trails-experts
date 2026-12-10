@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import { rateLimit } from '@/lib/rate-limit';
+import { isOrganizationType } from '@/lib/organization-types';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const query = (searchParams.get('q') || '').trim();
     const city = (searchParams.get('city') || '').trim();
+    const organizationType = (searchParams.get('type') || '').trim();
     const verified = searchParams.get('verified');
     const active = searchParams.get('active');
 
@@ -39,6 +41,14 @@ export async function GET(request: NextRequest) {
       values.push(`%${city}%`);
       idx += 1;
     }
+    if (organizationType && !isOrganizationType(organizationType)) {
+      return NextResponse.json({ error: 'Invalid organization type.' }, { status: 400 });
+    }
+    if (organizationType) {
+      where.push(`o.organization_type = $${idx}`);
+      values.push(organizationType);
+      idx += 1;
+    }
     if (verified === 'true' || verified === 'false') {
       where.push(`o.is_verified = $${idx}`);
       values.push(verified === 'true');
@@ -58,6 +68,7 @@ export async function GET(request: NextRequest) {
         o.id,
         o.slug,
         o.name,
+        o.organization_type,
         o.tagline,
         o.description,
         o.logo_url,
@@ -109,6 +120,7 @@ export async function POST(request: NextRequest) {
       description?: string | null;
       logo_url?: string | null;
       website_url?: string | null;
+      organization_type?: string | null;
       instagram_url?: string | null;
       facebook_url?: string | null;
       whatsapp_url?: string | null;
@@ -125,10 +137,14 @@ export async function POST(request: NextRequest) {
 
     const slug = (body.slug || '').trim().toLowerCase();
     const name = (body.name || '').trim();
+    const organizationType = body.organization_type?.trim() || null;
     const logoUrl = body.logo_url?.trim() || null;
 
     if (!slug || !name) {
       return NextResponse.json({ error: 'slug and name are required' }, { status: 400 });
+    }
+    if (organizationType && !isOrganizationType(organizationType)) {
+      return NextResponse.json({ error: 'Invalid organization type.' }, { status: 400 });
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
       return NextResponse.json(
@@ -157,20 +173,21 @@ export async function POST(request: NextRequest) {
       const result = await client.query(
         `
         INSERT INTO organizations (
-          slug, name, tagline, description, logo_url, website_url, instagram_url, facebook_url,
+          slug, name, organization_type, tagline, description, logo_url, website_url, instagram_url, facebook_url,
           whatsapp_url, contact_email, contact_phone, city, country, is_verified, is_active,
           subscription_status, subscription_plan, subscription_expires_at,
           created_by_user_id, owner_user_id
         )
         VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8,
-          $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
+          $1, $2, $3, $4, $5, $6, $7, $8, $9,
+          $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
         )
         RETURNING *
         `,
         [
           slug,
           name,
+          organizationType,
           body.tagline?.trim() || null,
           body.description?.trim() || null,
           logoUrl,

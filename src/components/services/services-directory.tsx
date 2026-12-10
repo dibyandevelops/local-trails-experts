@@ -8,6 +8,7 @@ import { SERVICE_CATEGORIES, getServiceCategoryLabel } from '@/services/constant
 import ServiceBookingButton from '@/components/feature-components/organizations/service-booking-button';
 import type { Locale } from '@/i18n/config';
 import { servicesCopy } from '@/i18n/services';
+import { ORGANIZATION_TYPE_LABELS, ORGANIZATION_TYPES, type OrganizationType } from '@/lib/organization-types';
 
 export type OrganizationService = {
   id: string;
@@ -27,6 +28,7 @@ export type OrganizationService = {
   organization_slug: string;
   organization_logo_url: string | null;
   organization_is_verified: boolean;
+  organization_type: OrganizationType | null;
   organization_whatsapp_url: string | null;
   organization_contact_phone: string | null;
 };
@@ -38,10 +40,11 @@ function ServiceIcon({ category }: { category: string }) {
   return <Icon className="h-5 w-5" />;
 }
 
-async function fetchServices(category: string, search: string): Promise<OrganizationService[]> {
+async function fetchServices(category: string, search: string, organizationType: string): Promise<OrganizationService[]> {
   const params = new URLSearchParams();
   if (category) params.set('category', category);
   if (search.trim()) params.set('q', search.trim());
+  if (organizationType) params.set('organization_type', organizationType);
   const response = await fetch(`/api/services?${params.toString()}`);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || 'Failed to load services.');
@@ -56,9 +59,10 @@ export default function ServicesDirectory({
   businessContactHref: string | null;
 }) {
   const [category, setCategory] = useState('');
+  const [organizationType, setOrganizationType] = useState('');
   const [search, setSearch] = useState('');
   const copy = servicesCopy[locale];
-  const query = useQuery({ queryKey: ['organization-services-public', category, search], queryFn: () => fetchServices(category, search), staleTime: 60_000 });
+  const query = useQuery({ queryKey: ['organization-services-public', category, organizationType, search], queryFn: () => fetchServices(category, search, organizationType), staleTime: 60_000 });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -126,6 +130,17 @@ export default function ServicesDirectory({
             <option key={value} value={value}>{copy.categories[value] || label}</option>
           ))}
         </select>
+        <select
+          aria-label="Organization type"
+          value={organizationType}
+          onChange={(event) => setOrganizationType(event.target.value)}
+          className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+        >
+          <option value="">All organization types</option>
+          {ORGANIZATION_TYPES.map((type) => (
+            <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>
+          ))}
+        </select>
       </section>
 
       {query.isLoading ? (
@@ -146,6 +161,7 @@ export default function ServicesDirectory({
               <div className="flex flex-1 flex-col p-5">
                 <Link href={`/organizations/${service.organization_slug}`} className="mb-3 inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/70">
                   <span className="truncate">{service.organization_name}</span>
+                  {service.organization_type && <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold dark:bg-slate-900/70">{ORGANIZATION_TYPE_LABELS[service.organization_type]}</span>}
                   {!service.organization_is_verified && <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">{copy.listing.pending}</span>}
                 </Link>
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">

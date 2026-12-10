@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
         o.id,
         o.slug,
         o.name,
+        o.organization_type,
         o.tagline,
         o.description,
         o.logo_url,

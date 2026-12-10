@@ -12,11 +12,13 @@ import OrganizationGalleryManagementPanel from '@/components/feature-components/
 import OrganizationPromotionsManagementPanel from '@/components/feature-components/organizations/organization-promotions-management-panel';
 import OrganizationTrailsManagementPanel from '@/components/feature-components/organizations/organization-trails-management-panel';
 import OrganizationServiceBookingsPanel from '@/components/feature-components/organizations/organization-service-bookings-panel';
+import type { OrganizationType } from '@/lib/organization-types';
 
 type ManagedOrganization = {
   id: string;
   slug: string;
   name: string;
+  organization_type: OrganizationType | null;
   tagline: string | null;
   description: string | null;
   logo_url: string | null;

@@ -2,16 +2,21 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
+import type { OrganizationType } from '@/lib/organization-types';
 
 export type OrganizationDetail = {
   id: string;
   slug: string;
   name: string;
+  organization_type: OrganizationType | null;
   tagline: string | null;
   description: string | null;
   logo_url: string | null;
   website_url: string | null;
+  instagram_url: string | null;
+  facebook_url: string | null;
   whatsapp_url: string | null;
+  contact_email: string | null;
   contact_phone: string | null;
   city: string | null;
   country: string | null;
@@ -117,11 +122,18 @@ export type OrganizationDetailPayload = {
   promotions: OrganizationPromotion[];
 };
 
+export class OrganizationDetailRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'OrganizationDetailRequestError';
+  }
+}
+
 async function fetchOrganizationDetail(slug: string): Promise<OrganizationDetailPayload> {
   const response = await fetch(`/api/organizations/${encodeURIComponent(slug)}?detail=true`);
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.error || 'Failed to load organization');
+    throw new OrganizationDetailRequestError(data?.error || 'Failed to load organization', response.status);
   }
   return data;
 }

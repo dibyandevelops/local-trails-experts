@@ -8,11 +8,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import DashboardProfileCard from '@/components/ui/dashboard-profile-card';
 import { resizeImageToDataUrl } from '@/lib/image';
+import { ORGANIZATION_TYPE_LABELS, ORGANIZATION_TYPES, type OrganizationType } from '@/lib/organization-types';
 
 export type ManagedOrganizationProfile = {
   id: string;
   slug?: string | null;
   name: string;
+  organization_type: OrganizationType | null;
   tagline: string | null;
   description: string | null;
   logo_url: string | null;
@@ -26,7 +28,7 @@ export type ManagedOrganizationProfile = {
   country: string | null;
 };
 
-type ProfileForm = Omit<ManagedOrganizationProfile, 'id'>;
+type ProfileForm = Omit<ManagedOrganizationProfile, 'id' | 'organization_type'> & { organization_type: OrganizationType | '' };
 const inputClass = 'mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 const MAX_LOGO_LENGTH = 650_000;
 
@@ -45,9 +47,9 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
   const [open, setOpen] = useState(false);
   const [logoMessage, setLogoMessage] = useState('');
   const queryClient = useQueryClient();
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileForm>({ defaultValues: organization });
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileForm>({ defaultValues: { ...organization, organization_type: organization.organization_type || '' } });
   const logoUrl = watch('logo_url');
-  useEffect(() => reset(organization), [organization, reset]);
+  useEffect(() => reset({ ...organization, organization_type: organization.organization_type || '' }), [organization, reset]);
   const mutation = useMutation({
     mutationFn: (values: ProfileForm) => updateProfile(organization.id, values),
     onSuccess: async () => {
@@ -71,6 +73,10 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
     }
   };
   const infoItems = [
+    {
+      label: 'Type',
+      value: organization.organization_type ? ORGANIZATION_TYPE_LABELS[organization.organization_type] : 'Not set',
+    },
     {
       label: 'Location',
       value: [organization.city, organization.country].filter(Boolean).join(', ') || 'Not set',
@@ -118,6 +124,7 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
         <div className="flex items-start justify-between gap-4"><div><Dialog.Title className="text-xl font-bold text-gray-950 dark:text-white">Edit organization profile</Dialog.Title><Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-slate-300">Verification and visibility remain controlled by platform administration.</Dialog.Description></div><Dialog.Close className="rounded-full border border-gray-200 p-2 text-gray-600 dark:border-slate-700 dark:text-slate-300"><X className="h-4 w-4" /></Dialog.Close></div>
         <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Name<input {...register('name', { required: 'Name is required.' })} className={inputClass} />{errors.name && <span className="mt-1 block text-xs text-red-600">{errors.name.message}</span>}</label>
+          <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization type<select {...register('organization_type')} className={inputClass}><option value="">Select organization type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select></label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Tagline<input {...register('tagline')} className={inputClass} /></label>
           <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Description<textarea rows={4} {...register('description')} className={inputClass} /></label>
           <div className="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">

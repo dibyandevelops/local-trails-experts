@@ -150,6 +150,12 @@ export default function CommunityRidesClient() {
           <p className="mt-3 max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300 sm:text-base">
             Weekend long rides, midweek endurance sessions, and training blocks organized around local routes.
           </p>
+          <Link
+            href="/organizations?type=community"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-hero-border bg-hero-pill/70 px-4 py-2 text-sm font-semibold text-hero-pill-text transition hover:bg-hero-pill"
+          >
+            Find a riding community
+          </Link>
           {currentUser?.role === 'admin' && (
             <Dialog.Root open={open} onOpenChange={setOpen}>
               <Dialog.Trigger asChild>

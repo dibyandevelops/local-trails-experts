@@ -2,11 +2,18 @@ import Link from 'next/link';
 import OrganizationAvatar from '@/components/feature-components/organizations/organization-avatar';
 import BetaBadge from '@/components/ui/beta-badge';
 import { getPublicOrganizations } from '@/lib/data/public-organizations';
+import { ORGANIZATION_TYPE_LABELS, ORGANIZATION_TYPES, isOrganizationType } from '@/lib/organization-types';
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrganizationsPage() {
-  const organizations = await getPublicOrganizations();
+export default async function OrganizationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const params = await searchParams;
+  const selectedType = isOrganizationType(params.type) ? params.type : undefined;
+  const organizations = await getPublicOrganizations(selectedType);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -31,6 +38,25 @@ export default async function OrganizationsPage() {
           </Link>
         </div>
       </header>
+      <nav aria-label="Filter organizations by type" className="mb-5 flex flex-wrap gap-2">
+        <Link
+          href="/organizations"
+          aria-current={!selectedType ? 'page' : undefined}
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${!selectedType ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-emerald-950' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+        >
+          All organizations
+        </Link>
+        {ORGANIZATION_TYPES.map((type) => (
+          <Link
+            key={type}
+            href={`/organizations?type=${type}`}
+            aria-current={selectedType === type ? 'page' : undefined}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${selectedType === type ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-emerald-950' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+          >
+            {ORGANIZATION_TYPE_LABELS[type]}
+          </Link>
+        ))}
+      </nav>
       <section className="grid gap-4 md:grid-cols-2">
         {organizations.map((org) => (
           <article
@@ -48,6 +74,11 @@ export default async function OrganizationsPage() {
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {org.name}
                   </h2>
+                  {org.organization_type && (
+                    <span className="rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      {ORGANIZATION_TYPE_LABELS[org.organization_type]}
+                    </span>
+                  )}
                   {org.is_verified && (
                     <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
                       Verified
@@ -91,6 +122,11 @@ export default async function OrganizationsPage() {
           </article>
         ))}
       </section>
+      {organizations.length === 0 && (
+        <p className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+          No organizations are listed in this category yet.
+        </p>
+      )}
     </div>
   );
 }

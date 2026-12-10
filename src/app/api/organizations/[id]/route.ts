@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { canAdministerOrganization, canOperateOrganization } from '@/lib/organization-access';
 import { isAllowedImageUrl } from '@/lib/image-url';
+import { isOrganizationType } from '@/lib/organization-types';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,7 +110,6 @@ export async function GET(
             AND status IN ('active', 'looking_for_funds', 'completed', 'paused')
             AND $2 = TRUE
           ORDER BY created_at DESC
-          LIMIT 3
           `,
           [organization.id, canShowRevenueFeatures]
         ),
@@ -153,7 +153,6 @@ export async function GET(
           WHERE tul.organization_id = $1
             AND COALESCE(t.is_hidden, FALSE) = FALSE
           ORDER BY tul.created_at DESC
-          LIMIT 8
           `,
           [organization.id]
         ),
@@ -186,7 +185,6 @@ export async function GET(
             AND (ends_at IS NULL OR ends_at >= CURRENT_DATE)
             AND $2 = TRUE
           ORDER BY starts_at DESC, created_at DESC
-          LIMIT 1
           `,
           [organization.id, canShowFreePilotFeatures]
         ),
@@ -232,6 +230,7 @@ export async function PATCH(
     const allowedFields = [
       'slug',
       'name',
+      'organization_type',
       'tagline',
       'description',
       'logo_url',
@@ -277,6 +276,13 @@ export async function PATCH(
         } else if (field === 'country' && typeof raw === 'string') {
           updates.push(`${field} = $${idx}`);
           values.push(raw.trim() || 'Nepal');
+        } else if (field === 'organization_type' && (typeof raw === 'string' || raw === null)) {
+          const organizationType = typeof raw === 'string' ? raw.trim() : '';
+          if (organizationType && !isOrganizationType(organizationType)) {
+            return NextResponse.json({ error: 'Invalid organization type.' }, { status: 400 });
+          }
+          updates.push(`${field} = $${idx}`);
+          values.push(organizationType || null);
         } else if (field === 'subscription_status' && typeof raw === 'string') {
           const status = raw.trim();
           if (!SUBSCRIPTION_STATUSES.has(status)) {
