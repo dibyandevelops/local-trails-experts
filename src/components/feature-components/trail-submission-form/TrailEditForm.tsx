@@ -19,6 +19,7 @@ import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { apiClient } from '@/services/api/client';
 import StoreLocationPicker from '@/components/feature-components/store-locator/store-location-picker';
 import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
+import { normalizeTrailVerificationDate } from '@/lib/trail-content';
 import TrailContentFields, { type TrailContentValues } from './trail-content-fields';
 
 type FormValues = {
@@ -114,7 +115,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
       water_stops: trail?.water_stops ?? '',
       repair_stops: trail?.repair_stops ?? '',
       best_season: trail?.best_season ?? '',
-      last_verified_at: trail?.last_verified_at?.slice(0, 10) ?? '',
+      last_verified_at: normalizeTrailVerificationDate(trail?.last_verified_at),
       safety_labels:
         (trail?.safety_labels && trail.safety_labels.length > 0
           ? (trail.safety_labels as TrailSafetyLabel[])

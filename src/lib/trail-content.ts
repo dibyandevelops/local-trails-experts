@@ -7,6 +7,15 @@ export const TRAIL_CONTENT_LIMITS = {
 
 export type TrailContentField = keyof typeof TRAIL_CONTENT_LIMITS;
 
+export function normalizeTrailVerificationDate(value: unknown) {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10);
+  }
+  if (typeof value !== 'string') return '';
+  const normalized = value.trim();
+  return /^\d{4}-\d{2}-\d{2}/.test(normalized) ? normalized.slice(0, 10) : '';
+}
+
 export function normalizeTrailContentText(value: unknown, field: TrailContentField) {
   if (value === null || value === undefined) return { value: null, error: null };
   if (typeof value !== 'string') return { value: null, error: 'Enter text for this field.' };

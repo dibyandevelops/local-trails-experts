@@ -73,7 +73,7 @@ export interface Trail {
   water_stops?: string | null;
   repair_stops?: string | null;
   best_season?: string | null;
-  last_verified_at?: string | null;
+  last_verified_at?: string | Date | null;
   route_data: RouteData | null;
   created_at: string;
   updated_at: string;

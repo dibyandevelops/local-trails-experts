@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isValidTrailVerificationDate, normalizeTrailContentText } from '../trail-content';
+import {
+  isValidTrailVerificationDate,
+  normalizeTrailContentText,
+  normalizeTrailVerificationDate,
+} from '../trail-content';
 
 describe('trail content validation', () => {
   it('trims optional details and treats blanks as missing', () => {
@@ -21,5 +25,12 @@ describe('trail content validation', () => {
     expect(isValidTrailVerificationDate('2026-02-29', now)).toBe(false);
     expect(isValidTrailVerificationDate('2026-12-10', now)).toBe(false);
     expect(isValidTrailVerificationDate('', now)).toBe(true);
+  });
+
+  it('normalizes verification dates returned as strings or Date objects', () => {
+    expect(normalizeTrailVerificationDate('2026-12-09T00:00:00.000Z')).toBe('2026-12-09');
+    expect(normalizeTrailVerificationDate(new Date('2026-12-09T00:00:00.000Z'))).toBe('2026-12-09');
+    expect(normalizeTrailVerificationDate(null)).toBe('');
+    expect(normalizeTrailVerificationDate(new Date('invalid'))).toBe('');
   });
 });

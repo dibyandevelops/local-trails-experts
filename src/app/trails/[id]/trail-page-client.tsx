@@ -49,6 +49,7 @@ import AppDialog from '@/components/ui/app-dialog';
 import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
 import { getDifficultyLabel, normalizeDifficulty } from '@/services/constants/difficulty';
 import { isShuttleEligibleSport } from '@/lib/shuttle';
+import { normalizeTrailVerificationDate } from '@/lib/trail-content';
 import {
   getTrailUpdateTypeBadgeClass,
   trailUpdateTypeLabelByValue,
@@ -1499,7 +1500,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     { label: 'Water stops', value: trail.water_stops },
     { label: 'Repair stops', value: trail.repair_stops },
     { label: 'Best season', value: trail.best_season },
-    { label: 'Last verified', value: trail.last_verified_at?.slice(0, 10) },
+    { label: 'Last verified', value: normalizeTrailVerificationDate(trail.last_verified_at) },
   ].filter((item): item is { label: string; value: string } => Boolean(item.value?.trim()));
   const trailConsiderations = [
     trail.is_hazardous
