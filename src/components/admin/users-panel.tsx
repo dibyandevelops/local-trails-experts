@@ -14,6 +14,8 @@ import VerificationDetailsContent, {
 import DateText from '@/components/ui/date-text';
 import AppDialog from '@/components/ui/app-dialog';
 import ExpertTrailsManagerModal from '@/components/admin/expert-trails-manager-modal';
+import AccountSwitchDialog from '@/components/admin/account-switch-dialog';
+import AdminPasswordDialog from '@/components/admin/admin-password-dialog';
 
 type UsersPanelProps = {
   role: 'expert' | 'participant';
@@ -40,6 +42,8 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [trailManagerOpen, setTrailManagerOpen] = useState(false);
   const [activeUser, setActiveUser] = useState<AdminUser | null>(null);
+  const [accountSwitchOpen, setAccountSwitchOpen] = useState(false);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const {
     data: users = [],
     isLoading,
@@ -94,6 +98,11 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
     }
   };
 
+  const handleOpenAccountSwitch = (user: AdminUser) => {
+    setActiveUser(user);
+    setAccountSwitchOpen(true);
+  };
+
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <h2 className="text-xl font-semibold text-gray-900 mb-2">{title}</h2>
@@ -146,6 +155,23 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
                     </button>
                   </div>
                 )}
+                <button
+                  type="button"
+                  onClick={() => handleOpenAccountSwitch(user)}
+                  className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-100 dark:hover:bg-indigo-950/70"
+                >
+                  Switch account…
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveUser(user);
+                    setPasswordDialogOpen(true);
+                  }}
+                  className="ml-2 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70"
+                >
+                  Password recovery…
+                </button>
                 {role === 'expert' &&
                   hasVerificationDetails({
                     yearsExperience: user.verification_years_experience,
@@ -259,6 +285,23 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
                     )}
                     <td className="px-3 py-3 text-right">
                       <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveUser(user);
+                            setPasswordDialogOpen(true);
+                          }}
+                          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70"
+                        >
+                          Password
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAccountSwitch(user)}
+                          className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-100 dark:hover:bg-indigo-950/70"
+                        >
+                          Switch account
+                        </button>
                         {role === 'expert' && (
                           <>
                             <button
@@ -327,6 +370,22 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
         open={trailManagerOpen}
         onOpenChange={(open) => {
           setTrailManagerOpen(open);
+          if (!open) setActiveUser(null);
+        }}
+      />
+      <AccountSwitchDialog
+        user={activeUser}
+        open={accountSwitchOpen}
+        onOpenChange={(open) => {
+          setAccountSwitchOpen(open);
+          if (!open) setActiveUser(null);
+        }}
+      />
+      <AdminPasswordDialog
+        user={activeUser}
+        open={passwordDialogOpen}
+        onOpenChange={(open) => {
+          setPasswordDialogOpen(open);
           if (!open) setActiveUser(null);
         }}
       />

@@ -22,6 +22,7 @@ import type { User } from '@/types';
 
 import './globals.css';
 import MainContent from '@/components/main-content';
+import AccountSwitchBanner from '@/components/admin/account-switch-banner';
 
 const ICON_VERSION = '20260604-pwa-safe-area';
 
@@ -115,7 +116,15 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const initialUser = getInitialUserFromAuth(await getServerAuthPayload());
+  const authPayload = await getServerAuthPayload();
+  const initialUser = getInitialUserFromAuth(authPayload);
+  const accountSwitch = authPayload?.accountSwitch
+    ? {
+        mode: authPayload.accountSwitch.mode,
+        targetName: authPayload.accountSwitch.targetName,
+        expiresAt: authPayload.exp,
+      }
+    : null;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -145,6 +154,7 @@ export default async function RootLayout({
         <SpeedInsights />
         <Analytics />
         <PWARegister />
+        <AccountSwitchBanner session={accountSwitch} />
         <MainContent>
           <Navbar initialUser={initialUser} />
           <AppShellExtras initialUser={initialUser} />

@@ -26,6 +26,7 @@ const HazardousTrailsPanel = dynamic(() => import('@/components/admin/hazardous-
 const PendingTrailsPanel = dynamic(() => import('@/components/admin/pending-trails-panel'), { loading: AdminPanelLoading });
 const TrailFeedbackPanel = dynamic(() => import('@/components/admin/trail-feedback-panel'), { loading: AdminPanelLoading });
 const UsersPanel = dynamic(() => import('@/components/admin/users-panel'), { loading: AdminPanelLoading });
+const AccountSwitchAuditPanel = dynamic(() => import('@/components/admin/account-switch-audit-panel'), { loading: AdminPanelLoading });
 const MarketplaceModerationPanel = dynamic(() => import('@/components/admin/marketplace-moderation-panel'), { loading: AdminPanelLoading });
 const ResourcesAdminPanel = dynamic(() => import('@/components/admin/resources-admin-panel'), { loading: AdminPanelLoading });
 
@@ -233,6 +234,7 @@ export default function AdminPage() {
           title="Participants"
           description="Review participant accounts and delete when necessary."
         />
+        <AccountSwitchAuditPanel />
       </AdminSection>
     </div>
   );

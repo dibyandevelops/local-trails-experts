@@ -436,6 +436,71 @@ export async function fetchAdminUsers(role: 'expert' | 'participant') {
   }
 }
 
+export async function startAdminAccountSwitch(
+  targetUserId: string,
+  mode: 'preview' | 'action',
+  reason: string
+) {
+  try {
+    const { data } = await apiClient.post<{
+      success: boolean;
+      target: { id: string; role: 'expert' | 'participant' };
+    }>('/api/admin/account-switch/start', {
+      targetUserId,
+      mode,
+      reason,
+    });
+    return data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Failed to switch account'));
+  }
+}
+
+export async function updateAdminUserPassword(
+  userId: string,
+  action: 'set_password' | 'send_reset_link',
+  password?: string
+) {
+  try {
+    const { data } = await apiClient.post<{ success: boolean; action: string; email?: string }>(
+      '/api/admin/users/' + encodeURIComponent(userId) + '/password',
+      { action, password }
+    );
+    return data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Failed to update account password'));
+  }
+}
+
+export type AdminAccountSwitchAudit = {
+  id: string;
+  admin_user_id: string;
+  admin_name: string | null;
+  admin_email: string | null;
+  target_user_id: string;
+  target_name: string | null;
+  target_email: string | null;
+  target_role: 'expert' | 'participant' | null;
+  mode: 'preview' | 'action';
+  reason: string;
+  started_at: string;
+  expires_at: string;
+  ended_at: string | null;
+  action_attempt_count: number;
+  blocked_action_count: number;
+};
+
+export async function fetchAdminAccountSwitchAudit() {
+  try {
+    const { data } = await apiClient.get<{ sessions: AdminAccountSwitchAudit[] }>(
+      '/api/admin/account-switch/audit'
+    );
+    return data.sessions || [];
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Failed to load account switch audit'));
+  }
+}
+
 export async function deleteAdminUser(userId: string) {
   try {
     const { data } = await apiClient.delete<{ success?: boolean }>(
