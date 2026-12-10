@@ -51,7 +51,12 @@ describe('POST /api/trails', () => {
       maxElevation: 1600,
     } as any);
     vi.mocked(sendEmailSafe).mockResolvedValue({ sent: true } as never);
-    vi.mocked(getAuthFromRequest).mockReturnValue(null);
+    vi.mocked(getAuthFromRequest).mockReturnValue({
+      sub: 'participant-1', role: 'participant', email: 'rider@example.com', iat: 1, exp: 999999,
+    } as any);
+    vi.mocked(pool.query).mockResolvedValue({
+      rows: [{ id: 'participant-1', name: 'Rider', email: 'rider@example.com', role: 'participant', is_verified_expert: false }],
+    } as never);
   });
 
   it('returns 400 when request is not multipart/form-data', async () => {
@@ -66,7 +71,7 @@ describe('POST /api/trails', () => {
 
     expect(response.status).toBe(400);
     expect(body.error).toMatch(/multipart\/form-data/i);
-    expect(vi.mocked(pool.query)).not.toHaveBeenCalled();
+    expect(vi.mocked(pool.query)).toHaveBeenCalledTimes(1); // Current account role is checked first.
   });
 
   it('returns 400 when GPX file is missing', async () => {
@@ -85,7 +90,7 @@ describe('POST /api/trails', () => {
     expect(body.error).toMatch(/gpx file is required/i);
   });
 
-  it('creates pending trail for unauthenticated user (public)', async () => {
+  it('creates pending trail for a signed-in participant', async () => {
     const formData = makeFakeFormData({
       name: 'Trail One',
       description: 'Test',
@@ -101,6 +106,9 @@ describe('POST /api/trails', () => {
 
     vi.mocked(pool.query).mockImplementation(async (sql: any) => {
       const query = String(sql);
+      if (query.includes('SELECT id, name, email, role, is_verified_expert FROM users')) {
+        return { rows: [{ id: 'participant-1', name: 'Rider', email: 'rider@example.com', role: 'participant', is_verified_expert: false }] } as never;
+      }
       if (query.includes('SELECT id FROM trails')) return { rows: [] } as never;
       if (query.includes('INSERT INTO trails')) {
         return { rows: [{ id: 'trail-1', name: 'Trail One' }] } as never;
@@ -143,7 +151,7 @@ describe('POST /api/trails', () => {
       if (query.includes('SELECT id FROM trails')) return { rows: [] } as never;
       if (query.includes('FROM users WHERE id = $1')) {
         return {
-          rows: [{ name: 'Admin', email: 'admin@example.com', is_verified_expert: true }],
+          rows: [{ id: 'admin-1', name: 'Admin', email: 'admin@example.com', role: 'admin', is_verified_expert: true }],
         } as never;
       }
       if (query.includes('INSERT INTO trails')) {

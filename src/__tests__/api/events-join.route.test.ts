@@ -5,6 +5,8 @@ import { rateLimit } from '@/lib/rate-limit';
 import { sendEmailSafe } from '@/lib/email';
 import { sendPushToUserIds } from '@/lib/push';
 
+const futureEventDate = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
 vi.mock('@/lib/db', () => ({
   default: {
     query: vi.fn(),
@@ -55,7 +57,7 @@ describe('POST /api/events/[id]/join', () => {
             max_participants: 10,
             current_participants: 2,
             title: 'Sunrise Ride',
-            event_date: '2026-12-05T06:00:00.000Z',
+            event_date: futureEventDate(),
             organizer_email: 'guide@example.com',
             host_user_id: null,
           },
@@ -107,7 +109,7 @@ describe('POST /api/events/[id]/join', () => {
             max_participants: 10,
             current_participants: 2,
             title: 'Sunrise Ride',
-            event_date: '2026-12-05T06:00:00.000Z',
+            event_date: futureEventDate(),
             organizer_email: 'guide@example.com',
             host_user_id: null,
           },
@@ -142,7 +144,7 @@ describe('POST /api/events/[id]/join', () => {
             max_participants: 10,
             current_participants: 2,
             title: 'Sunrise Ride',
-            event_date: '2026-12-05T06:00:00.000Z',
+            event_date: futureEventDate(),
             organizer_email: 'rider@example.com',
             host_user_id: null,
           },

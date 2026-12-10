@@ -28,6 +28,7 @@ describe('GET /api/trails (paginated list)', () => {
     } as any);
 
     vi.mocked(pool.query)
+      .mockResolvedValueOnce({ rows: [{ role: 'expert' }] } as never)
       .mockResolvedValueOnce({
         rows: [
           { id: 'trail-1', name: 'Trail One', submitted_by_user_id: 'expert-1' },
@@ -46,13 +47,14 @@ describe('GET /api/trails (paginated list)', () => {
     expect(response.status).toBe(200);
     expect(Array.isArray(body.trails)).toBe(true);
     expect(body.pagination.total).toBe(1);
-    expect(vi.mocked(pool.query)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(pool.query)).toHaveBeenCalledTimes(3);
   });
 
   it('excludes hidden trails for unauthenticated users', async () => {
     vi.mocked(getAuthFromRequest).mockReturnValue(null as never);
 
     vi.mocked(pool.query)
+      .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [{ total: 0 }] } as never);
 

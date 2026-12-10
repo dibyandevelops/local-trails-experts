@@ -204,6 +204,7 @@ describe('destructive API scoping', () => {
 
   it('deletes only the exact trail selected by an admin', async () => {
     vi.mocked(pool.query)
+      .mockResolvedValueOnce({ rows: [{ role: 'admin' }] } as never)
       .mockResolvedValueOnce({ rows: [{ id: 'trail-1', submitted_by_user_id: 'expert-1' }] } as never)
       .mockResolvedValueOnce({ rows: [{ id: 'trail-1' }] } as never);
 
@@ -213,7 +214,7 @@ describe('destructive API scoping', () => {
     );
 
     expect(response.status).toBe(200);
-    expectScopedDelete(1, 'trails', ['trail-1']);
+    expectScopedDelete(2, 'trails', ['trail-1']);
   });
 
   it('cancels only the requested event and its own participant records', async () => {
