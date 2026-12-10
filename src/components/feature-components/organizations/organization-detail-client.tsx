@@ -6,7 +6,6 @@ import OrganizationGallerySection from './organization-gallery-section';
 import OrganizationMembersSection from './organization-members-section';
 import OrganizationProfileHeader from './organization-profile-header';
 import OrganizationPromotionsSection from './organization-promotions-section';
-import OrganizationTrailsSection from './organization-trails-section';
 import OrganizationUpdatesSection from './organization-updates-section';
 import OrganizationServicesSection from './organization-services-section';
 import { OrganizationDetailRequestError, useOrganizationDetail } from './hooks/use-organization-detail';
@@ -88,7 +87,6 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
             promotions={data.promotions || []}
             organizationName={data.organization.name}
           />
-          <OrganizationTrailsSection trails={data.trails} />
           <OrganizationUpdatesSection updates={data.updates} />
           <OrganizationServicesSection
             services={data.services || []}
