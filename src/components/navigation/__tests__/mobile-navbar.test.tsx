@@ -26,7 +26,6 @@ const baseProps = {
   isNavItemActive: () => false,
   getNavLabel: (item: NavItem) => item.label,
   closeMobileMenu: vi.fn(),
-  openLogin: vi.fn(),
   openRegister: vi.fn(),
   handleViewProfile: vi.fn(),
   handleLogout: vi.fn(),
@@ -51,6 +50,26 @@ describe('MobileNavbar', () => {
     render(<MobileNavbar {...baseProps} user={user} mobileOpen />);
 
     expect(screen.queryByRole('button', { name: 'View notifications' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the theme toggle out of the expanded menu', () => {
+    render(<MobileNavbar {...baseProps} mobileOpen />);
+
+    expect(screen.queryByRole('button', { name: 'Theme' })).not.toBeInTheDocument();
+  });
+
+  it('shows one Sign up action instead of separate Join and Login buttons', () => {
+    render(<MobileNavbar {...baseProps} mobileOpen />);
+
+    const signUpButton = screen.getByRole('button', { name: 'Sign up' });
+    expect(signUpButton).toBeInTheDocument();
+    expect(signUpButton).toHaveClass('whitespace-nowrap', 'shrink-0');
+    expect(screen.queryByRole('button', { name: 'Join' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Login' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Sign up' })).toHaveLength(1);
+    fireEvent.click(signUpButton);
+    expect(baseProps.openRegister).toHaveBeenCalledTimes(1);
+    expect(baseProps.closeMobileMenu).toHaveBeenCalledTimes(1);
   });
 
   it('renders notifications in a matching scrollable mobile panel', () => {

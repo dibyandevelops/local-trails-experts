@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Menu, X } from 'lucide-react';
 import LoginModal from '@/components/auth/login-modal';
 import RegisterModal from '@/components/auth/register-modal';
+import ThemeToggle from '@/components/theme-toggle';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import type { User } from '@/types';
 import DesktopNavbar from './desktop-navbar';
@@ -348,6 +349,7 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
                 onClick={toggleMobileNotifications}
               />
             )}
+            <ThemeToggle className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 p-0 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300/70" />
             <button
               type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-sm transition-colors hover:bg-white/15"
@@ -378,7 +380,6 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
             isNavItemActive={isNavItemActive}
             getNavLabel={getNavLabel}
             setOpenGroup={setOpenGroup}
-            openLogin={openLogin}
             openRegister={openRegister}
             handleViewProfile={handleViewProfile}
             handleLogout={handleLogout}
@@ -401,7 +402,6 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
           isNavItemActive={isNavItemActive}
           getNavLabel={getNavLabel}
           closeMobileMenu={() => setMobileOpen(false)}
-          openLogin={openLogin}
           openRegister={openRegister}
           handleViewProfile={handleViewProfile}
           handleLogout={handleLogout}

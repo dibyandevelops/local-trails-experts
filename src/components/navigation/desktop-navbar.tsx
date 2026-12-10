@@ -31,7 +31,6 @@ type DesktopNavbarProps = {
   isNavItemActive: (href: string) => boolean;
   getNavLabel: (item: NavItem) => string;
   setOpenGroup: (group: string | null | ((current: string | null) => string | null)) => void;
-  openLogin: () => void;
   openRegister: () => void;
   handleViewProfile: () => void;
   handleLogout: () => void;
@@ -141,7 +140,6 @@ export default function DesktopNavbar({
   isNavItemActive,
   getNavLabel,
   setOpenGroup,
-  openLogin,
   openRegister,
   handleViewProfile,
   handleLogout,
@@ -237,17 +235,7 @@ export default function DesktopNavbar({
         );
       })}
 
-      {!loadingUser && !user && (
-        <button
-          type="button"
-          onClick={openRegister}
-          className="inline-flex h-10 items-center justify-center rounded-full border border-lime-300/60 bg-lime-300/15 px-3 text-sm font-semibold text-lime-100 transition-colors hover:bg-lime-300/25"
-        >
-          Join
-        </button>
-      )}
-
-      <ThemeToggle className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold transition-colors hover:bg-white/15" />
+      <ThemeToggle className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 p-0 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300/70" />
 
       {!loadingUser && user && (
         <NotificationsDropdown
@@ -262,10 +250,10 @@ export default function DesktopNavbar({
       {!loadingUser && !user && (
         <button
           type="button"
-          onClick={openLogin}
-          className="inline-flex h-10 items-center justify-center rounded-full border border-lime-300/80 bg-lime-300 px-4 text-sm font-bold text-green-950 transition-colors hover:bg-lime-200 dark:border-lime-200 dark:bg-lime-300 dark:text-green-950 dark:hover:bg-lime-200"
+          onClick={openRegister}
+          className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-lime-300/80 bg-lime-300 px-4 text-sm font-bold leading-none text-green-950 transition-colors hover:bg-lime-200 dark:border-lime-200 dark:bg-lime-300 dark:text-green-950 dark:hover:bg-lime-200"
         >
-          Login
+          Sign up
         </button>
       )}
 

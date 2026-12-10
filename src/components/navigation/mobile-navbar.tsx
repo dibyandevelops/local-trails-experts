@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import ThemeToggle from '@/components/theme-toggle';
 import type { NavbarUser, NavGroup, NavItem, NavSection } from './navbar.types';
 import {
   activeMenuItemClass,
@@ -24,7 +23,6 @@ type MobileNavbarProps = {
   isNavItemActive: (href: string) => boolean;
   getNavLabel: (item: NavItem) => string;
   closeMobileMenu: () => void;
-  openLogin: () => void;
   openRegister: () => void;
   handleViewProfile: () => void;
   handleLogout: () => void;
@@ -122,7 +120,6 @@ export default function MobileNavbar({
   isNavItemActive,
   getNavLabel,
   closeMobileMenu,
-  openLogin,
   openRegister,
   handleViewProfile,
   handleLogout,
@@ -185,28 +182,13 @@ export default function MobileNavbar({
         {!loadingUser && !user && (
           <button
             type="button"
-            className="inline-flex items-center justify-center rounded-2xl border border-lime-300/60 bg-lime-300/15 px-3 py-2.5 text-sm font-semibold text-lime-50 transition-colors hover:bg-lime-300/25"
+            className="shrink-0 whitespace-nowrap rounded-2xl border border-lime-300/80 bg-lime-300 px-3 py-2.5 text-left text-sm font-bold leading-none text-green-950 transition-colors hover:bg-lime-200 dark:border-lime-200 dark:bg-lime-300 dark:text-green-950 dark:hover:bg-lime-200"
             onClick={() => {
               closeMobileMenu();
               openRegister();
             }}
           >
-            Join
-          </button>
-        )}
-
-        <ThemeToggle className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/15" />
-
-        {!loadingUser && !user && (
-          <button
-            type="button"
-            className="rounded-2xl border border-lime-300/80 bg-lime-300 px-3 py-2.5 text-left text-sm font-bold text-green-950 transition-colors hover:bg-lime-200 dark:border-lime-200 dark:bg-lime-300 dark:text-green-950 dark:hover:bg-lime-200"
-            onClick={() => {
-              closeMobileMenu();
-              openLogin();
-            }}
-          >
-            Login
+            Sign up
           </button>
         )}
 
