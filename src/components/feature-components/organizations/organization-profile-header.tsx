@@ -6,11 +6,32 @@ import {
   MapPin,
   MessageCircle,
   Phone,
-  Share2,
 } from 'lucide-react';
 import OrganizationAvatar from './organization-avatar';
 import type { OrganizationDetail } from './hooks/use-organization-detail';
 import { ORGANIZATION_TYPE_LABELS } from '@/lib/organization-types';
+
+type SocialBrand = 'Website' | 'Instagram' | 'Facebook';
+
+function SocialBrandIcon({ brand }: { brand: SocialBrand }) {
+  if (brand === 'Website') return <Globe className="h-4 w-4" aria-hidden="true" />;
+
+  if (brand === 'Instagram') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2" />
+        <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+        <circle cx="17.5" cy="6.5" r="1.25" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+      <path d="M13.37 21v-8.2h2.76l.41-3.2h-3.17V7.56c0-.93.26-1.56 1.59-1.56h1.7V3.14C16.36 3.05 15.35 3 14.17 3c-2.75 0-4.63 1.68-4.63 4.77V9.6H6.77v3.2h2.77V21h3.83Z" />
+    </svg>
+  );
+}
 
 export default function OrganizationProfileHeader({
   organization,
@@ -50,15 +71,9 @@ export default function OrganizationProfileHeader({
   ].filter((action) => action !== null);
 
   const socialLinks = [
-    organization.website_url
-      ? { label: 'Website', href: organization.website_url, icon: Globe }
-      : null,
-    organization.instagram_url
-      ? { label: 'Instagram', href: organization.instagram_url, icon: Share2 }
-      : null,
-    organization.facebook_url
-      ? { label: 'Facebook', href: organization.facebook_url, icon: Share2 }
-      : null,
+    organization.website_url ? { label: 'Website' as const, href: organization.website_url } : null,
+    organization.instagram_url ? { label: 'Instagram' as const, href: organization.instagram_url } : null,
+    organization.facebook_url ? { label: 'Facebook' as const, href: organization.facebook_url } : null,
   ].filter((link) => link !== null);
 
   return (
@@ -124,7 +139,7 @@ export default function OrganizationProfileHeader({
                 {label}
               </a>
             ))}
-            {socialLinks.map(({ label, href, icon: Icon }) => (
+            {socialLinks.map(({ label, href }) => (
               <a
                 key={label}
                 href={href}
@@ -134,7 +149,7 @@ export default function OrganizationProfileHeader({
                 title={label}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <Icon className="h-4 w-4" aria-hidden="true" />
+                <SocialBrandIcon brand={label} />
               </a>
             ))}
           </div>
