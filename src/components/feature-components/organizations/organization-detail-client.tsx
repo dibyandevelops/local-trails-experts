@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { CalendarDays, Megaphone } from 'lucide-react';
 import OrganizationCampaignsSection from './organization-campaigns-section';
 import OrganizationGallerySection from './organization-gallery-section';
 import OrganizationMembersSection from './organization-members-section';
 import OrganizationProfileHeader from './organization-profile-header';
 import OrganizationPromotionsSection from './organization-promotions-section';
+import OrganizationTrailsSection from './organization-trails-section';
 import OrganizationUpdatesSection from './organization-updates-section';
 import OrganizationServicesSection from './organization-services-section';
 import { OrganizationDetailRequestError, useOrganizationDetail } from './hooks/use-organization-detail';
@@ -75,6 +77,26 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
       <div className="mt-4">
         <OrganizationProfileHeader organization={data.organization} />
       </div>
+      <section className="mt-5 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/25 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 rounded-xl bg-white p-2.5 text-emerald-800 shadow-sm dark:bg-slate-900 dark:text-emerald-300">
+            <CalendarDays className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="font-semibold text-gray-950 dark:text-white">Hosting a ride or event?</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-700 dark:text-slate-300">
+              Verified organizations can use their monthly promotion to spotlight an event on this profile.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/organizations/me#monthly-promotion"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300"
+        >
+          <Megaphone className="h-4 w-4" aria-hidden="true" />
+          Promote an event
+        </Link>
+      </section>
       <div
         className={
           hasSidebar
@@ -83,6 +105,7 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
         }
       >
         <div className="space-y-6">
+          <OrganizationTrailsSection trails={data.trails} />
           <OrganizationPromotionsSection
             promotions={data.promotions || []}
             organizationName={data.organization.name}

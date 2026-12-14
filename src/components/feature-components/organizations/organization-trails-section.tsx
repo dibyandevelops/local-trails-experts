@@ -20,6 +20,9 @@ export default function OrganizationTrailsSection({
           {trails.length}
         </span>
       </div>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-600 dark:text-slate-300">
+        Trails added by this organization, including routes it has built, verified, or maintained. Each label shows its contribution.
+      </p>
       {trails.length === 0 ? (
         <p className="mt-3 text-sm text-gray-600 dark:text-slate-300">No trails linked yet.</p>
       ) : (

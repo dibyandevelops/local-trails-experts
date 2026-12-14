@@ -101,7 +101,7 @@ export default function OrganizationPromotionsManagementPanel({
   const isFormDisabled = !canManageFreePartnerFeatures || create.isPending;
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
+    <section id="monthly-promotion" className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Monthly promotion slot</h2>
