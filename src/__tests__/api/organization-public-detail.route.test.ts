@@ -29,7 +29,8 @@ describe('GET /api/organizations/[id]?detail=true', () => {
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: Array.from({ length: 9 }, (_, index) => ({ id: `update-${index}` })) } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
-      .mockResolvedValueOnce({ rows: [{ id: 'promotion-1' }, { id: 'promotion-2' }] } as never);
+      .mockResolvedValueOnce({ rows: [{ id: 'promotion-1' }, { id: 'promotion-2' }] } as never)
+      .mockResolvedValueOnce({ rows: [{ id: 'event-1', title: 'Group ride' }] } as never);
 
     const request = new NextRequest('http://localhost/api/organizations/community-org?detail=true');
     const response = await GET(request, context);
@@ -39,9 +40,16 @@ describe('GET /api/organizations/[id]?detail=true', () => {
     expect(body.campaigns).toHaveLength(4);
     expect(body.updates).toHaveLength(9);
     expect(body.promotions).toHaveLength(2);
+    expect(body.events).toEqual([{ id: 'event-1', title: 'Group ride' }]);
     const publicQueries = vi.mocked(pool.query).mock.calls.slice(3);
     expect(publicQueries[0][0]).not.toMatch(/LIMIT\s+3/i);
     expect(publicQueries[2][0]).not.toMatch(/LIMIT\s+8/i);
     expect(publicQueries[4][0]).not.toMatch(/LIMIT\s+1/i);
+    const eventsQuery = String(publicQueries.find(([sql]) => String(sql).includes('FROM events e'))?.[0]);
+    expect(eventsQuery).toContain("om.status = 'active'");
+    expect(eventsQuery).toContain('host.is_verified_expert = TRUE');
+    expect(eventsQuery).toContain("e.status = 'published'");
+    expect(eventsQuery).toContain('LOWER(ep.participant_email)');
+    expect(eventsQuery).not.toMatch(/LIMIT\s+6/i);
   });
 });

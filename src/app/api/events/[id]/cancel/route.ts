@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
+import { sendEmailSafe } from '@/lib/email';
+import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
 
 export async function POST(
   _request: NextRequest,
@@ -18,10 +20,13 @@ export async function POST(
 
     const { id: eventId } = await params;
     const client = await pool.connect();
+    let cancellationRecipients: Array<{ email: string; name: string | null }> = [];
+    let cancelledEventTitle = '';
+    let didCancel = false;
     try {
       await client.query('BEGIN');
       const eventRes = await client.query(
-        'SELECT id, host_user_id FROM events WHERE id = $1 FOR UPDATE',
+        'SELECT id, host_user_id, status, title FROM events WHERE id = $1 FOR UPDATE',
         [eventId]
       );
       const event = eventRes.rows[0];
@@ -36,18 +41,69 @@ export async function POST(
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 
-      await client.query('DELETE FROM event_participants WHERE event_id = $1', [
-        eventId,
-      ]);
-      await client.query('DELETE FROM events WHERE id = $1', [eventId]);
+      if (event.status !== 'cancelled') {
+        const recipients = await client.query(
+          `SELECT DISTINCT ON (LOWER(email)) email, name
+           FROM (
+             SELECT ep.participant_email AS email, ep.participant_name AS name
+             FROM event_participants ep
+             WHERE ep.event_id = $1
+             UNION ALL
+             SELECT u.email, u.name
+             FROM bookings b
+             JOIN users u ON u.id = b.user_id
+             WHERE b.event_id = $1 AND b.status <> 'cancelled'
+           ) rider_contacts
+           WHERE email IS NOT NULL AND BTRIM(email) <> ''
+           ORDER BY LOWER(email), name NULLS LAST`,
+          [eventId]
+        );
+        cancellationRecipients = recipients.rows;
+        cancelledEventTitle = event.title;
+        await client.query(
+          `UPDATE events
+           SET status = 'cancelled', updated_at = NOW()
+           WHERE id = $1`,
+          [eventId]
+        );
+        didCancel = true;
+      }
       await client.query('COMMIT');
-      return NextResponse.json({ success: true }, { status: 200 });
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
     } finally {
       client.release();
     }
+
+    if (didCancel && cancellationRecipients.length > 0) {
+      const appUrl = getAppUrl();
+      await Promise.allSettled(
+        cancellationRecipients.map(async ({ email, name }) => {
+          const emailPayload = buildBrandedEmail({
+            subject: `Event cancelled: ${cancelledEventTitle}`,
+            appUrl,
+            headline: 'This event has been cancelled',
+            subhead: cancelledEventTitle,
+            greetingName: name || undefined,
+            bodyHtml:
+              'The guide has cancelled this event. Registration has closed.' +
+              '<br/><br/>If you paid to attend, contact the event organizer to confirm refund arrangements. This notice does not process a refund.',
+            bodyText:
+              'The guide has cancelled this event. Registration has closed.\n\n' +
+              'If you paid to attend, contact the event organizer to confirm refund arrangements. This notice does not process a refund.',
+            ctas: [{ label: 'View event details', href: `${appUrl}/events/${eventId}`, variant: 'primary' }],
+          });
+          await sendEmailSafe({
+            to: email,
+            ...emailPayload,
+            dedupeKey: `event-cancelled:${eventId}:${email.toLowerCase()}`,
+          });
+        })
+      );
+    }
+
+    return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error('Error cancelling event:', error);
     return NextResponse.json(

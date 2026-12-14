@@ -1,13 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { getAuthFromRequest } from '@/lib/auth';
 import { Event } from '@/types';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id: hostId } = await params;
+    const auth = getAuthFromRequest(request);
+    let canViewParticipants = false;
+    if (auth) {
+      const currentAccount = await pool.query(
+        'SELECT role, is_verified_expert, is_hidden FROM users WHERE id = $1 LIMIT 1',
+        [auth.sub]
+      );
+      const account = currentAccount.rows[0];
+      canViewParticipants = Boolean(
+        account?.role === 'admin' ||
+        (auth.sub === hostId && account?.role === 'expert' && account.is_verified_expert && !account.is_hidden)
+      );
+    }
 
     const query = `
       SELECT
@@ -19,7 +34,7 @@ export async function GET(
         e.organizer_name,
         e.organizer_email,
         e.max_participants,
-        e.current_participants,
+        ${eventParticipantCountSql()} AS current_participants,
         e.meeting_point,
         e.difficulty,
         e.required_expertise,
@@ -27,9 +42,11 @@ export async function GET(
         e.city,
         e.price_npr,
         e.host_user_id,
+        e.organization_id,
+        e.status,
         e.created_at,
         e.updated_at,
-        COALESCE(
+        CASE WHEN $2::boolean THEN COALESCE(
           json_agg(
             json_build_object(
               'id', ep.id,
@@ -42,15 +59,51 @@ export async function GET(
             )
           ) FILTER (WHERE ep.id IS NOT NULL),
           '[]'
-        ) AS participants
+        ) ELSE '[]'::json END AS participants
       FROM events e
-      LEFT JOIN event_participants ep ON ep.event_id = e.id
+      LEFT JOIN LATERAL (
+        SELECT
+          ep.id,
+          ep.event_id,
+          ep.participant_name,
+          ep.participant_email,
+          ep.phone,
+          ep.expertise_level,
+          ep.joined_at
+        FROM event_participants ep
+        WHERE ep.event_id = e.id
+          AND NOT EXISTS (
+            SELECT 1
+            FROM bookings b
+            JOIN users u ON u.id = b.user_id
+            WHERE b.event_id = e.id
+              AND b.status <> 'cancelled'
+              AND LOWER(u.email) = LOWER(ep.participant_email)
+          )
+        UNION ALL
+        SELECT
+          b.id,
+          b.event_id,
+          COALESCE(u.name, u.email),
+          u.email,
+          u.phone,
+          COALESCE(e.required_expertise, 'beginner'),
+          b.created_at
+        FROM bookings b
+        JOIN users u ON u.id = b.user_id
+        WHERE b.event_id = e.id
+          AND b.status <> 'cancelled'
+      ) ep ON $2::boolean = TRUE
       WHERE e.host_user_id = $1
+        AND (
+          $2::boolean = TRUE
+          OR (COALESCE(e.status, 'published') = 'published' AND COALESCE(e.is_private, FALSE) = FALSE)
+        )
       GROUP BY e.id
       ORDER BY e.event_date ASC
     `;
 
-    const result = await pool.query(query, [hostId]);
+    const result = await pool.query(query, [hostId, canViewParticipants]);
 
     const events = result.rows.map((row: any) => ({
       id: row.id,
@@ -69,6 +122,8 @@ export async function GET(
       city: row.city,
       price_npr: row.price_npr ?? 0,
       host_user_id: row.host_user_id,
+      organization_id: row.organization_id,
+      status: row.status || 'published',
       created_at: row.created_at,
       updated_at: row.updated_at,
       participants: Array.isArray(row.participants) ? row.participants : [],

@@ -46,8 +46,11 @@ type EventFormValues = {
   is_paid_event: boolean;
   qr_image_url: string;
   host_user_id: string;
+  organization_id: string;
   acceptTerms: boolean;
 };
+
+type EventOrganizationOption = { id: string; name: string; is_verified: boolean };
 
 
 function getUpcomingWeekendDateTimeLocal() {
@@ -98,6 +101,7 @@ const defaultValues: EventFormValues = {
   is_paid_event: false,
   qr_image_url: '',
   host_user_id: '',
+  organization_id: '',
   acceptTerms: false,
 };
 
@@ -218,6 +222,7 @@ export default function EventForm({
 
   const selectedSport = watch('sport_type');
   const selectedHostId = watch('host_user_id');
+  const selectedOrganizationId = watch('organization_id');
   const selectedTrailId = watch('trail_id');
   const isPaidEvent = watch('is_paid_event');
   const currentTitle = watch('title');
@@ -230,6 +235,27 @@ export default function EventForm({
     () => (eventDateValue && eventDateValue.includes('T') ? eventDateValue.slice(11, 16) : ''),
     [eventDateValue]
   );
+  const {
+    data: eventOrganizations = [],
+    isLoading: loadingEventOrganizations,
+    isError: eventOrganizationsError,
+  } = useQuery({
+    queryKey: ['event-organization-options', currentUser?.role, currentUser?.id, selectedHostId],
+    queryFn: async () => {
+      const url = currentUser?.role === 'admin'
+        ? `/api/admin/event-organizations?host_user_id=${encodeURIComponent(selectedHostId)}`
+        : '/api/organizations/me';
+      const response = await fetch(url, { cache: 'no-store' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error || 'Could not load your organizations.');
+      return ((result.organizations || []) as EventOrganizationOption[]).filter(
+        (organization) => organization.is_verified
+      );
+    },
+    enabled:
+      currentUser?.role === 'expert' ||
+      (currentUser?.role === 'admin' && Boolean(selectedHostId)),
+  });
   const requestedDateOnly = normalizeDateOnly(requestedDate);
   const isEventDateLocked = lockEventDate || Boolean(requestedDateOnly);
   const lockedEventDateTime = requestedDateOnly ? `${requestedDateOnly}T06:30` : '';
@@ -327,6 +353,7 @@ export default function EventForm({
       is_paid_event: (editEvent.price_npr || 0) > 0,
       qr_image_url: editEvent.qr_image_url || '',
       host_user_id: editEvent.host_user_id || '',
+      organization_id: editEvent.organization_id || '',
     });
     setQrPreview(editEvent.qr_image_url || null);
   }, [editEvent, reset]);
@@ -365,6 +392,26 @@ export default function EventForm({
     ? experts.find((expert) => expert.id === selectedHostId)
     : undefined;
   const selectedHostIsVerified = selectedExpert?.is_verified_expert ?? false;
+  useEffect(() => {
+    if (
+      currentUser?.role !== 'admin' ||
+      !selectedOrganizationId ||
+      loadingEventOrganizations ||
+      eventOrganizationsError
+    ) {
+      return;
+    }
+    if (!eventOrganizations.some((organization) => organization.id === selectedOrganizationId)) {
+      setValue('organization_id', '', { shouldDirty: true });
+    }
+  }, [
+    currentUser?.role,
+    eventOrganizations,
+    eventOrganizationsError,
+    loadingEventOrganizations,
+    selectedOrganizationId,
+    setValue,
+  ]);
   const isExpertUnverified =
     currentUser?.role === 'expert' && !currentUser?.is_verified_expert;
   const effectiveUser = (
@@ -667,6 +714,7 @@ export default function EventForm({
         price_npr: values.is_paid_event ? values.price_npr ?? 0 : 0,
         qr_image_url: values.qr_image_url || undefined,
         host_user_id: values.host_user_id || undefined,
+        organization_id: values.organization_id || null,
         trail_request_id: requestedTrailRequestId || undefined,
       };
 
@@ -842,6 +890,37 @@ export default function EventForm({
                   This guide is pending verification and cannot host events yet.
                 </p>
               )}
+            </div>
+          )}
+
+          {((currentUser?.role === 'expert' && (eventOrganizations.length > 0 || loadingEventOrganizations)) ||
+            (currentUser?.role === 'admin' && selectedHostId && selectedHostIsVerified)) && (
+            <div>
+              <label className={labelClass} htmlFor="event-organization-id">
+                Organization profile <span className="font-normal text-gray-500 dark:text-slate-400">(optional)</span>
+              </label>
+              <select
+                id="event-organization-id"
+                {...register('organization_id')}
+                className={inputClass}
+                disabled={loadingEventOrganizations || (currentUser?.role === 'admin' && eventOrganizations.length === 0)}
+              >
+                <option value="">
+                  {loadingEventOrganizations
+                    ? 'Loading organizations…'
+                    : currentUser?.role === 'admin' && eventOrganizations.length === 0
+                      ? 'This guide has no eligible organizations'
+                      : 'Do not list this event under an organization'}
+                </option>
+                {eventOrganizations.map((organization) => (
+                  <option key={organization.id} value={organization.id}>{organization.name}</option>
+                ))}
+              </select>
+              <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-slate-400">
+                {currentUser?.role === 'admin'
+                  ? 'Only active organizations this verified guide belongs to can be selected.'
+                  : 'Select an organization you actively belong to. This event will appear on its public profile.'}
+              </p>
             </div>
           )}
 

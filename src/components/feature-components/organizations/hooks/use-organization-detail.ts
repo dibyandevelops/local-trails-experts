@@ -111,6 +111,24 @@ export type OrganizationPromotion = {
   ends_at: string | null;
 };
 
+export type OrganizationEvent = {
+  id: string;
+  title: string;
+  event_date: string;
+  organizer_name: string | null;
+  host_name: string | null;
+  trail_id: string | null;
+  trail_slug: string | null;
+  trail_name: string | null;
+  meeting_point: string | null;
+  city: string | null;
+  sport_type: string | null;
+  required_expertise: string;
+  max_participants: number;
+  current_participants: number;
+  price_npr: string | number | null;
+};
+
 export type OrganizationDetailPayload = {
   organization: OrganizationDetail;
   trails: OrganizationTrailRelation[];
@@ -120,6 +138,7 @@ export type OrganizationDetailPayload = {
   updates: OrganizationTrailUpdate[];
   services: OrganizationService[];
   promotions: OrganizationPromotion[];
+  events: OrganizationEvent[];
 };
 
 export class OrganizationDetailRequestError extends Error {

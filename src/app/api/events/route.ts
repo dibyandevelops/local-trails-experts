@@ -5,12 +5,14 @@ import { getAuthFromRequest } from '@/lib/auth';
 import { COMMUNITY_NAME } from '@/lib/branding';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import { rateLimit } from '@/lib/rate-limit';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 const MAX_EVENT_TITLE_LENGTH = 160;
 const MAX_EVENT_DESCRIPTION_LENGTH = 5000;
 const MAX_EVENT_ALERT_LENGTH = 500;
 const MAX_EVENT_TEXT_LENGTH = 240;
 const MAX_QR_IMAGE_LENGTH = 500_000;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 type TrailRequestContext = {
   id: string;
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
         e.organizer_name,
         e.organizer_email,
         e.max_participants,
-        COALESCE(pc.active_participants, 0) as current_participants,
+        ${eventParticipantCountSql()} AS current_participants,
         e.meeting_point,
         e.difficulty,
         e.required_expertise,
@@ -59,6 +61,8 @@ export async function GET(request: NextRequest) {
         e.price_npr,
         e.qr_image_url,
         e.host_user_id,
+        e.organization_id,
+        e.status,
         u.phone as expert_phone,
         e.created_at,
         e.updated_at,
@@ -76,30 +80,8 @@ export async function GET(request: NextRequest) {
       FROM events e
       LEFT JOIN trails t ON e.trail_id = t.id
       LEFT JOIN users u ON e.host_user_id = u.id
-      LEFT JOIN LATERAL (
-        SELECT
-          COALESCE(active_bookings.total_spots, 0) + COALESCE(legacy_participants.legacy_count, 0) AS active_participants
-        FROM (
-          SELECT SUM(b.spots)::int AS total_spots
-          FROM bookings b
-          WHERE b.event_id = e.id
-            AND b.status <> 'cancelled'
-        ) active_bookings
-        CROSS JOIN (
-          SELECT COUNT(DISTINCT ep.participant_email)::int AS legacy_count
-          FROM event_participants ep
-          WHERE ep.event_id = e.id
-            AND NOT EXISTS (
-              SELECT 1
-              FROM bookings b2
-              JOIN users u2 ON u2.id = b2.user_id
-              WHERE b2.event_id = e.id
-                AND b2.status <> 'cancelled'
-                AND LOWER(u2.email) = LOWER(ep.participant_email)
-            )
-        ) legacy_participants
-      ) pc ON TRUE
-      WHERE 1=1
+      WHERE COALESCE(e.status, 'published') = 'published'
+        AND COALESCE(e.is_private, FALSE) = FALSE
     `;
     const params: any[] = [];
     let paramIndex = 1;
@@ -191,6 +173,8 @@ export async function GET(request: NextRequest) {
       price_npr: row.price_npr ?? 0,
       qr_image_url: row.qr_image_url ?? null,
       host_user_id: row.host_user_id,
+      organization_id: row.organization_id ?? null,
+      status: row.status || 'published',
       organizer_phone: row.expert_phone ?? null,
       created_at: row.created_at,
       updated_at: row.updated_at,
@@ -235,6 +219,7 @@ export async function POST(request: NextRequest) {
       price_npr = 0,
       qr_image_url,
       host_user_id,
+      organization_id,
       trail_request_id,
     } = body;
 
@@ -310,11 +295,53 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const eventHostUserId = (auth.role === 'expert' ? auth.sub : host_user_id) || null;
+    const eventOrganizationId = organization_id ? String(organization_id).trim() : null;
+    if (eventOrganizationId && !UUID_REGEX.test(eventOrganizationId)) {
+      return NextResponse.json({ error: 'Choose a valid organization.' }, { status: 400 });
+    }
+    if (eventOrganizationId && !eventHostUserId) {
+      return NextResponse.json(
+        { error: 'Select an approved guide host before associating an organization.' },
+        { status: 400 }
+      );
+    }
+    if (eventOrganizationId) {
+      const organizationMembership = await pool.query(
+        `
+        SELECT 1
+        FROM organization_members om
+        JOIN organizations o ON o.id = om.organization_id
+        JOIN users u ON u.id = om.user_id
+        WHERE om.organization_id = $1
+          AND om.user_id = $2
+          AND om.status = 'active'
+          AND om.role IN ('org_owner', 'org_admin', 'org_editor')
+          AND o.is_active = TRUE
+          AND o.is_verified = TRUE
+          AND u.role = 'expert'
+          AND u.is_verified_expert = TRUE
+        LIMIT 1
+        `,
+        [eventOrganizationId, eventHostUserId]
+      );
+      if (organizationMembership.rows.length === 0) {
+        return NextResponse.json(
+          { error: 'Only an active organization member who is a verified guide can host its public events.' },
+          { status: 403 }
+        );
+      }
+    }
+
     if (!title || !event_date || !required_expertise) {
       return NextResponse.json(
         { error: 'Missing required fields: title, event_date, required_expertise' },
         { status: 400 }
       );
+    }
+    const eventTimestamp = new Date(event_date).getTime();
+    if (!Number.isFinite(eventTimestamp) || eventTimestamp <= Date.now()) {
+      return NextResponse.json({ error: 'Choose a valid future event date and time.' }, { status: 400 });
     }
     if (
       title.length > MAX_EVENT_TITLE_LENGTH ||
@@ -369,9 +396,10 @@ export async function POST(request: NextRequest) {
         city,
         price_npr,
         qr_image_url,
-        host_user_id
+        host_user_id,
+        organization_id
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING *
     `;
 
@@ -391,7 +419,8 @@ export async function POST(request: NextRequest) {
       city || null,
       price_npr,
       qr_image_url || null,
-      (auth.role === 'expert' ? auth.sub : host_user_id) || null,
+      eventHostUserId,
+      eventOrganizationId,
     ]);
 
     const event: Event = result.rows[0];

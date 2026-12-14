@@ -3,15 +3,17 @@ import pool from '@/lib/db';
 import { Event, CreateEventInput } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
 import { isAllowedImageUrl } from '@/lib/image-url';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 const MAX_EVENT_TITLE_LENGTH = 160;
 const MAX_EVENT_DESCRIPTION_LENGTH = 5000;
 const MAX_EVENT_ALERT_LENGTH = 500;
 const MAX_EVENT_TEXT_LENGTH = 240;
 const MAX_QR_IMAGE_LENGTH = 500_000;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -37,6 +39,10 @@ export async function GET(
         e.price_npr,
         e.qr_image_url,
         e.host_user_id,
+        e.organization_id,
+        e.status,
+        e.is_private,
+        ${eventParticipantCountSql()} AS canonical_participants,
         e.created_at,
         e.updated_at,
         t.id as trail_table_id,
@@ -64,6 +70,43 @@ export async function GET(
     }
 
     const row = result.rows[0];
+    if (row.is_private) {
+      const auth = getAuthFromRequest(request);
+      if (!auth) {
+        return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+      }
+      const accountResult = await pool.query(
+        'SELECT id, role, email, is_verified_expert, is_hidden FROM users WHERE id = $1 LIMIT 1',
+        [auth.sub]
+      );
+      const account = accountResult.rows[0];
+      let canViewPrivateEvent = account?.role === 'admin';
+      if (
+        account?.role === 'expert' &&
+        account.is_verified_expert &&
+        !account.is_hidden &&
+        row.host_user_id === account.id
+      ) {
+        canViewPrivateEvent = true;
+      }
+      if (account?.role === 'participant' && account.email) {
+        const participantAccess = await pool.query(
+          `SELECT EXISTS (
+             SELECT 1 FROM bookings
+             WHERE event_id = $1 AND user_id = $2 AND status <> 'cancelled'
+           ) OR EXISTS (
+             SELECT 1 FROM event_participants
+             WHERE event_id = $1 AND LOWER(participant_email) = LOWER($3)
+           ) AS allowed`,
+          [eventId, account.id, account.email]
+        );
+        canViewPrivateEvent = Boolean(participantAccess.rows[0]?.allowed);
+      }
+      if (!canViewPrivateEvent) {
+        return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+      }
+    }
+
     const event: Event = {
       id: row.id,
       title: row.title,
@@ -94,7 +137,7 @@ export async function GET(
       organizer_name: row.organizer_name,
       organizer_email: row.organizer_email,
       max_participants: row.max_participants,
-      current_participants: row.current_participants,
+      current_participants: row.canonical_participants,
       meeting_point: row.meeting_point,
       difficulty: row.difficulty,
       required_expertise: row.required_expertise,
@@ -103,6 +146,8 @@ export async function GET(
       price_npr: row.price_npr ?? 0,
       qr_image_url: row.qr_image_url ?? null,
       host_user_id: row.host_user_id,
+      organization_id: row.organization_id ?? null,
+      status: row.status || 'published',
       created_at: row.created_at,
       updated_at: row.updated_at,
     };
@@ -131,7 +176,7 @@ export async function PATCH(
     const body = (await request.json()) as Partial<CreateEventInput>;
 
     const existing = await pool.query(
-      'SELECT id, host_user_id FROM events WHERE id = $1 LIMIT 1',
+      'SELECT id, host_user_id, organization_id FROM events WHERE id = $1 LIMIT 1',
       [eventId]
     );
     const eventRow = existing.rows[0];
@@ -157,6 +202,12 @@ export async function PATCH(
       Object.prototype.hasOwnProperty.call(body, field);
     const getText = (field: keyof CreateEventInput) =>
       typeof body[field] === 'string' ? String(body[field]).trim() : body[field];
+    if (hasField('event_date')) {
+      const timestamp = new Date(String(body.event_date || '')).getTime();
+      if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
+        return NextResponse.json({ error: 'Choose a valid future event date and time.' }, { status: 400 });
+      }
+    }
 
     if (
       (hasField('title') && String(body.title || '').trim().length > MAX_EVENT_TITLE_LENGTH) ||
@@ -220,6 +271,47 @@ export async function PATCH(
     if (hasField('price_npr')) addUpdate('price_npr', body.price_npr ?? null);
     if (hasField('max_participants')) addUpdate('max_participants', body.max_participants ?? null);
     if (hasField('qr_image_url')) addUpdate('qr_image_url', getText('qr_image_url') ?? null);
+
+    if (hasField('organization_id')) {
+      const organizationId = body.organization_id ? String(body.organization_id).trim() : null;
+      if (organizationId) {
+        if (!UUID_REGEX.test(organizationId)) {
+          return NextResponse.json({ error: 'Choose a valid organization.' }, { status: 400 });
+        }
+        const eventHostUserId = auth.role === 'expert' ? auth.sub : eventRow.host_user_id;
+        if (!eventHostUserId) {
+          return NextResponse.json(
+            { error: 'Select an approved guide host before associating an organization.' },
+            { status: 400 }
+          );
+        }
+        const membership = await pool.query(
+          `
+          SELECT 1
+          FROM organization_members om
+          JOIN organizations o ON o.id = om.organization_id
+          JOIN users u ON u.id = om.user_id
+          WHERE om.organization_id = $1
+            AND om.user_id = $2
+            AND om.status = 'active'
+            AND om.role IN ('org_owner', 'org_admin', 'org_editor')
+            AND o.is_active = TRUE
+            AND o.is_verified = TRUE
+            AND u.role = 'expert'
+            AND u.is_verified_expert = TRUE
+          LIMIT 1
+          `,
+          [organizationId, eventHostUserId]
+        );
+        if (membership.rows.length === 0) {
+          return NextResponse.json(
+            { error: 'Only an active organization member who is a verified guide can host its public events.' },
+            { status: 403 }
+          );
+        }
+      }
+      addUpdate('organization_id', organizationId);
+    }
 
     if (updates.length === 0) {
       return NextResponse.json({ event: eventRow }, { status: 200 });

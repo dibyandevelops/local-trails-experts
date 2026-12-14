@@ -101,6 +101,8 @@ export async function GET(request: NextRequest) {
           ) AS events
         FROM events e
         WHERE e.host_user_id = u.id
+          AND COALESCE(e.status, 'published') = 'published'
+          AND COALESCE(e.is_private, FALSE) = FALSE
       ) expert_events ON TRUE
       LEFT JOIN LATERAL (
         SELECT

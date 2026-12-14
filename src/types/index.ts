@@ -186,6 +186,8 @@ export interface Event {
   price_npr: number;
   qr_image_url?: string | null;
   host_user_id?: string | null;
+  organization_id?: string | null;
+  status?: 'published' | 'cancelled';
   created_at: string;
   updated_at: string;
 }
@@ -217,6 +219,7 @@ export interface CreateEventInput {
   price_npr?: number;
   qr_image_url?: string;
   host_user_id?: string | null;
+  organization_id?: string | null;
   trail_request_id?: string;
 }
 

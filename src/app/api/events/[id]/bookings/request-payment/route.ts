@@ -22,12 +22,15 @@ export async function POST(
     }
 
     const eventRes = await pool.query(
-      'SELECT id, title, host_user_id FROM events WHERE id = $1 LIMIT 1',
+      'SELECT id, title, host_user_id, status FROM events WHERE id = $1 LIMIT 1',
       [eventId]
     );
     const event = eventRes.rows[0];
     if (!event) {
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
+    }
+    if (event.status === 'cancelled') {
+      return NextResponse.json({ error: 'This event has been cancelled.' }, { status: 410 });
     }
 
     const canManage =

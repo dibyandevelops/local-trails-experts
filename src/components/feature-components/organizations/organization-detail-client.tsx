@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CalendarDays, Megaphone } from 'lucide-react';
 import OrganizationCampaignsSection from './organization-campaigns-section';
 import OrganizationGallerySection from './organization-gallery-section';
+import OrganizationEventsSection from './organization-events-section';
 import OrganizationMembersSection from './organization-members-section';
 import OrganizationProfileHeader from './organization-profile-header';
 import OrganizationPromotionsSection from './organization-promotions-section';
@@ -106,6 +107,7 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
       >
         <div className="space-y-6">
           <OrganizationTrailsSection trails={data.trails} />
+          <OrganizationEventsSection events={data.events || []} />
           <OrganizationPromotionsSection
             promotions={data.promotions || []}
             organizationName={data.organization.name}

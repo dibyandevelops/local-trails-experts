@@ -33,7 +33,7 @@ export async function POST(
 
       const eventRes = await client.query(
         `
-        SELECT id, price_npr
+        SELECT id, price_npr, status
         FROM events
         WHERE id = $1
         LIMIT 1
@@ -44,6 +44,10 @@ export async function POST(
       if (!event) {
         await client.query('ROLLBACK');
         return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+      }
+      if (event.status === 'cancelled') {
+        await client.query('ROLLBACK');
+        return NextResponse.json({ error: 'This event has been cancelled.' }, { status: 410 });
       }
 
       const legacyRes = await client.query(

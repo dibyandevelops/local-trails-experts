@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { canAdministerOrganization } from '@/lib/organization-access';
 import { rateLimit } from '@/lib/rate-limit';
+import { sendEmailSafe } from '@/lib/email';
 import { DELETE as deleteCampaign } from '@/app/api/admin/fundraising-campaigns/route';
 import { DELETE as deleteTrailUpdate } from '@/app/api/admin/trail-updates/route';
 import { DELETE as deleteTrailService } from '@/app/api/admin/trail-services/[id]/route';
@@ -34,6 +35,13 @@ vi.mock('@/lib/organization-access', () => ({
 
 vi.mock('@/lib/rate-limit', () => ({
   rateLimit: vi.fn(),
+}));
+vi.mock('@/lib/email', () => ({
+  sendEmailSafe: vi.fn().mockResolvedValue({ sent: true }),
+}));
+vi.mock('@/lib/email-templates', () => ({
+  getAppUrl: () => 'https://example.test',
+  buildBrandedEmail: vi.fn(() => ({ subject: 'Event cancelled', html: '', text: '' })),
 }));
 
 const adminAuth = {
@@ -217,12 +225,12 @@ describe('destructive API scoping', () => {
     expectScopedDelete(2, 'trails', ['trail-1']);
   });
 
-  it('cancels only the requested event and its own participant records', async () => {
+  it('marks only the requested event cancelled and preserves participant history', async () => {
     const client = {
       query: vi.fn()
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [{ id: 'event-1', host_user_id: 'expert-1' }] })
-        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ id: 'event-1', host_user_id: 'expert-1', status: 'published', title: 'Group ride' }] })
+        .mockResolvedValueOnce({ rows: [{ email: 'rider@example.com', name: 'Rider' }] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] }),
       release: vi.fn(),
@@ -236,12 +244,11 @@ describe('destructive API scoping', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(String(client.query.mock.calls[2][0])).toContain(
-      'DELETE FROM event_participants WHERE event_id = $1'
-    );
-    expect(client.query.mock.calls[2][1]).toEqual(['event-1']);
-    expect(String(client.query.mock.calls[3][0])).toContain('DELETE FROM events WHERE id = $1');
+    expect(String(client.query.mock.calls[3][0])).toContain("SET status = 'cancelled'");
     expect(client.query.mock.calls[3][1]).toEqual(['event-1']);
+    expect(client.query.mock.calls.some(([sql]) => String(sql).includes('DELETE FROM events'))).toBe(false);
+    expect(client.query.mock.calls.some(([sql]) => String(sql).includes('DELETE FROM event_participants'))).toBe(false);
+    expect(sendEmailSafe).toHaveBeenCalledWith(expect.objectContaining({ to: 'rider@example.com' }));
   });
 
   it('lets a participant delete only their own trail request', async () => {

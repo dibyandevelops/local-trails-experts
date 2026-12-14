@@ -168,12 +168,13 @@ export default function EventDetailPage() {
     Number(booking?.total_price_npr || 0) > 0;
   const canReviewPayments = Boolean(canCancel);
   const isEventPast = event ? new Date(event.event_date).getTime() < Date.now() : false;
+  const isEventCancelled = event?.status === 'cancelled';
   const isEventFull = event
     ? Number(event.current_participants) >= Number(event.max_participants)
     : false;
-  const canGuestRegisterToJoin = !user && !isEventPast && !isEventFull;
+  const canGuestRegisterToJoin = !user && !isEventPast && !isEventFull && !isEventCancelled;
   const canParticipantJoinNow =
-    user?.role === 'participant' && !alreadyJoined && !isEventPast && !isEventFull;
+    user?.role === 'participant' && !alreadyJoined && !isEventPast && !isEventFull && !isEventCancelled;
   const isPaidEvent = Number(event?.price_npr || 0) > 0;
   const isCancelledBooking = booking?.status === 'cancelled';
   const hasBookingProofPending = Boolean(
@@ -809,6 +810,11 @@ export default function EventDetailPage() {
         >
           ← Back to events
         </Link>
+        {isEventCancelled && (
+          <div role="status" className="relative mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+            This event has been cancelled. Registration is closed.
+          </div>
+        )}
         <div className="relative mt-3 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
             <h1 className="text-balance text-3xl font-black text-gray-950 dark:text-white md:text-5xl">
@@ -865,7 +871,7 @@ export default function EventDetailPage() {
                 View Guide Profile
               </button>
             )}
-            {canCancel && (
+            {canCancel && !isEventCancelled && (
               <button
                 type="button"
                 onClick={() => setShowEditEventModal(true)}
@@ -874,12 +880,12 @@ export default function EventDetailPage() {
                 Edit Event
               </button>
             )}
-            {canCancel && (
+            {canCancel && !isEventCancelled && (
               <button
                 type="button"
                 onClick={() => {
                   if (!eventId) return;
-                  const confirmed = window.confirm('Cancel this event? This action cannot be undone.');
+                  const confirmed = window.confirm('Cancel this event? It will disappear from public listings, and participants will see it marked as cancelled.');
                   if (!confirmed) return;
                   cancelMutation.mutate(eventId);
                 }}

@@ -28,14 +28,9 @@ vi.mock('@/lib/push', () => ({
 
 describe('POST /api/events/[id]/join', () => {
   function mockDbClient(...results: Array<{ rows: unknown[] }>) {
+    const resultQueue = [{ rows: [] }, ...results];
     const client = {
-      query: vi.fn()
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce(results[0])
-        .mockResolvedValueOnce(results[1])
-        .mockResolvedValueOnce(results[2])
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] }),
+      query: vi.fn().mockImplementation(async () => resultQueue.shift() || { rows: [] }),
       release: vi.fn(),
     };
     vi.mocked(pool.connect).mockResolvedValue(client as never);
@@ -54,8 +49,8 @@ describe('POST /api/events/[id]/join', () => {
       {
         rows: [
           {
+            status: 'published',
             max_participants: 10,
-            current_participants: 2,
             title: 'Sunrise Ride',
             event_date: futureEventDate(),
             organizer_email: 'guide@example.com',
@@ -63,6 +58,8 @@ describe('POST /api/events/[id]/join', () => {
           },
         ],
       },
+      { rows: [{ current_participants: 2 }] },
+      { rows: [] },
       { rows: [] },
       {
         rows: [
@@ -72,7 +69,8 @@ describe('POST /api/events/[id]/join', () => {
             participant_email: 'rider@example.com',
           },
         ],
-      }
+      },
+      { rows: [{ current_participants: 3 }] },
     );
     vi.mocked(pool.query)
       .mockResolvedValueOnce({
@@ -106,8 +104,8 @@ describe('POST /api/events/[id]/join', () => {
       {
         rows: [
           {
+            status: 'published',
             max_participants: 10,
-            current_participants: 2,
             title: 'Sunrise Ride',
             event_date: futureEventDate(),
             organizer_email: 'guide@example.com',
@@ -115,6 +113,7 @@ describe('POST /api/events/[id]/join', () => {
           },
         ],
       },
+      { rows: [{ current_participants: 2 }] },
       { rows: [{ id: 'existing' }] }
     );
 
@@ -136,13 +135,36 @@ describe('POST /api/events/[id]/join', () => {
     expect(sendEmailSafe).not.toHaveBeenCalled();
   });
 
+  it('blocks registration after an event is cancelled', async () => {
+    mockDbClient({
+      rows: [{ status: 'cancelled', title: 'Sunrise Ride' }],
+    });
+
+    const request = new NextRequest('http://localhost/api/events/event-1/join', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        participant_name: 'Rider A',
+        participant_email: 'rider@example.com',
+        expertise_level: 'beginner',
+      }),
+    });
+
+    const response = await POST(request, { params: Promise.resolve({ id: 'event-1' }) });
+    const body = await response.json();
+
+    expect(response.status).toBe(410);
+    expect(body.error).toMatch(/cancelled/i);
+    expect(sendEmailSafe).not.toHaveBeenCalled();
+  });
+
   it('does not send duplicate organizer email when organizer matches participant', async () => {
     mockDbClient(
       {
         rows: [
           {
+            status: 'published',
             max_participants: 10,
-            current_participants: 2,
             title: 'Sunrise Ride',
             event_date: futureEventDate(),
             organizer_email: 'rider@example.com',
@@ -150,6 +172,8 @@ describe('POST /api/events/[id]/join', () => {
           },
         ],
       },
+      { rows: [{ current_participants: 2 }] },
+      { rows: [] },
       { rows: [] },
       {
         rows: [
@@ -159,7 +183,8 @@ describe('POST /api/events/[id]/join', () => {
             participant_email: 'rider@example.com',
           },
         ],
-      }
+      },
+      { rows: [{ current_participants: 3 }] },
     );
     vi.mocked(pool.query)
       .mockResolvedValueOnce({

@@ -4,6 +4,7 @@ import { getAuthFromRequest } from '@/lib/auth';
 import { canAdministerOrganization, canOperateOrganization } from '@/lib/organization-access';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import { isOrganizationType } from '@/lib/organization-types';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,7 +66,7 @@ export async function GET(
       ['trialing', 'active'].includes(organization.subscription_status || 'inactive') &&
       (!organization.subscription_expires_at || new Date(organization.subscription_expires_at) > new Date());
 
-    const [trailsResult, galleryResult, campaignsResult, membersResult, updatesResult, servicesResult, promotionsResult] =
+    const [trailsResult, galleryResult, campaignsResult, membersResult, updatesResult, servicesResult, promotionsResult, eventsResult] =
       await Promise.all([
         pool.query(
           `
@@ -188,6 +189,45 @@ export async function GET(
           `,
           [organization.id, canShowFreePilotFeatures]
         ),
+        pool.query(
+          `
+          SELECT
+            e.id,
+            e.title,
+            e.event_date::text,
+            e.organizer_name,
+            host.name AS host_name,
+            e.trail_id,
+            t.slug AS trail_slug,
+            t.name AS trail_name,
+            e.meeting_point,
+            e.city,
+            e.sport_type,
+            e.required_expertise,
+            e.max_participants,
+            ${eventParticipantCountSql()} AS current_participants,
+            e.price_npr::text
+          FROM events e
+          JOIN users host
+            ON host.id = e.host_user_id
+           AND host.role = 'expert'
+           AND host.is_verified_expert = TRUE
+           AND COALESCE(host.is_hidden, FALSE) = FALSE
+          JOIN organization_members om
+            ON om.organization_id = e.organization_id
+           AND om.user_id = e.host_user_id
+           AND om.status = 'active'
+           AND om.role IN ('org_owner', 'org_admin', 'org_editor')
+          LEFT JOIN trails t ON t.id = e.trail_id
+          WHERE e.organization_id = $1
+            AND e.event_date >= NOW()
+            AND e.status = 'published'
+            AND COALESCE(e.is_private, FALSE) = FALSE
+            AND $2 = TRUE
+          ORDER BY e.event_date ASC
+          `,
+          [organization.id, canShowFreePilotFeatures]
+        ),
       ]);
 
     return NextResponse.json(
@@ -200,6 +240,7 @@ export async function GET(
         updates: updatesResult.rows,
         services: servicesResult.rows,
         promotions: promotionsResult.rows,
+        events: eventsResult.rows,
       },
       { status: 200 }
     );

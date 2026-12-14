@@ -8,6 +8,7 @@ import {
   getAppUrl,
 } from '@/lib/email-templates';
 import { requestEsewaRefund } from '@/lib/esewa';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 export async function POST(
   request: NextRequest,
@@ -130,9 +131,13 @@ export async function POST(
         ]
       );
 
+      const participantCount = await client.query(
+        `SELECT ${eventParticipantCountSql()} AS current_participants FROM events e WHERE e.id = $1`,
+        [booking.event_id]
+      );
       await client.query(
-        'UPDATE events SET current_participants = GREATEST(0, current_participants - $2) WHERE id = $1',
-        [booking.event_id, booking.spots]
+        'UPDATE events SET current_participants = $2 WHERE id = $1',
+        [booking.event_id, participantCount.rows[0]?.current_participants || 0]
       );
 
       await client.query(

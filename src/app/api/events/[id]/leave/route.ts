@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 export async function POST(
   _request: NextRequest,
@@ -47,13 +48,13 @@ export async function POST(
         );
       }
 
-      await client.query(
-        `
-        UPDATE events
-        SET current_participants = GREATEST(current_participants - 1, 0)
-        WHERE id = $1
-      `,
+      const participantCount = await client.query(
+        `SELECT ${eventParticipantCountSql()} AS current_participants FROM events e WHERE e.id = $1`,
         [eventId]
+      );
+      await client.query(
+        'UPDATE events SET current_participants = $2 WHERE id = $1',
+        [eventId, participantCount.rows[0]?.current_participants || 0]
       );
 
       await client.query('COMMIT');

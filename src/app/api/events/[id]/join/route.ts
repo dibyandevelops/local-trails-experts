@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { sendEmailSafe } from '@/lib/email';
 import { sendPushToUserIds } from '@/lib/push';
 import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 export async function POST(
   request: NextRequest,
@@ -55,8 +56,8 @@ export async function POST(
 
       const eventCheck = await client.query(
         `SELECT
+          status,
           max_participants,
-          current_participants,
           title,
           event_date,
           organizer_email,
@@ -76,10 +77,19 @@ export async function POST(
       }
 
       const event = eventCheck.rows[0];
+      if (event.status === 'cancelled') {
+        await client.query('ROLLBACK');
+        return NextResponse.json({ error: 'This event has been cancelled.' }, { status: 410 });
+      }
       title = event.title;
       event_date = event.event_date;
       organizer_email = event.organizer_email;
       host_user_id = event.host_user_id;
+
+      const participantCount = await client.query(
+        `SELECT ${eventParticipantCountSql()} AS current_participants FROM events e WHERE e.id = $1`,
+        [eventId]
+      );
 
       const eventTimestamp = new Date(event_date).getTime();
       if (Number.isFinite(eventTimestamp) && eventTimestamp < Date.now()) {
@@ -91,7 +101,7 @@ export async function POST(
       }
 
       const maxParticipants = Number(event.max_participants || 0);
-      const currentParticipants = Number(event.current_participants || 0);
+      const currentParticipants = Number(participantCount.rows[0]?.current_participants || 0);
       if (maxParticipants > 0 && currentParticipants >= maxParticipants) {
         await client.query('ROLLBACK');
         return NextResponse.json(
@@ -113,6 +123,21 @@ export async function POST(
         );
       }
 
+      const existingBooking = await client.query(
+        `SELECT 1
+         FROM bookings b
+         JOIN users u ON u.id = b.user_id
+         WHERE b.event_id = $1
+           AND b.status <> 'cancelled'
+           AND LOWER(u.email) = LOWER($2)
+         LIMIT 1`,
+        [eventId, participant_email]
+      );
+      if (existingBooking.rows.length > 0) {
+        await client.query('ROLLBACK');
+        return NextResponse.json({ error: 'You have already joined this event.' }, { status: 400 });
+      }
+
       const participantResult = await client.query(
         `
         INSERT INTO event_participants (event_id, participant_name, participant_email, phone, expertise_level)
@@ -129,9 +154,13 @@ export async function POST(
       );
       participantRow = participantResult.rows[0];
 
-      await client.query(
-        'UPDATE events SET current_participants = current_participants + 1 WHERE id = $1',
+      const updatedParticipantCount = await client.query(
+        `SELECT ${eventParticipantCountSql()} AS current_participants FROM events e WHERE e.id = $1`,
         [eventId]
+      );
+      await client.query(
+        'UPDATE events SET current_participants = $2 WHERE id = $1',
+        [eventId, updatedParticipantCount.rows[0]?.current_participants || 0]
       );
 
       await client.query('COMMIT');

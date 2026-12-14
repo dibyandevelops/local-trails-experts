@@ -4,6 +4,7 @@ import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendEmailSafe } from '@/lib/email';
 import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
+import { eventParticipantCountSql } from '@/lib/event-participant-count';
 
 export async function GET(
   request: NextRequest,
@@ -120,7 +121,7 @@ export async function POST(
 
       const eventResult = await client.query(
         `
-        SELECT id, title, event_date, max_participants, current_participants,
+        SELECT id, title, event_date, max_participants, current_participants, status,
                price_npr, organizer_email
         FROM events
         WHERE id = $1
@@ -133,6 +134,10 @@ export async function POST(
       if (!event) {
         await client.query('ROLLBACK');
         return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+      }
+      if (event.status === 'cancelled') {
+        await client.query('ROLLBACK');
+        return NextResponse.json({ error: 'This event has been cancelled.' }, { status: 410 });
       }
 
       const eventTimestamp = new Date(event.event_date).getTime();
@@ -153,7 +158,12 @@ export async function POST(
         return NextResponse.json({ error: 'Booking already exists' }, { status: 409 });
       }
 
-      const remainingSlots = Number(event.max_participants) - Number(event.current_participants);
+      const countBeforeBooking = await client.query(
+        `SELECT ${eventParticipantCountSql()} AS current_participants FROM events e WHERE e.id = $1`,
+        [eventId]
+      );
+      const remainingSlots =
+        Number(event.max_participants) - Number(countBeforeBooking.rows[0]?.current_participants || 0);
       if (spots > remainingSlots) {
         await client.query('ROLLBACK');
         return NextResponse.json({ error: 'Not enough spots available' }, { status: 400 });
@@ -180,9 +190,13 @@ export async function POST(
         [eventId, auth.sub, spots, totalPrice, bookingStatus]
       );
 
+      const countAfterBooking = await client.query(
+        `SELECT ${eventParticipantCountSql()} AS current_participants FROM events e WHERE e.id = $1`,
+        [eventId]
+      );
       await client.query(
-        'UPDATE events SET current_participants = current_participants + $2 WHERE id = $1',
-        [eventId, spots]
+        'UPDATE events SET current_participants = $2 WHERE id = $1',
+        [eventId, countAfterBooking.rows[0]?.current_participants || 0]
       );
 
       let payment = null;
