@@ -68,6 +68,7 @@ type GuidedRideRequest = {
   guide_payout_paid_at: string | null;
   guide_payout_reference: string | null;
   status: 'pending' | 'quoted' | 'declined' | 'payment_pending' | 'confirmed' | 'cancelled' | 'completed';
+  can_mark_complete?: boolean;
   event_id: string | null;
   created_at: string;
   trail_name: string;
@@ -429,6 +430,25 @@ export default function ExpertProfilePage() {
       setGuidedRideMessage(action === 'quote' ? 'Quote sent to the rider.' : 'Request declined.');
     } catch (error) {
       setGuidedRideMessage(error instanceof Error ? error.message : 'Failed to update ride request.');
+    } finally {
+      setGuidedRideSavingId(null);
+    }
+  };
+
+  const markGuidedRideComplete = async (rideRequest: GuidedRideRequest) => {
+    setGuidedRideMessage(null);
+    try {
+      setGuidedRideSavingId(rideRequest.id);
+      const response = await fetch('/api/experts/me/guided-rides', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: rideRequest.id, action: 'complete' }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'Could not mark this ride complete.');
+      setGuidedRideRequests((items) => items.map((item) => item.id === rideRequest.id ? { ...item, status: 'completed' } : item));
+      setGuidedRideMessage('Ride marked complete. The participant has been asked for feedback.');
+    } catch (error) {
+      setGuidedRideMessage(error instanceof Error ? error.message : 'Could not mark this ride complete.');
     } finally {
       setGuidedRideSavingId(null);
     }
@@ -1267,6 +1287,11 @@ export default function ExpertProfilePage() {
                   )}
                   {rideRequest.event_id && (
                     <Link href={`/events/${rideRequest.event_id}`} className="mt-3 inline-flex rounded-lg border border-emerald-300 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/40">View booking</Link>
+                  )}
+                  {rideRequest.status === 'confirmed' && rideRequest.can_mark_complete && (
+                    <button type="button" onClick={() => void markGuidedRideComplete(rideRequest)} disabled={guidedRideSavingId === rideRequest.id} className="mt-3 ml-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
+                      {guidedRideSavingId === rideRequest.id ? 'Updating…' : 'Mark ride complete'}
+                    </button>
                   )}
                 </article>
               );

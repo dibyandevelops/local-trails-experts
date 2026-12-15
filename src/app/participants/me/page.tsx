@@ -55,6 +55,7 @@ type ParticipantGuidedRideRequest = {
   trail_slug: string | null;
   trail_location: string | null;
   expert_name: string | null;
+  review_submitted?: boolean;
 };
 
 type ParticipantRideProgramRequest = {
@@ -484,6 +485,26 @@ export default function ParticipantProfilePage() {
       setGuidedRideMessage(error instanceof Error ? error.message : 'Unable to accept this quote.');
     } finally {
       setAcceptingGuidedRideId(null);
+    }
+  };
+
+  const submitGuidedRideReview = async (rideRequest: ParticipantGuidedRideRequest, form: HTMLFormElement) => {
+    const formData = new FormData(form);
+    const rating = Number(formData.get('rating'));
+    const comment = String(formData.get('comment') || '');
+    const private_feedback = String(formData.get('private_feedback') || '');
+    setGuidedRideMessage(null);
+    try {
+      const response = await fetch(`/api/participants/me/guided-rides/${rideRequest.id}/review`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating, comment, private_feedback }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'Could not submit feedback.');
+      setGuidedRideRequests((items) => items.map((item) => item.id === rideRequest.id ? { ...item, review_submitted: true } : item));
+      setGuidedRideMessage('Thanks. Your feedback has been submitted.');
+    } catch (error) {
+      setGuidedRideMessage(error instanceof Error ? error.message : 'Could not submit feedback.');
     }
   };
 
@@ -1152,6 +1173,25 @@ export default function ParticipantProfilePage() {
                     {rideRequest.event_id && <Link href={`/events/${rideRequest.event_id}`} className="rounded-lg border border-emerald-300 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/40">{rideRequest.status === 'confirmed' ? 'View confirmed booking' : 'Continue to payment'}</Link>}
                     {rideRequest.status === 'declined' && <Link href={`/trails/${rideRequest.trail_slug || rideRequest.trail_id}`} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 dark:border-slate-700 dark:text-slate-200">Find another guide</Link>}
                   </div>
+                  {rideRequest.status === 'completed' && (rideRequest.review_submitted ? (
+                    <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">Thanks for sharing your ride feedback.</p>
+                  ) : (
+                    <form onSubmit={(event) => { event.preventDefault(); void submitGuidedRideReview(rideRequest, event.currentTarget); }} className="mt-4 space-y-3 rounded-xl bg-gray-50 p-4 dark:bg-slate-950">
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">How was your ride with {rideRequest.expert_name || 'your guide'}?</h3>
+                      <label className="block text-xs font-semibold text-gray-700 dark:text-slate-200">Guide rating
+                        <select name="rating" defaultValue="5" required className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+                          <option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option>
+                        </select>
+                      </label>
+                      <label className="block text-xs font-semibold text-gray-700 dark:text-slate-200">What should other riders know? (optional)
+                        <textarea name="comment" maxLength={2000} rows={2} className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900" />
+                      </label>
+                      <label className="block text-xs font-semibold text-gray-700 dark:text-slate-200">Private note to LocoXperts (optional)
+                        <textarea name="private_feedback" maxLength={2000} rows={2} className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900" />
+                      </label>
+                      <button type="submit" className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">Send feedback</button>
+                    </form>
+                  ))}
                 </article>
               );
             })}

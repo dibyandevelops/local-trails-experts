@@ -12,10 +12,16 @@ export async function GET(
     const reviewsResult = await pool.query(
       `
       SELECT
-        r.*,
+        r.id, r.expert_user_id, r.reviewer_user_id, r.rating, r.comment, r.created_at, r.updated_at,
         u.name AS reviewer_name,
         u.profile_photo_url AS reviewer_photo_url
-      FROM expert_reviews r
+      FROM (
+        SELECT id, expert_user_id, reviewer_user_id, rating, comment, created_at, updated_at
+        FROM expert_reviews WHERE expert_user_id = $1
+        UNION ALL
+        SELECT gr.id, gr.expert_user_id, gr.reviewer_user_id, gr.rating, gr.comment, gr.created_at, gr.updated_at
+        FROM guided_ride_reviews gr WHERE gr.expert_user_id = $1
+      ) r
       LEFT JOIN users u ON u.id = r.reviewer_user_id
       WHERE r.expert_user_id = $1
       ORDER BY r.created_at DESC
@@ -28,8 +34,11 @@ export async function GET(
       SELECT
         COALESCE(AVG(rating), 0) AS average_rating,
         COUNT(*)::int AS count
-      FROM expert_reviews
-      WHERE expert_user_id = $1
+      FROM (
+        SELECT rating FROM expert_reviews WHERE expert_user_id = $1
+        UNION ALL
+        SELECT rating FROM guided_ride_reviews WHERE expert_user_id = $1
+      ) all_reviews
       `,
       [id]
     );

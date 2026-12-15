@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
               r.preferred_time, r.group_size, r.requester_phone, r.notes, r.quoted_price_npr,
               r.expert_response_note, r.status, r.event_id, r.commission_percent, r.created_at,
               r.guide_payout_paid_at, r.guide_payout_reference,
+              (r.preferred_date <= (NOW() AT TIME ZONE 'Asia/Kathmandu')::date) AS can_mark_complete,
               t.name AS trail_name, t.slug AS trail_slug, t.location AS trail_location,
               u.name AS rider_name, u.email AS rider_email
        FROM guided_ride_requests r
@@ -60,8 +61,8 @@ export async function PATCH(request: NextRequest) {
     const responseNote = String(body?.response_note || '').trim();
     const safeResponseNote = escapeHtml(responseNote);
     const price = Number(body?.quoted_price_npr);
-    if (!requestId || !['quote', 'decline'].includes(action)) {
-      return NextResponse.json({ error: 'Choose a request and quote or decline it.' }, { status: 400 });
+    if (!requestId || !['quote', 'decline', 'complete'].includes(action)) {
+      return NextResponse.json({ error: 'Choose a request and a valid action.' }, { status: 400 });
     }
     if (action === 'quote' && (!Number.isInteger(price) || price < 1 || price > 1_000_000)) {
       return NextResponse.json({ error: 'Enter a per-rider price from NPR 1 to NPR 1,000,000.' }, { status: 400 });
@@ -74,6 +75,26 @@ export async function PATCH(request: NextRequest) {
     );
     if (!expert.rows[0]?.is_verified_expert || expert.rows[0]?.is_hidden) {
       return NextResponse.json({ error: 'Verified guide account required.' }, { status: 403 });
+    }
+
+    if (action === 'complete') {
+      const completed = await pool.query(
+        `UPDATE guided_ride_requests
+         SET status = 'completed', updated_at = NOW()
+         WHERE id = $1 AND expert_user_id = $2 AND status = 'confirmed'
+           AND preferred_date <= (NOW() AT TIME ZONE 'Asia/Kathmandu')::date
+         RETURNING participant_user_id, trail_id`,
+        [requestId, auth.sub]
+      );
+      if (!completed.rows.length) {
+        return NextResponse.json({ error: 'Only confirmed rides scheduled for today or earlier can be marked complete.' }, { status: 409 });
+      }
+      await sendPushToUserIds([completed.rows[0].participant_user_id], {
+        title: 'How was your guided ride?',
+        body: 'Your ride is marked complete. Share quick feedback about your guide and experience.',
+        url: '/participants/me#guided-rides',
+      });
+      return NextResponse.json({ success: true, status: 'completed' }, { status: 200 });
     }
 
     const current = await pool.query(

@@ -554,6 +554,7 @@ export async function GET(request: NextRequest) {
           SELECT r.id, r.status, r.updated_at, r.created_at, r.event_id,
                  r.quoted_price_npr, r.group_size, t.name AS trail_name,
                  u.name AS expert_name, b.total_price_npr,
+                 EXISTS (SELECT 1 FROM guided_ride_reviews gr WHERE gr.guided_ride_request_id = r.id) AS review_submitted,
                  e.status AS event_status, e.updated_at AS event_updated_at,
                  p.status AS payment_status, p.proof_submitted_at, p.verified_at, p.review_note
           FROM guided_ride_requests r
@@ -669,12 +670,14 @@ export async function GET(request: NextRequest) {
           description = `Your guide verified payment for ${row.trail_name}. Your ride is confirmed.`;
           tone = 'success';
         } else if (status === 'completed') {
-          title = 'Your guided ride is complete';
-          description = `Your ride on ${row.trail_name} has been marked complete.`;
+          title = row.review_submitted ? 'Ride feedback submitted' : 'How was your guided ride?';
+          description = row.review_submitted
+            ? `Thanks for sharing feedback about your ride on ${row.trail_name}.`
+            : `Your ride on ${row.trail_name} is complete. Share quick feedback about your guide and experience.`;
           tone = 'success';
         }
         notifications.push({
-          id: `participant-guided-ride-${row.id}-${status}-${paymentStatus}-${proofSubmittedAt}-${paymentVerifiedAt}`,
+          id: `participant-guided-ride-${row.id}-${status}-${paymentStatus}-${proofSubmittedAt}-${paymentVerifiedAt}-${Boolean(row.review_submitted)}`,
           type: 'guided_ride',
           title,
           description,

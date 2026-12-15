@@ -20,6 +20,8 @@ export async function GET(request: NextRequest) {
               e.id AS event_id, e.title AS event_title, e.event_date,
               t.name AS trail_name, guide.id AS expert_user_id, guide.name AS guide_name,
               rider.name AS rider_name, rider.email AS rider_email,
+              gr.rating AS participant_rating, gr.comment AS participant_review,
+              gr.private_feedback AS participant_private_feedback,
               b.total_price_npr, b.status AS booking_status, p.status AS payment_status,
               ROUND(b.total_price_npr * b.platform_fee_percent)::int AS platform_fee_npr,
               (b.total_price_npr - ROUND(b.total_price_npr * b.platform_fee_percent))::int AS guide_payout_npr
@@ -28,11 +30,12 @@ export async function GET(request: NextRequest) {
        JOIN trails t ON t.id = r.trail_id
        JOIN users guide ON guide.id = r.expert_user_id
        JOIN users rider ON rider.id = r.participant_user_id
+       LEFT JOIN guided_ride_reviews gr ON gr.guided_ride_request_id = r.id
        JOIN bookings b ON b.guided_ride_request_id = r.id
        JOIN LATERAL (
          SELECT status FROM payments WHERE booking_id = b.id ORDER BY created_at DESC LIMIT 1
        ) p ON TRUE
-       WHERE p.status = 'paid' AND r.status = 'confirmed'
+       WHERE p.status = 'paid' AND r.status IN ('confirmed', 'completed')
        ORDER BY (r.guide_payout_paid_at IS NOT NULL), e.event_date DESC
        LIMIT 200`
     );
@@ -81,7 +84,7 @@ export async function PATCH(request: NextRequest) {
       await client.query('ROLLBACK');
       return NextResponse.json({ error: 'Guide payout has already been recorded.' }, { status: 409 });
     }
-    if (payout.status !== 'confirmed' || payout.payment_status !== 'paid') {
+    if (!['confirmed', 'completed'].includes(payout.status) || payout.payment_status !== 'paid') {
       await client.query('ROLLBACK');
       return NextResponse.json({ error: 'Only paid, confirmed rides can be settled.' }, { status: 409 });
     }

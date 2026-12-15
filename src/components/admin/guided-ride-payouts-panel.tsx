@@ -19,6 +19,9 @@ type GuidedRidePayout = {
   guide_payout_npr: number;
   guide_payout_paid_at: string | null;
   guide_payout_reference: string | null;
+  participant_rating: number | null;
+  participant_review: string | null;
+  participant_private_feedback: string | null;
 };
 
 export default function GuidedRidePayoutsPanel() {
@@ -99,6 +102,13 @@ export default function GuidedRidePayoutsPanel() {
                   <p>LocoXperts fee: <strong>NPR {Number(payout.platform_fee_npr).toLocaleString()}</strong></p>
                   <p>Guide net: <strong>NPR {Number(payout.guide_payout_npr).toLocaleString()}</strong></p>
                 </div>
+                {(payout.participant_rating || payout.participant_review || payout.participant_private_feedback) && (
+                  <div className="mt-3 space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+                    <p className="font-semibold">Participant feedback{payout.participant_rating ? ` · ${payout.participant_rating}/5` : ''}</p>
+                    {payout.participant_review && <p>Public review: {payout.participant_review}</p>}
+                    {payout.participant_private_feedback && <p>Private note to LocoXperts: {payout.participant_private_feedback}</p>}
+                  </div>
+                )}
                 {payout.guide_payout_paid_at ? (
                   <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">Paid <DateText value={payout.guide_payout_paid_at} pattern="PPP p" /> · Reference: {payout.guide_payout_reference}</p>
                 ) : (
