@@ -76,6 +76,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const requestedPage = Math.max(1, Number.parseInt(request.nextUrl.searchParams.get('page') || '1', 10) || 1);
+    const requestedPageSize = Number.parseInt(request.nextUrl.searchParams.get('pageSize') || '10', 10) || 10;
+    const pageSize = Math.min(50, Math.max(1, requestedPageSize));
+    const countsResult = await pool.query(
+      `SELECT
+         COUNT(*)::int AS total_count,
+         COUNT(*) FILTER (WHERE status = 'published')::int AS published_count,
+         COUNT(*) FILTER (WHERE status = 'pending_review')::int AS pending_review_count
+       FROM ride_notes`
+    );
+    const counts = countsResult.rows[0] || {};
+    const totalCount = Number(counts.total_count || 0);
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    const page = Math.min(requestedPage, totalPages);
+    const offset = (page - 1) * pageSize;
+
     const [notesResult, trailsResult, expertsResult, organizationsResult] = await Promise.all([
       pool.query(
         `
@@ -103,8 +119,9 @@ export async function GET(request: NextRequest) {
         LEFT JOIN users expert ON expert.id = rn.expert_user_id
         LEFT JOIN organizations org ON org.id = rn.organization_id
         ORDER BY rn.created_at DESC
-        LIMIT 100
-        `
+        LIMIT $1 OFFSET $2
+        `,
+        [pageSize, offset]
       ),
       pool.query(
         `
@@ -142,6 +159,14 @@ export async function GET(request: NextRequest) {
       trails: trailsResult.rows,
       experts: expertsResult.rows,
       organizations: organizationsResult.rows,
+      pagination: {
+        page,
+        pageSize,
+        totalCount,
+        totalPages,
+        publishedCount: Number(counts.published_count || 0),
+        pendingReviewCount: Number(counts.pending_review_count || 0),
+      },
     });
   } catch (error) {
     console.error('Error fetching admin ride notes:', error);

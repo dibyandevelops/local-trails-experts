@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppDialog from '@/components/ui/app-dialog';
@@ -84,6 +84,8 @@ function getDefaultValues(note?: AdminRideNote | null): AdminRideNoteInput {
 
 export default function RideNotesPanel() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<AdminRideNote | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminRideNote | null>(null);
@@ -104,15 +106,22 @@ export default function RideNotesPanel() {
   const usesExpertContext = ['trail_guide', 'expert_note', 'ride_report'].includes(selectedCategory);
   const usesOrganizationContext = ['safety', 'trail_work'].includes(selectedCategory);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: QUERY_KEYS.admin.rideNotes,
-    queryFn: fetchAdminRideNotes,
+  const { data, isLoading, isFetching, error } = useQuery({
+    queryKey: [...QUERY_KEYS.admin.rideNotes, page, pageSize],
+    queryFn: () => fetchAdminRideNotes(page, pageSize),
+    placeholderData: (previousData) => previousData,
   });
 
   const notes = data?.notes || [];
   const trails = data?.trails || [];
   const experts = data?.experts || [];
   const organizations = data?.organizations || [];
+  const pagination = data?.pagination;
+  const totalPages = pagination?.totalPages || 1;
+
+  useEffect(() => {
+    if (pagination && pagination.page !== page) setPage(pagination.page);
+  }, [page, pagination]);
 
   const visibilityMutation = useMutation({
     mutationFn: ({ note, status }: { note: AdminRideNote; status: 'draft' | 'published' }) =>
@@ -141,6 +150,7 @@ export default function RideNotesPanel() {
       setMessage('Ride note created.');
       setEditorOpen(false);
       reset(getDefaultValues());
+      setPage(1);
       await invalidateNotes();
     },
   });
@@ -169,12 +179,12 @@ export default function RideNotesPanel() {
   const mutationError = createMutation.error || updateMutation.error;
 
   const publishedCount = useMemo(
-    () => notes.filter((note) => note.status === 'published').length,
-    [notes]
+    () => pagination?.publishedCount ?? notes.filter((note) => note.status === 'published').length,
+    [notes, pagination?.publishedCount]
   );
   const pendingReviewCount = useMemo(
-    () => notes.filter((note) => note.status === 'pending_review').length,
-    [notes]
+    () => pagination?.pendingReviewCount ?? notes.filter((note) => note.status === 'pending_review').length,
+    [notes, pagination?.pendingReviewCount]
   );
 
   const openCreate = () => {
@@ -251,7 +261,7 @@ export default function RideNotesPanel() {
             Publish trail guides, notes from guides, ride reports, safety updates, and trail work stories.
           </p>
           <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-            {pendingReviewCount} pending review / {publishedCount} published / {notes.length} total
+            {pendingReviewCount} pending review / {publishedCount} published / {pagination?.totalCount ?? notes.length} total
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -409,6 +419,37 @@ export default function RideNotesPanel() {
           </table>
         </div>
         </>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <nav aria-label="Ride Notes pagination" className="mt-4 flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-gray-600 dark:text-slate-300">
+            {isFetching
+              ? 'Loading blog posts…'
+              : `Showing ${((page - 1) * pageSize) + 1}–${Math.min(page * pageSize, pagination?.totalCount || 0)} of ${pagination?.totalCount || 0} blog posts`}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page <= 1 || isFetching}
+              className="min-h-10 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
+            >
+              Previous
+            </button>
+            <span aria-live="polite" className="min-w-24 text-center text-sm font-semibold text-gray-700 dark:text-slate-200">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              disabled={page >= totalPages || isFetching}
+              className="min-h-10 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
       )}
 
       <AppDialog

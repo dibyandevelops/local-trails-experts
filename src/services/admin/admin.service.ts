@@ -382,19 +382,28 @@ export async function updateAdminRideProgramVisibility(programId: string, isActi
   }
 }
 
-export async function fetchAdminRideNotes() {
+export async function fetchAdminRideNotes(page = 1, pageSize = 10) {
   try {
     const { data } = await apiClient.get<{
       notes: AdminRideNote[];
       trails: AdminRideNoteTrailOption[];
       experts: AdminRideNoteExpertOption[];
       organizations: OrganizationOption[];
-    }>('/api/admin/ride-notes');
+      pagination: {
+        page: number;
+        pageSize: number;
+        totalCount: number;
+        totalPages: number;
+        publishedCount: number;
+        pendingReviewCount: number;
+      };
+    }>('/api/admin/ride-notes', { params: { page, pageSize } });
     return {
       notes: data.notes || [],
       trails: data.trails || [],
       experts: data.experts || [],
       organizations: data.organizations || [],
+      pagination: data.pagination,
     };
   } catch (error) {
     throw new Error(getErrorMessage(error, 'Failed to fetch ride notes'));
