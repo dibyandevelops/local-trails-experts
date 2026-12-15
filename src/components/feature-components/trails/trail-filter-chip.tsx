@@ -32,7 +32,7 @@ export function TrailFilterChip({
     <button
       type="button"
       onClick={onRemove}
-      className={`rounded-full border px-3 py-1 text-xs font-medium transition hover:brightness-95 dark:hover:brightness-110 ${toneClasses[tone]}`}
+      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition hover:brightness-95 dark:hover:brightness-110 ${toneClasses[tone]}`}
     >
       {children} x
     </button>

@@ -1854,7 +1854,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
 
   return (
     <div className="container mx-auto px-3 py-5 pb-24 sm:px-4 sm:py-8 sm:pb-8">
-      <div className="mb-5">
+      <div className="mb-4 sm:mb-5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -1867,7 +1867,11 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               <path d="M12.9 15.3a1 1 0 0 0 0-1.4L9 10l3.9-3.9a1 1 0 1 0-1.4-1.4l-4.6 4.6a1 1 0 0 0 0 1.4l4.6 4.6a1 1 0 0 0 1.4 0Z" />
             </svg>
           </button>
-          <div className="flex items-center gap-2">
+          <div
+            role="toolbar"
+            aria-label="Trail actions"
+            className="ml-auto flex min-w-0 max-w-[calc(100vw_-_4rem)] items-center gap-2 overflow-x-auto pb-1 sm:max-w-none sm:flex-wrap sm:overflow-visible [&>*]:shrink-0"
+          >
             {hasRightRail && (
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
@@ -1959,13 +1963,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
             )}
             <button
               type="button"
-              onClick={handleOpenReviewModal}
-              className="inline-flex min-h-10 items-center justify-center rounded-full bg-lime-300 px-4 text-xs font-black text-emerald-950 shadow-sm transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
-            >
-              Ridden this trail recently?
-            </button>
-            <button
-              type="button"
               onClick={copyTrailLink}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-100"
               aria-label={shareCopied ? 'Trail link copied' : 'Share trail'}
@@ -2025,24 +2022,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 />
               </svg>
             </button>
-            {canRequestTrail && (
-              hasRequestedTrail ? (
-                <span className="inline-flex h-10 items-center rounded-full border border-green-200 bg-green-50 px-4 text-xs font-bold text-green-800 dark:border-green-900/60 dark:bg-green-950/30 dark:text-green-200">
-                  Ride request sent
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handlePlanRideWithExpert}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-emerald-700 px-4 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
-                >
-                  <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden="true">
-                    <path d="M10 2.5a5.5 5.5 0 0 0-5.5 5.5c0 4.18 5 8.96 5.21 9.16a.42.42 0 0 0 .58 0c.21-.2 5.21-4.98 5.21-9.16A5.5 5.5 0 0 0 10 2.5Zm0 7.7A2.2 2.2 0 1 1 10 5.8a2.2 2.2 0 0 1 0 4.4Z" />
-                  </svg>
-                  Plan with a guide
-                </button>
-              )
-            )}
             {trailImages.length > 0 && (
               <button
                 type="button"
@@ -2131,26 +2110,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         </aside>
       )}
 
-      <div id="trail-map" className="sticky top-[74px] z-20 ml-[calc(50%-50vw)] w-screen scroll-mt-32 sm:relative sm:top-auto sm:z-auto sm:ml-0 sm:w-auto sm:scroll-mt-28">
-        <MapSection
-          hasRoute={hasRoute}
-          isRouteLoading={loadingTrailMap && !routeData}
-          routeGeoJSON={routeGeoJSON}
-          routeData={routeData}
-          mapCenter={mapCenter}
-          mapStyle={mapStyle}
-          mapStyleMode={mapStyleMode}
-          mapEngine={mapEngine}
-          mapboxToken={mapboxToken}
-          hideSwitchOnMobile={hideMapSwitchOnMobile}
-          onMapEngineChange={setMapEngine}
-          onStyleModeChange={setMapStyleMode}
-          komootEmbedUrl={trail.komoot_embed_url || null}
-          mapProvider={mapProvider}
-          onMapProviderChange={setMapProvider}
-        />
-      </div>
-
       <section className="relative overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-lime-50 p-4 shadow-lg shadow-emerald-100/60 sm:p-5 dark:border-emerald-900/70 dark:from-emerald-950 dark:via-slate-950 dark:to-emerald-900/30 dark:shadow-emerald-950/30">
         <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-200/40 blur-3xl dark:bg-emerald-700/30" />
         <div className="pointer-events-none absolute -bottom-24 -left-20 h-60 w-60 rounded-full bg-lime-200/40 blur-3xl dark:bg-lime-700/20" />
@@ -2167,7 +2126,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 </span>
               )}
               {otherActivityLabels.length > 0 && (
-                <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-800 dark:border-sky-900/70 dark:bg-sky-950/40 dark:text-sky-200">
+                <span className="max-w-full break-words rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-800 dark:border-sky-900/70 dark:bg-sky-950/40 dark:text-sky-200">
                   Also suitable for {otherActivityLabels.join(' · ')}
                 </span>
               )}
@@ -2190,7 +2149,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
 
             <div className="mt-4 rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/70">
               <div>
-                <h1 className="text-balance text-3xl font-extrabold leading-tight text-green-900 sm:text-4xl lg:text-5xl dark:text-green-100">
+                <h1 className="text-balance break-words text-3xl font-extrabold leading-tight text-green-900 sm:text-4xl lg:text-5xl dark:text-green-100">
                   {trail.name}
                 </h1>
                 {primaryTrailOrganization && (
@@ -2217,12 +2176,59 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                   </a>
                 )}
                 <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{trail.location}</p>
+                <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleOpenReviewModal}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-lime-300 px-4 text-xs font-black text-emerald-950 shadow-sm transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 sm:w-auto"
+                  >
+                    Ridden this trail recently?
+                  </button>
+                  {canRequestTrail && (
+                    hasRequestedTrail ? (
+                      <span className="inline-flex min-h-11 items-center justify-center rounded-full border border-green-200 bg-green-50 px-4 text-xs font-bold text-green-800 dark:border-green-900/60 dark:bg-green-950/30 dark:text-green-200">
+                        Ride request sent
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handlePlanRideWithExpert}
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-4 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 sm:w-auto"
+                      >
+                        <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden="true">
+                          <path d="M10 2.5a5.5 5.5 0 0 0-5.5 5.5c0 4.18 5 8.96 5.21 9.16a.42.42 0 0 0 .58 0c.21-.2 5.21-4.98 5.21-9.16A5.5 5.5 0 0 0 10 2.5Zm0 7.7A2.2 2.2 0 1 1 10 5.8a2.2 2.2 0 0 1 0 4.4Z" />
+                        </svg>
+                        Plan with a guide
+                      </button>
+                    )
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
         </div>
       </section>
+
+      <div id="trail-map" className="sticky top-[74px] z-20 ml-[calc(50%-50vw)] w-screen scroll-mt-32 sm:relative sm:top-auto sm:z-auto sm:ml-0 sm:w-auto sm:scroll-mt-28">
+        <MapSection
+          hasRoute={hasRoute}
+          isRouteLoading={loadingTrailMap && !routeData}
+          routeGeoJSON={routeGeoJSON}
+          routeData={routeData}
+          mapCenter={mapCenter}
+          mapStyle={mapStyle}
+          mapStyleMode={mapStyleMode}
+          mapEngine={mapEngine}
+          mapboxToken={mapboxToken}
+          hideSwitchOnMobile={hideMapSwitchOnMobile}
+          onMapEngineChange={setMapEngine}
+          onStyleModeChange={setMapStyleMode}
+          komootEmbedUrl={trail.komoot_embed_url || null}
+          mapProvider={mapProvider}
+          onMapProviderChange={setMapProvider}
+        />
+      </div>
 
       {!isAdmin && canManageTrail && (
         <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
