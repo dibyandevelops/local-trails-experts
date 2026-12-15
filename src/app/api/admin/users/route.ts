@@ -38,6 +38,23 @@ export async function GET(request: NextRequest) {
         verification_achievements,
         verification_strava_url,
         verification_links,
+        CASE WHEN role = 'expert' THEN (
+          SELECT COALESCE(
+            json_agg(
+              json_build_object(
+                'id', o.id,
+                'name', o.name,
+                'slug', o.slug,
+                'organization_type', o.organization_type
+              ) ORDER BY o.name
+            ),
+            '[]'::json
+          )
+          FROM organization_members om
+          JOIN organizations o ON o.id = om.organization_id
+          WHERE om.user_id = users.id
+            AND om.status = 'active'
+        ) ELSE '[]'::json END AS organizations,
         created_at
       FROM users
       WHERE role = $1

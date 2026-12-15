@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { apiClient } from '@/services/api/client';
+import type { OrganizationType } from '@/lib/organization-types';
 
 export type ExpertApplicationStatus = 'pending' | 'approved' | 'rejected';
 
@@ -191,6 +192,12 @@ export type AdminUser = {
   verification_achievements?: string | null;
   verification_strava_url?: string | null;
   verification_links?: string | null;
+  organizations?: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    organization_type: OrganizationType | null;
+  }>;
   created_at: string;
 };
 
