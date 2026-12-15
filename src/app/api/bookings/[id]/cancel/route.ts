@@ -9,6 +9,7 @@ import {
 } from '@/lib/email-templates';
 import { requestEsewaRefund } from '@/lib/esewa';
 import { eventParticipantCountSql } from '@/lib/event-participant-count';
+import { recordBookingRefundLedger } from '@/lib/ledger';
 
 export async function POST(
   request: NextRequest,
@@ -33,6 +34,9 @@ export async function POST(
           b.user_id,
           b.spots,
           b.total_price_npr,
+          b.platform_fee_percent,
+          b.guided_ride_request_id,
+          guided_ride.guide_payout_paid_at,
           b.status,
           b.refund_status,
           e.title,
@@ -49,6 +53,7 @@ export async function POST(
         FROM bookings b
         JOIN events e ON e.id = b.event_id
         JOIN users u ON u.id = b.user_id
+        LEFT JOIN guided_ride_requests guided_ride ON guided_ride.id = b.guided_ride_request_id
         LEFT JOIN LATERAL (
           SELECT id, provider, status, transaction_uuid, transaction_reference
           FROM payments
@@ -78,6 +83,10 @@ export async function POST(
       if (booking.status === 'cancelled') {
         await client.query('ROLLBACK');
         return NextResponse.json({ error: 'Booking already cancelled' }, { status: 400 });
+      }
+      if (booking.guide_payout_paid_at) {
+        await client.query('ROLLBACK');
+        return NextResponse.json({ error: 'This guided ride payout has already been settled. Contact LocoXperts for support.' }, { status: 409 });
       }
 
       const refundNpr = Math.max(0, Number(booking.total_price_npr || 0));
@@ -166,6 +175,23 @@ export async function POST(
         `,
         [bookingId, refundStatus, refundGatewayPayload ? JSON.stringify(refundGatewayPayload) : null]
       );
+
+      if (refundStatus === 'settled' && paymentStatus === 'paid') {
+        await recordBookingRefundLedger(client, {
+          bookingId,
+          transactionRef: `tx:refund:${booking.payment_id}`,
+          refundNpr,
+          expertUserId: booking.host_user_id || null,
+          platformFeePercent: Number(booking.platform_fee_percent ?? 0.10),
+        });
+      }
+      if (booking.guided_ride_request_id) {
+        await client.query(
+          `UPDATE guided_ride_requests SET status = 'cancelled', updated_at = NOW()
+           WHERE id = $1 AND status IN ('payment_pending', 'confirmed')`,
+          [booking.guided_ride_request_id]
+        );
+      }
 
       await client.query('COMMIT');
 

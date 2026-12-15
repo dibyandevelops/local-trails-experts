@@ -21,6 +21,7 @@ export async function GET(
       `
       SELECT
         b.id, b.event_id, b.user_id, b.spots, b.total_price_npr, b.status,
+        b.guided_ride_request_id, b.platform_fee_percent,
         b.refund_npr, b.refund_status, b.refunded_at, b.refund_reference,
         b.cancelled_at, b.cancellation_policy_snapshot, b.created_at,
         p.id as payment_id,

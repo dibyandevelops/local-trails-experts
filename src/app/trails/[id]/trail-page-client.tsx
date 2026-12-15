@@ -50,6 +50,7 @@ import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
 import { getDifficultyLabel, normalizeDifficulty } from '@/services/constants/difficulty';
 import { isShuttleEligibleSport } from '@/lib/shuttle';
 import { normalizeTrailVerificationDate } from '@/lib/trail-content';
+import GuidedRideRequestDialog from '@/components/feature-components/guided-rides/guided-ride-request-dialog';
 import {
   getTrailUpdateTypeBadgeClass,
   trailUpdateTypeLabelByValue,
@@ -415,6 +416,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const [pendingGpxFile, setPendingGpxFile] = useState<File | null>(null);
   const [adminMessage, setAdminMessage] = useState<string | null>(null);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [guidedRideExpert, setGuidedRideExpert] = useState<{ id: string; name: string | null } | null>(null);
   const [allAssociatedExpertsOpen, setAllAssociatedExpertsOpen] = useState(false);
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
@@ -1418,6 +1420,32 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     setRequestModalOpen(true);
   };
 
+  const handleRequestGuidedRide = (expert: NonNullable<Trail['associated_experts']>[number]) => {
+    if (loadingCurrentUser) {
+      showToast('One moment', 'Checking your account. Please try again shortly.', 'info');
+      return;
+    }
+    if (!currentUser) {
+      window.dispatchEvent(new CustomEvent('open-register', {
+        detail: {
+          message: 'Create a rider account to request a guided ride.',
+          next: `${window.location.pathname}${window.location.search}`,
+        },
+      }));
+      return;
+    }
+    if (currentUser.role !== 'participant') {
+      showToast('Rider account required', 'Sign in with a rider account to request a guided ride.', 'info');
+      return;
+    }
+    if (!expert.is_verified_expert) {
+      showToast('Guide unavailable', 'Only verified guides can accept paid ride bookings.', 'info');
+      return;
+    }
+    setAllAssociatedExpertsOpen(false);
+    setGuidedRideExpert({ id: expert.id, name: expert.name });
+  };
+
   const handlePlanRideWithExpert = () => {
     setSelectedExpertId(
       associatedExperts.find((expert) => expert.is_verified_expert)?.id || ''
@@ -1704,7 +1732,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               {associatedExperts.length > 0 && (
                 <TrailContextSection
                   eyebrow="Local guides"
-                  title="Local familiarity"
+                  title="Guides listed for this trail"
                   count={associatedExperts.length}
                   tone="cyan"
                   defaultOpen
@@ -1720,34 +1748,34 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                           .join('')
                           .toUpperCase() || 'EX';
                       return (
-                        <a
+                        <article
                           key={expert.id}
-                          href={`/experts/${expert.id}`}
-                          className="flex items-center gap-3 rounded-xl border border-cyan-100 bg-white/80 p-3 transition hover:border-cyan-300 hover:bg-cyan-50 dark:border-cyan-900/60 dark:bg-slate-950/35 dark:hover:border-cyan-700"
+                          className="rounded-xl border border-cyan-100 bg-white/80 p-3 dark:border-cyan-900/60 dark:bg-slate-950/35"
                         >
-                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-cyan-100 bg-cyan-50 text-xs font-semibold text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-950/50 dark:text-cyan-100">
-                            {expert.profile_photo_url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={expert.profile_photo_url}
-                                alt={expert.name || 'Guide'}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center">
-                                {initials}
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
-                              {expert.name || expert.email || 'Local guide'}
-                            </p>
-                            <p className="text-xs text-cyan-700 dark:text-cyan-300">
-                              {expert.city || 'Kathmandu, Nepal'}
-                            </p>
-                          </div>
-                        </a>
+                          <a href={`/experts/${expert.id}`} className="flex items-center gap-3 rounded-lg transition hover:bg-cyan-50 dark:hover:bg-cyan-950/30">
+                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-cyan-100 bg-cyan-50 text-xs font-semibold text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-950/50 dark:text-cyan-100">
+                              {expert.profile_photo_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={expert.profile_photo_url} alt={expert.name || 'Guide'} className="h-full w-full object-cover" />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center">{initials}</div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                                {expert.name || expert.email || 'Local guide'}
+                              </p>
+                              <p className="text-xs text-cyan-700 dark:text-cyan-300">
+                                {expert.city || 'Kathmandu, Nepal'} · lists this trail
+                              </p>
+                            </div>
+                          </a>
+                          {expert.is_verified_expert && (
+                            <button type="button" onClick={() => handleRequestGuidedRide(expert)} className="mt-3 w-full rounded-lg bg-cyan-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-cyan-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950">
+                              Request guided ride
+                            </button>
+                          )}
+                        </article>
                       );
                     })}
                   </div>
@@ -1762,18 +1790,13 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                           View all
                         </button>
                       )}
-                      {canRequestTrail && !hasRequestedTrail && (
+                      {canRequestTrail && !hasRequestedTrail && associatedExperts.some((expert) => expert.is_verified_expert) && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedExpertId(
-                              associatedExperts.find((expert) => expert.is_verified_expert)?.id || ''
-                            );
-                            handleOpenRequestRide();
-                          }}
+                          onClick={() => handleRequestGuidedRide(associatedExperts.find((expert) => expert.is_verified_expert)!)}
                           className="rounded-lg bg-cyan-700 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-800"
                         >
-                          Plan this ride
+                          Request a guide
                         </button>
                       )}
                     </div>
@@ -3188,8 +3211,8 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
       <AppDialog
         open={allAssociatedExpertsOpen}
         onOpenChange={setAllAssociatedExpertsOpen}
-        title="Guides who know this trail"
-        description="Local guides who selected this trail on their profile."
+        title="Guides listed for this trail"
+        description="These guides have listed this trail among the routes they know."
         maxWidthClassName="max-w-3xl"
       >
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -3203,12 +3226,9 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 .join('')
                 .toUpperCase() || 'EX';
             return (
-              <a
-                key={`all-associated-${expert.id}`}
-                href={`/experts/${expert.id}`}
-                className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50/50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-cyan-800"
-              >
-                <div className="flex items-start gap-3">
+              <article key={`all-associated-${expert.id}`} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <a href={`/experts/${expert.id}`} className="block rounded-lg transition hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20">
+                  <div className="flex items-start gap-3">
                   <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-cyan-100 bg-cyan-50 text-sm font-semibold text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-950/50 dark:text-cyan-100">
                     {expert.profile_photo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -3237,12 +3257,31 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                       </p>
                     )}
                   </div>
-                </div>
-              </a>
+                  </div>
+                </a>
+                {expert.is_verified_expert && (
+                  <button type="button" onClick={() => handleRequestGuidedRide(expert)} className="mt-3 w-full rounded-lg bg-cyan-700 px-3 py-2 text-xs font-bold text-white hover:bg-cyan-800">
+                    Request guided ride
+                  </button>
+                )}
+              </article>
             );
           })}
         </div>
       </AppDialog>
+
+      {trail && (
+        <GuidedRideRequestDialog
+          open={Boolean(guidedRideExpert)}
+          onOpenChange={(open) => {
+            if (!open) setGuidedRideExpert(null);
+          }}
+          trailId={trail.id}
+          trailName={trail.name}
+          expert={guidedRideExpert}
+          onSubmitted={() => showToast('Request sent', 'The guide will reply with availability and a per-rider price.', 'success')}
+        />
+      )}
 
       <Toast.Provider swipeDirection="right">
         <Toast.Root

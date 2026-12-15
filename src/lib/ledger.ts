@@ -198,3 +198,94 @@ export async function recordBookingPaymentLedger(
     },
   });
 }
+
+export async function recordBookingRefundLedger(
+  client: PoolClient,
+  params: {
+    bookingId: string;
+    transactionRef: string;
+    refundNpr: number;
+    expertUserId?: string | null;
+    platformFeePercent: number;
+  }
+) {
+  const refundCents = Math.round(params.refundNpr * 100);
+  if (!Number.isInteger(refundCents) || refundCents <= 0) {
+    throw new Error('Refund amount must be a positive amount of NPR.');
+  }
+  if (!Number.isFinite(params.platformFeePercent) || params.platformFeePercent < 0 || params.platformFeePercent > 1) {
+    throw new Error('Invalid platform fee percentage.');
+  }
+
+  const platformFeeCents = params.expertUserId
+    ? Math.round(refundCents * params.platformFeePercent)
+    : refundCents;
+  const expertPayableCents = refundCents - platformFeeCents;
+  const entries: LedgerEntryInput[] = [
+    {
+      accountCode: 'platform:escrow',
+      accountType: 'asset',
+      entryType: 'credit',
+      amountCents: refundCents,
+    },
+  ];
+  if (params.expertUserId && expertPayableCents > 0) {
+    entries.push({
+      accountCode: `expert:payable:${params.expertUserId}`,
+      accountType: 'liability',
+      entryType: 'debit',
+      amountCents: expertPayableCents,
+      holderId: params.expertUserId,
+    });
+  }
+  if (platformFeeCents > 0) {
+    entries.push({
+      accountCode: 'platform:revenue:booking_fee',
+      accountType: 'revenue',
+      entryType: 'debit',
+      amountCents: platformFeeCents,
+    });
+  }
+
+  return recordLedgerTransaction(client, {
+    transactionRef: params.transactionRef,
+    description: `Refund for booking #${params.bookingId}`,
+    entries,
+    metadata: { booking_id: params.bookingId, refund_npr: params.refundNpr },
+  });
+}
+
+export async function recordGuidedRidePayoutLedger(
+  client: PoolClient,
+  params: {
+    requestId: string;
+    transactionRef: string;
+    expertUserId: string;
+    payoutNpr: number;
+  }
+) {
+  const amountCents = Math.round(params.payoutNpr * 100);
+  if (!Number.isInteger(amountCents) || amountCents <= 0) {
+    throw new Error('Guide payout must be a positive amount of NPR.');
+  }
+  return recordLedgerTransaction(client, {
+    transactionRef: params.transactionRef,
+    description: `Manual guide payout for guided ride request #${params.requestId}`,
+    entries: [
+      {
+        accountCode: `expert:payable:${params.expertUserId}`,
+        accountType: 'liability',
+        entryType: 'debit',
+        amountCents,
+        holderId: params.expertUserId,
+      },
+      {
+        accountCode: 'platform:escrow',
+        accountType: 'asset',
+        entryType: 'credit',
+        amountCents,
+      },
+    ],
+    metadata: { guided_ride_request_id: params.requestId, payout_npr: params.payoutNpr },
+  });
+}

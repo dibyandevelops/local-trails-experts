@@ -39,6 +39,25 @@ type ParticipantTrailRequest = {
   created_at: string;
 };
 
+type ParticipantGuidedRideRequest = {
+  id: string;
+  trail_id: string;
+  expert_user_id: string;
+  preferred_date: string;
+  preferred_time: string | null;
+  group_size: number;
+  quoted_price_npr: number | null;
+  expert_response_note: string | null;
+  status: 'pending' | 'quoted' | 'declined' | 'payment_pending' | 'confirmed' | 'cancelled' | 'completed';
+  event_id: string | null;
+  commission_percent: number | null;
+  created_at: string;
+  trail_name: string;
+  trail_slug: string | null;
+  trail_location: string | null;
+  expert_name: string | null;
+};
+
 type ParticipantRideProgramRequest = {
   id: string;
   program_id: string;
@@ -156,6 +175,10 @@ export default function ParticipantProfilePage() {
   const [savedTrails, setSavedTrails] = useState<SavedTrail[]>([]);
   const [serviceBookings, setServiceBookings] = useState<ParticipantServiceBooking[]>([]);
   const [trailRequests, setTrailRequests] = useState<ParticipantTrailRequest[]>([]);
+  const [guidedRideRequests, setGuidedRideRequests] = useState<ParticipantGuidedRideRequest[]>([]);
+  const [guidedRideCommissionPercent, setGuidedRideCommissionPercent] = useState(0.12);
+  const [acceptingGuidedRideId, setAcceptingGuidedRideId] = useState<string | null>(null);
+  const [guidedRideMessage, setGuidedRideMessage] = useState<string | null>(null);
   const [rideProgramRequests, setRideProgramRequests] = useState<ParticipantRideProgramRequest[]>([]);
   const [experts, setExperts] = useState<ExpertOption[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
@@ -231,7 +254,7 @@ export default function ParticipantProfilePage() {
           setLoadingRequests(false);
           return;
         }
-        const [eventsRes, requestsRes, rideRequestsRes, expertsRes, bookingsRes, savedTrailsRes, serviceBookingsRes] = await Promise.all([
+        const [eventsRes, requestsRes, rideRequestsRes, expertsRes, bookingsRes, savedTrailsRes, serviceBookingsRes, guidedRidesRes] = await Promise.all([
           fetch('/api/participants/me/events'),
           fetch('/api/participants/me/trail-requests'),
           fetch('/api/participants/me/ride-program-requests'),
@@ -239,6 +262,7 @@ export default function ParticipantProfilePage() {
           fetch('/api/bookings/me'),
           fetch('/api/me/saved-trails'),
           fetch('/api/participants/me/service-bookings'),
+          fetch('/api/participants/me/guided-rides'),
         ]);
         const eventsData = await eventsRes.json();
         const requestsData = await requestsRes.json();
@@ -247,6 +271,7 @@ export default function ParticipantProfilePage() {
         const bookingsData = await bookingsRes.json();
         const savedTrailsData = await savedTrailsRes.json();
         const serviceBookingsData = await serviceBookingsRes.json();
+        const guidedRidesData = await guidedRidesRes.json();
         setEvents(eventsData.events || []);
         setTrailRequests(requestsData.requests || []);
         setRideProgramRequests(rideRequestsData.requests || []);
@@ -260,6 +285,8 @@ export default function ParticipantProfilePage() {
           }))
         );
         setServiceBookings(serviceBookingsData.bookings || []);
+        setGuidedRideRequests(guidedRidesData.requests || []);
+        setGuidedRideCommissionPercent(Number(guidedRidesData.pilot_commission_percent || 0.12));
       } catch (error) {
         console.error('Error loading participant profile', error);
       } finally {
@@ -414,6 +441,21 @@ export default function ParticipantProfilePage() {
       );
     } finally {
       setCancellingRequestId(null);
+    }
+  };
+
+  const acceptGuidedRideQuote = async (rideRequest: ParticipantGuidedRideRequest) => {
+    setGuidedRideMessage(null);
+    try {
+      setAcceptingGuidedRideId(rideRequest.id);
+      const response = await fetch(`/api/participants/me/guided-rides/${rideRequest.id}/accept`, { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'Unable to accept this quote.');
+      router.push(`/events/${data.event_id}?guidedRide=payment`);
+    } catch (error) {
+      setGuidedRideMessage(error instanceof Error ? error.message : 'Unable to accept this quote.');
+    } finally {
+      setAcceptingGuidedRideId(null);
     }
   };
 
@@ -1038,6 +1080,50 @@ export default function ParticipantProfilePage() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+
+      <section id="guided-rides" className="mb-6 rounded-xl border border-emerald-200 bg-white p-6 shadow-sm dark:border-emerald-900/60 dark:bg-slate-900">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Guided ride requests</h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Your guide confirms availability and sends a per-rider price before you pay.</p>
+          </div>
+          <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">LocoXperts pilot fee {Math.round(guidedRideCommissionPercent * 100)}%</span>
+        </div>
+        {guidedRideMessage && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{guidedRideMessage}</p>}
+        {guidedRideRequests.length === 0 ? (
+          <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-slate-950 dark:text-slate-300">No guided ride requests yet. Browse a trail and request a guide who knows that route.</p>
+        ) : (
+          <div className="space-y-3">
+            {guidedRideRequests.map((rideRequest) => {
+              const total = Number(rideRequest.quoted_price_npr || 0) * Number(rideRequest.group_size || 1);
+              const commissionPercent = Number(rideRequest.commission_percent ?? guidedRideCommissionPercent);
+              const fee = Math.round(total * commissionPercent);
+              return (
+                <article key={rideRequest.id} className="rounded-xl border border-gray-200 p-4 dark:border-slate-700">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <Link href={`/trails/${rideRequest.trail_slug || rideRequest.trail_id}`} className="font-semibold text-gray-900 hover:text-emerald-700 dark:text-white dark:hover:text-emerald-300">{rideRequest.trail_name}</Link>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{rideRequest.trail_location || 'Trail location not set'}</p>
+                    </div>
+                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold capitalize text-gray-700 dark:bg-slate-800 dark:text-slate-200">{rideRequest.status.replaceAll('_', ' ')}</span>
+                  </div>
+                  <p className="mt-2 text-sm text-gray-700 dark:text-slate-300">Guide: {rideRequest.expert_name || 'Local guide'} · {rideRequest.preferred_date}{rideRequest.preferred_time ? ` at ${rideRequest.preferred_time}` : ''} · {rideRequest.group_size} rider{rideRequest.group_size === 1 ? '' : 's'}</p>
+                  {rideRequest.expert_response_note && <p className="mt-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-700 dark:bg-slate-950 dark:text-slate-300">Guide note: {rideRequest.expert_response_note}</p>}
+                  {rideRequest.quoted_price_npr && <div className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-100">
+                    <p className="font-bold">NPR {Number(rideRequest.quoted_price_npr).toLocaleString()} per rider · total NPR {total.toLocaleString()}</p>
+                    <p className="mt-1">Includes LocoXperts fee of NPR {fee.toLocaleString()} ({Math.round(commissionPercent * 100)}%). Guide receives NPR {(total - fee).toLocaleString()} before their own expenses.</p>
+                  </div>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {rideRequest.status === 'quoted' && <button type="button" onClick={() => void acceptGuidedRideQuote(rideRequest)} disabled={acceptingGuidedRideId === rideRequest.id} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50">{acceptingGuidedRideId === rideRequest.id ? 'Preparing booking…' : 'Accept quote & continue to payment'}</button>}
+                    {rideRequest.event_id && <Link href={`/events/${rideRequest.event_id}`} className="rounded-lg border border-emerald-300 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/40">{rideRequest.status === 'confirmed' ? 'View confirmed booking' : 'Continue to payment'}</Link>}
+                    {rideRequest.status === 'declined' && <Link href={`/trails/${rideRequest.trail_slug || rideRequest.trail_id}`} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 dark:border-slate-700 dark:text-slate-200">Find another guide</Link>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <section className="bg-white border border-gray-200 rounded-xl shadow-sm p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-3">

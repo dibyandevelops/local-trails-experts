@@ -40,7 +40,12 @@ const sections = [
   {
     title: 'Events and payments',
     body:
-      'Event pricing is set by hosts or admins where applicable. Payment and QR flows may use third-party services and may change as platform workflows mature.',
+      'Event pricing is set by hosts or admins where applicable. Guided ride requests become bookings only after a verified guide confirms availability and price, the rider accepts the quote, and payment is verified. LocoXperts collects the full guided ride amount through its enabled payment provider, records the displayed platform commission, and makes the remaining amount payable to the guide. The pilot commission is configurable between 10% and 15%; the active rate and full price breakdown are shown before payment. Payment and QR flows may use third-party services.',
+  },
+  {
+    title: 'Guided ride services',
+    body:
+      'A guide’s quote is per rider unless the offer says otherwise. A booking is confirmed only after payment is verified. Guides provide the ride independently and remain responsible for confirming meeting details, equipment needs, and ride suitability. Riders must follow guide instructions and review the trail’s safety information before departure. Cancellations and refunds follow the booking flow and the payment provider’s settlement rules.',
   },
   {
     title: 'Availability and changes',
@@ -56,7 +61,7 @@ export default function TermsPage() {
         eyebrow="Legal"
         title="Terms for using LocoXperts"
         description="These terms explain how the platform works, what users are responsible for, and how we handle safety, content, events, payments, and account behavior."
-        updated="March 24, 2026"
+        updated="December 15, 2026"
         actions={[
           { label: 'Read safety policy', href: '/safety' },
           { label: 'Read privacy policy', href: '/privacy', variant: 'secondary' },

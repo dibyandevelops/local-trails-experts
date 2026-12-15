@@ -49,7 +49,7 @@ export async function PATCH(
       `
       SELECT
         p.id, p.status, p.booking_id, p.amount_npr,
-        b.event_id, b.status AS booking_status,
+        b.event_id, b.status AS booking_status, b.platform_fee_percent, b.guided_ride_request_id,
         e.host_user_id, e.title, e.organizer_email,
         u.name AS participant_name, u.email AS participant_email
       FROM payments p
@@ -118,9 +118,18 @@ export async function PATCH(
             transactionRef: `tx:manual:${paymentId}`,
             amountNpr: Number(payment.amount_npr || 0),
             expertUserId: payment.host_user_id || null,
+            platformFeePercent: Number(payment.platform_fee_percent ?? 0.10),
           });
         } catch (ledgerError) {
+          if (payment.guided_ride_request_id) throw ledgerError;
           logger.warn('Failed recording double-entry ledger entry', { error: String(ledgerError) });
+        }
+        if (payment.guided_ride_request_id) {
+          await client.query(
+            `UPDATE guided_ride_requests SET status = 'confirmed', updated_at = NOW()
+             WHERE id = $1 AND status = 'payment_pending'`,
+            [payment.guided_ride_request_id]
+          );
         }
       }
 

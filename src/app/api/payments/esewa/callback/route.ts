@@ -71,7 +71,7 @@ async function handleCallback(request: NextRequest) {
       `
       SELECT
         p.id, p.amount_npr, p.status, p.booking_id,
-        b.event_id, b.user_id,
+        b.event_id, b.user_id, b.platform_fee_percent, b.guided_ride_request_id,
         e.title, e.event_date, e.organizer_email, e.host_user_id,
         u.name AS participant_name, u.email AS participant_email
       FROM payments p
@@ -161,10 +161,20 @@ async function handleCallback(request: NextRequest) {
             transactionRef: `tx:esewa:${transactionUuid}`,
             amountNpr: Number(payment.amount_npr || 0),
             expertUserId: payment.host_user_id || null,
+            platformFeePercent: Number(payment.platform_fee_percent ?? 0.10),
           });
         } catch (ledgerError) {
+          if (payment.guided_ride_request_id) throw ledgerError;
           logger.warn('Failed recording double-entry ledger entry', { error: String(ledgerError) });
         }
+      }
+
+      if (isPaid && payment.guided_ride_request_id) {
+        await client.query(
+          `UPDATE guided_ride_requests SET status = 'confirmed', updated_at = NOW()
+           WHERE id = $1 AND status = 'payment_pending'`,
+          [payment.guided_ride_request_id]
+        );
       }
 
       await client.query('COMMIT');

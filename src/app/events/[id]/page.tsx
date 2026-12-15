@@ -107,6 +107,8 @@ export default function EventDetailPage() {
       proof_image_url?: string | null;
       transaction_reference?: string | null;
       payment_provider?: string | null;
+      guided_ride_request_id?: string | null;
+      platform_fee_percent?: number | string | null;
     }) | null
   >(null);
   const [legacyJoined, setLegacyJoined] = useState(false);
@@ -167,6 +169,9 @@ export default function EventDetailPage() {
     booking?.payment_status !== 'paid' &&
     Number(booking?.total_price_npr || 0) > 0;
   const canReviewPayments = Boolean(canCancel);
+  const guidedRideTotalNpr = Number(booking?.total_price_npr || 0);
+  const guidedRideCommissionPercent = Number(booking?.platform_fee_percent ?? 0.12);
+  const guidedRidePlatformFeeNpr = Math.round(guidedRideTotalNpr * guidedRideCommissionPercent);
   const isEventPast = event ? new Date(event.event_date).getTime() < Date.now() : false;
   const isEventCancelled = event?.status === 'cancelled';
   const isEventFull = event
@@ -1178,6 +1183,15 @@ export default function EventDetailPage() {
                   booking?.payment_status !== 'paid' &&
                   canStartEsewaPayment && (
                   <div className="space-y-2">
+                    {booking?.guided_ride_request_id && (
+                      <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs text-cyan-950 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-100">
+                        <p className="font-semibold">Guided ride price breakdown</p>
+                        <p className="mt-1">Total payment: NPR {guidedRideTotalNpr.toLocaleString()}</p>
+                        <p>LocoXperts fee ({Math.round(guidedRideCommissionPercent * 100)}%): NPR {guidedRidePlatformFeeNpr.toLocaleString()}</p>
+                        <p>Guide payout: NPR {(guidedRideTotalNpr - guidedRidePlatformFeeNpr).toLocaleString()}</p>
+                        <p className="mt-1 text-[11px]">Your guide’s quoted price and this fee split are saved with the booking.</p>
+                      </div>
+                    )}
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100">
                       <p className="font-semibold">How payment works</p>
                       <ol className="mt-1 list-decimal space-y-0.5 pl-4">
