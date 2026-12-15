@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { rateLimit } from '@/lib/rate-limit';
-import { getAuthFromRequest } from '@/lib/auth';
 
 type ExpertBioInput = {
   name?: string;
@@ -39,11 +38,8 @@ function buildPrompt(data: ExpertBioInput) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = getAuthFromRequest(request);
-    if (!auth || (auth.role !== 'admin' && auth.role !== 'expert')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+    // This endpoint is used before guide registration is complete. It only
+    // generates draft copy and does not read or modify account data.
     const limited = await rateLimit(request, 'ai-expert-bio', 5, 60);
     if (limited) return limited;
 

@@ -419,6 +419,22 @@ export async function updateAdminRideNote(input: AdminRideNoteInput & { id: stri
   }
 }
 
+export async function setAdminRideNoteVisibility(
+  id: string,
+  status: 'draft' | 'published'
+) {
+  try {
+    const { data } = await apiClient.patch<{ note: AdminRideNote }>('/api/admin/ride-notes', {
+      id,
+      action: 'set_visibility',
+      status,
+    });
+    return data.note;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Failed to update ride note visibility'));
+  }
+}
+
 export async function deleteAdminRideNote(noteId: string) {
   try {
     const { data } = await apiClient.delete<{ note: Pick<AdminRideNote, 'id' | 'title'> }>(

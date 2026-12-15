@@ -226,6 +226,32 @@ export async function PATCH(request: NextRequest) {
 
     const body = await request.json();
     const id = String(body?.id || '').trim();
+
+    if (body?.action === 'set_visibility') {
+      const status = body?.status;
+      if (!id || (status !== 'draft' && status !== 'published')) {
+        return NextResponse.json({ error: 'A ride note id and visible or hidden status are required.' }, { status: 400 });
+      }
+
+      const result = await pool.query(
+        `UPDATE ride_notes
+         SET status = $2,
+             published_at = CASE
+               WHEN $2 = 'published' AND published_at IS NULL THEN NOW()
+               WHEN $2 <> 'published' THEN NULL
+               ELSE published_at
+             END,
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [id, status]
+      );
+      if (result.rows.length === 0) {
+        return NextResponse.json({ error: 'Ride note not found.' }, { status: 404 });
+      }
+      return NextResponse.json({ note: result.rows[0] }, { status: 200 });
+    }
+
     const title = String(body?.title || '').trim();
     const content = String(body?.content || '').trim();
     const status = statuses.has(body?.status) ? body.status : 'draft';

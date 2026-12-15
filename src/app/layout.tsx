@@ -1,5 +1,6 @@
 
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { Space_Grotesk } from 'next/font/google';
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -128,9 +129,8 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`
               (function() {
                 try {
                   var stored = localStorage.getItem('mtb_theme');
@@ -140,9 +140,8 @@ export default async function RootLayout({
                   document.documentElement.style.colorScheme = theme;
                 } catch (e) {}
               })();
-            `,
-          }}
-        />
+          `}
+        </Script>
       </head>
       <body className={spaceGrotesk.variable}>
         <a

@@ -12,6 +12,9 @@ const ParticipantBookingsFab = dynamic(() => import('@/components/navigation/par
 const LocaleFloatingSwitcher = dynamic(() => import('@/components/i18n/locale-floating-switcher'), {
   ssr: false,
 });
+const AccountGettingStarted = dynamic(() => import('@/components/auth/account-getting-started'), {
+  ssr: false,
+});
 
 export default function AppShellExtras({ initialUser = null }: { initialUser?: User | null }) {
   return (
@@ -19,6 +22,7 @@ export default function AppShellExtras({ initialUser = null }: { initialUser?: U
       <PushNotificationPrompt initialUser={initialUser} />
       <ParticipantBookingsFab />
       <LocaleFloatingSwitcher />
+      <AccountGettingStarted initialUser={initialUser} />
     </>
   );
 }

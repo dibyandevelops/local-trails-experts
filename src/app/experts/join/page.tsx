@@ -90,12 +90,14 @@ export function GuideJoinPage({ locale = DEFAULT_LOCALE }: { locale?: Locale }) 
       }
 
       if (isExistingAccountApplication) {
+        try { localStorage.setItem('guide-onboarding-pending', '1'); } catch { /* ignore storage limits */ }
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.auth.me });
         window.dispatchEvent(new Event('auth-changed'));
         router.push('/experts/me');
         return;
       }
 
+      try { localStorage.setItem('guide-onboarding-pending', '1'); } catch { /* ignore storage limits */ }
       try {
         await loginUser({
           email,

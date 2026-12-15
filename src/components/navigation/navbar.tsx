@@ -29,6 +29,13 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { data: user = null, isLoading: loadingUser } = useCurrentUser(initialUser);
+  // Keep the first client render aligned with the auth snapshot used by the
+  // server. The React Query cache can contain a newer account after an account
+  // switch, which would otherwise change role-filtered nav groups during hydration.
+  const [hasHydrated, setHasHydrated] = useState(false);
+  useEffect(() => setHasHydrated(true), []);
+  const displayUser = hasHydrated ? user : initialUser;
+  const displayLoadingUser = hasHydrated ? loadingUser : false;
   const { data: notificationsData } = useQuery<NotificationsData>({
     queryKey: ['me-notifications', user?.id, user?.role],
     queryFn: async () => {
@@ -151,7 +158,18 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
   useEffect(() => {
     const onboarding = searchParams.get('onboarding');
     if (onboarding !== '1') return;
+    if (!user) return;
     if (typeof window !== 'undefined') {
+      try {
+        if (user.role === 'expert') {
+          localStorage.setItem('guide-onboarding-pending', '1');
+        } else if (user.role === 'participant') {
+          localStorage.setItem('participant-onboarding-pending', '1');
+        }
+      } catch {
+        // Keep the onboarding redirect cleanup resilient when storage is disabled.
+      }
+      window.dispatchEvent(new Event('account-onboarding-ready'));
       const url = new URL(window.location.href);
       url.searchParams.delete('onboarding');
       const nextUrl = `${url.pathname}${url.search ? url.search : ''}${url.hash ? url.hash : ''}`;
@@ -221,7 +239,7 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
     setMobileOpen(false);
   };
 
-  const accountActionLabel = user?.role === 'admin' ? 'Admin Panel' : 'View profile';
+  const accountActionLabel = displayUser?.role === 'admin' ? 'Admin Panel' : 'View profile';
   const ownsOrganization = Boolean(
     builderAccess?.organizations?.some(
       (organization) => organization.membership_role === 'org_owner'
@@ -231,24 +249,24 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
 
   const canSeeItem = (item: NavItem) => {
     if (item.showFor) {
-      if (!user) return item.showFor.includes('anonymous');
-      if (!item.showFor.includes(user.role)) return false;
+      if (!displayUser) return item.showFor.includes('anonymous');
+      if (!item.showFor.includes(displayUser.role)) return false;
       if (
         item.href === '/organizations/create' &&
-        (!user.is_verified_expert || ownsOrganization)
+        (!displayUser.is_verified_expert || ownsOrganization)
       ) return false;
       if (item.requiresOrgMember && !(builderAccess?.organizations?.length)) return false;
       return true;
     }
     if (!item.requiresAuth) return true;
-    if (!user) return false;
+    if (!displayUser) return false;
     if (
       item.href === '/organizations/create' &&
-      (!user.is_verified_expert || ownsOrganization)
+      (!displayUser.is_verified_expert || ownsOrganization)
     ) return false;
     if (item.requiresOrgMember && !(builderAccess?.organizations?.length)) return false;
     if (!item.requiresRole) return true;
-    return item.requiresRole.includes(user.role);
+    return item.requiresRole.includes(displayUser.role);
   };
 
   const hasExactVisibleNavMatch =
@@ -331,8 +349,8 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
   };
 
   const accountInitial =
-    user?.name?.trim()?.charAt(0).toUpperCase() ||
-    user?.email?.charAt(0).toUpperCase() ||
+    displayUser?.name?.trim()?.charAt(0).toUpperCase() ||
+    displayUser?.email?.charAt(0).toUpperCase() ||
     'U';
 
   return (
@@ -368,8 +386,8 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
           <DesktopNavbar
             navItems={navItems}
             navGroups={navGroups}
-            user={user}
-            loadingUser={loadingUser}
+            user={displayUser}
+            loadingUser={displayLoadingUser}
             notificationsData={notificationsData}
             openGroup={openGroup}
             hoverCloseTimeout={hoverCloseTimeout}
@@ -394,8 +412,8 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
           mobileOpen={mobileOpen}
           navItems={navItems}
           navGroups={navGroups}
-          user={user}
-          loadingUser={loadingUser}
+          user={displayUser}
+          loadingUser={displayLoadingUser}
           accountActionLabel={accountActionLabel}
           hasOrganizationAccess={hasOrganizationAccess}
           canSeeItem={canSeeItem}

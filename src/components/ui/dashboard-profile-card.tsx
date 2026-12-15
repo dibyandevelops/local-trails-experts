@@ -20,6 +20,7 @@ type DashboardProfileCardProps = {
   actions?: ReactNode;
   notice?: ReactNode;
   infoItems?: DashboardProfileInfoItem[];
+  collapseInfoItems?: boolean;
   children?: ReactNode;
   footerActions?: ReactNode;
   className?: string;
@@ -40,6 +41,7 @@ export default function DashboardProfileCard({
   actions,
   notice,
   infoItems = [],
+  collapseInfoItems = false,
   children,
   footerActions,
   className = '',
@@ -83,14 +85,28 @@ export default function DashboardProfileCard({
         <div className="p-5 md:p-6">
           {notice}
           {infoItems.length > 0 ? (
-            <dl className="grid gap-3 md:grid-cols-3">
-              {infoItems.map((item) => (
-                <div key={item.label} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950/50">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{item.label}</dt>
-                  <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-slate-100">{item.value || 'Not set'}</dd>
-                </div>
-              ))}
-            </dl>
+            collapseInfoItems ? (
+              <details className="mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Account and sign-in details</summary>
+                <dl className="grid gap-3 border-t border-slate-200 p-4 dark:border-slate-800 md:grid-cols-3">
+                  {infoItems.map((item) => (
+                    <div key={item.label} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950/50">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{item.label}</dt>
+                      <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-slate-100">{item.value || 'Not set'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            ) : (
+              <dl className="grid gap-3 md:grid-cols-3">
+                {infoItems.map((item) => (
+                  <div key={item.label} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950/50">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{item.label}</dt>
+                    <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-slate-100">{item.value || 'Not set'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )
           ) : null}
           {children}
           {footerActions ? (

@@ -11,6 +11,7 @@ import {
   createAdminRideNote,
   deleteAdminRideNote,
   fetchAdminRideNotes,
+  setAdminRideNoteVisibility,
   updateAdminRideNote,
   type AdminRideNote,
   type AdminRideNoteCategory,
@@ -112,6 +113,23 @@ export default function RideNotesPanel() {
   const trails = data?.trails || [];
   const experts = data?.experts || [];
   const organizations = data?.organizations || [];
+
+  const visibilityMutation = useMutation({
+    mutationFn: ({ note, status }: { note: AdminRideNote; status: 'draft' | 'published' }) =>
+      setAdminRideNoteVisibility(note.id, status),
+    onSuccess: (note) => {
+      setMessage(note.status === 'published' ? 'Ride note is now visible on the public blog.' : 'Ride note is hidden from the public blog.');
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.rideNotes });
+    },
+    onError: (error) => setMessage(error instanceof Error ? error.message : 'Could not update blog visibility.'),
+  });
+
+  const toggleVisibility = (note: AdminRideNote) => {
+    visibilityMutation.mutate({
+      note,
+      status: note.status === 'published' ? 'draft' : 'published',
+    });
+  };
 
   const invalidateNotes = async () => {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.rideNotes });
@@ -294,7 +312,17 @@ export default function RideNotesPanel() {
                   </dd>
                 </div>
               </dl>
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleVisibility(note)}
+                  disabled={visibilityMutation.isPending}
+                  className="min-h-10 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100"
+                >
+                  {visibilityMutation.isPending && visibilityMutation.variables?.note.id === note.id
+                    ? 'Updating…'
+                    : note.status === 'published' ? 'Hide from blog' : 'Show on blog'}
+                </button>
                 <button
                   type="button"
                   onClick={() => openEdit(note)}
@@ -349,6 +377,16 @@ export default function RideNotesPanel() {
                   </td>
                   <td className="px-3 py-3 text-right">
                     <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleVisibility(note)}
+                      disabled={visibilityMutation.isPending}
+                      className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100"
+                    >
+                      {visibilityMutation.isPending && visibilityMutation.variables?.note.id === note.id
+                        ? 'Updating…'
+                        : note.status === 'published' ? 'Hide' : 'Show'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEdit(note)}
