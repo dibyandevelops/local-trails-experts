@@ -107,10 +107,11 @@ export default function EventDetailPage() {
       proof_image_url?: string | null;
       transaction_reference?: string | null;
       payment_provider?: string | null;
+      review_note?: string | null;
       guided_ride_request_id?: string | null;
-      platform_fee_percent?: number | string | null;
     }) | null
   >(null);
+  const [guidedRidePaymentInfo, setGuidedRidePaymentInfo] = useState<{ qr_image_url: string; payment_note: string } | null>(null);
   const [legacyJoined, setLegacyJoined] = useState(false);
   const [reviewBookings, setReviewBookings] = useState<
     Array<{
@@ -158,22 +159,27 @@ export default function EventDetailPage() {
   const queryClient = useQueryClient();
   const canCancel =
     user?.role === 'admin' || (user?.role === 'expert' && user?.id === event?.host_user_id);
+  const canManageEventQr = canCancel && !event?.is_guided_ride_event;
   const canJoin = user?.role === 'participant' || !user;
   const alreadyJoined =
     user?.role === 'participant' &&
     ((Boolean(booking) && booking?.status !== 'cancelled') || legacyJoined);
   const canStartEsewaPayment =
     ESEWA_ENABLED &&
+    !booking?.guided_ride_request_id &&
     Boolean(booking?.id) &&
     booking?.status !== 'cancelled' &&
     booking?.payment_status !== 'paid' &&
     Number(booking?.total_price_npr || 0) > 0;
   const canReviewPayments = Boolean(canCancel);
-  const guidedRideTotalNpr = Number(booking?.total_price_npr || 0);
-  const guidedRideCommissionPercent = Number(booking?.platform_fee_percent ?? 0.12);
-  const guidedRidePlatformFeeNpr = Math.round(guidedRideTotalNpr * guidedRideCommissionPercent);
-  const isEventPast = event ? new Date(event.event_date).getTime() < Date.now() : false;
   const isEventCancelled = event?.status === 'cancelled';
+  const manualPaymentQrUrl = booking?.guided_ride_request_id
+    ? guidedRidePaymentInfo?.qr_image_url || null
+    : event?.qr_image_url || null;
+  const canStartManualQrPayment = Boolean(
+    booking?.id && manualPaymentQrUrl && booking.status !== 'cancelled' && booking.payment_status !== 'paid' && !isEventCancelled
+  );
+  const isEventPast = event ? new Date(event.event_date).getTime() < Date.now() : false;
   const isEventFull = event
     ? Number(event.current_participants) >= Number(event.max_participants)
     : false;
@@ -183,7 +189,7 @@ export default function EventDetailPage() {
   const isPaidEvent = Number(event?.price_npr || 0) > 0;
   const isCancelledBooking = booking?.status === 'cancelled';
   const hasBookingProofPending = Boolean(
-    booking?.proof_submitted_at && booking?.payment_status !== 'paid' && booking?.payment_status !== 'refunded'
+    booking?.proof_submitted_at && booking?.payment_status === 'pending'
   );
   const participantPaymentBadge =
     booking?.payment_status === 'paid'
@@ -197,7 +203,12 @@ export default function EventDetailPage() {
             label: 'Refunded',
             className: 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-100',
           }
-        : hasBookingProofPending
+        : booking?.payment_status === 'failed'
+          ? {
+              label: 'Proof needs update',
+              className: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100',
+            }
+          : hasBookingProofPending
           ? {
               label: 'Proof Submitted',
               className:
@@ -232,16 +243,18 @@ export default function EventDetailPage() {
 
   const refreshBooking = useCallback(async () => {
     if (!eventId || !user || user.role !== 'participant') return;
-    const res = await fetch(`/api/events/${eventId}/bookings`);
-    const data = await res.json();
+    const res = await fetch(`/api/events/${eventId}/bookings`, { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error || 'Failed to refresh booking.');
     setBooking(data.booking || null);
     setLegacyJoined(Boolean(data.legacy_joined));
   }, [eventId, user]);
 
   const refreshReviewBookings = useCallback(async () => {
     if (!eventId || !canReviewPayments) return;
-    const res = await fetch(`/api/events/${eventId}/bookings/review`);
-    const data = await res.json();
+    const res = await fetch(`/api/events/${eventId}/bookings/review`, { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error || 'Failed to refresh payment status.');
     setReviewBookings(data.bookings || []);
   }, [eventId, canReviewPayments]);
 
@@ -417,7 +430,40 @@ export default function EventDetailPage() {
   }, [eventId, user, refreshBooking]);
 
   useEffect(() => {
+    const guidedRideRequestId = booking?.guided_ride_request_id;
+    if (!guidedRideRequestId || booking?.payment_status === 'paid' || booking?.status === 'cancelled') {
+      setGuidedRidePaymentInfo(null);
+      return;
+    }
+    let active = true;
+    fetch(`/api/participants/me/guided-rides/${guidedRideRequestId}/payment-info`, { cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.error || 'Could not load LocoXperts payment QR.');
+        return data.payment;
+      })
+      .then((payment) => {
+        if (active) setGuidedRidePaymentInfo({ qr_image_url: payment.qr_image_url, payment_note: payment.payment_note });
+      })
+      .catch((error) => {
+        if (active) {
+          setGuidedRidePaymentInfo(null);
+          setPaymentActionStatus(error instanceof Error ? error.message : 'Could not load LocoXperts payment QR.');
+        }
+      });
+    return () => { active = false; };
+  }, [booking?.guided_ride_request_id, booking?.payment_status, booking?.status]);
+
+  useEffect(() => {
     if (!eventId || !user || user.role !== 'participant') return;
+    if (
+      searchParams?.get('guidedRide') === 'payment' &&
+      booking?.id &&
+      booking.payment_status !== 'paid' &&
+      booking.status !== 'cancelled'
+    ) {
+      setShowPaymentModal(true);
+    }
     const paymentParam = searchParams?.get('payment');
     if (!paymentParam) return;
     if (paymentParam === 'success') {
@@ -426,7 +472,17 @@ export default function EventDetailPage() {
       setPaymentActionStatus('Payment was not completed. Please try again.');
     }
     refreshBooking().catch(() => null);
-  }, [eventId, user, searchParams, refreshBooking]);
+  }, [eventId, user, searchParams, refreshBooking, booking?.id]);
+
+  useEffect(() => {
+    if (booking?.payment_status !== 'paid' && booking?.status !== 'cancelled') return;
+    setShowPaymentModal(false);
+    if (booking.payment_status === 'paid' && searchParams?.get('guidedRide') === 'payment') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('guidedRide');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [booking?.payment_status, booking?.status, searchParams]);
 
   useEffect(() => {
     if (!showPaymentModal) return;
@@ -555,7 +611,9 @@ export default function EventDetailPage() {
         throw new Error(data?.error || 'Failed to submit payment proof.');
       }
       setPaymentActionStatus(
-        'Payment proof submitted. Verification is pending with organizer/admin.'
+        booking.guided_ride_request_id
+          ? 'Payment proof submitted. Your guide will verify it before the ride is confirmed.'
+          : 'Payment proof submitted. Verification is pending with the organizer/admin.'
       );
       await Promise.all([refreshBooking(), refreshReviewBookings()]);
       return true;
@@ -590,6 +648,19 @@ export default function EventDetailPage() {
       if (!res.ok) {
         throw new Error(data?.error || 'Failed to review payment.');
       }
+      const approved = action === 'approve';
+      const changedAt = data?.payment?.paid_at || data?.payment?.verified_at || new Date().toISOString();
+      setReviewBookings((current) => current.map((item) =>
+        item.payment_id === paymentId
+          ? {
+              ...item,
+              payment_status: approved ? 'paid' : 'failed',
+              booking_status: approved ? 'confirmed' : 'pending',
+              paid_at: approved ? changedAt : item.paid_at,
+            }
+          : item
+      ));
+      setReviewActionStatus(approved ? 'Payment verified. Booking confirmed.' : 'Payment proof declined.');
       await Promise.all([refreshReviewBookings(), refreshBooking()]);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Failed to review payment.');
@@ -1105,7 +1176,7 @@ export default function EventDetailPage() {
             <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
               Price per spot: {Number(event.price_npr || 0) > 0 ? `NPR ${event.price_npr}` : 'Free'}
             </p>
-            {canCancel && (
+            {canManageEventQr && (
               <div className="mt-2">
                 <button
                   type="button"
@@ -1181,26 +1252,17 @@ export default function EventDetailPage() {
                 {user?.role === 'participant' &&
                   alreadyJoined &&
                   booking?.payment_status !== 'paid' &&
-                  canStartEsewaPayment && (
+                  (canStartEsewaPayment || canStartManualQrPayment) && (
                   <div className="space-y-2">
-                    {booking?.guided_ride_request_id && (
-                      <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs text-cyan-950 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-100">
-                        <p className="font-semibold">Guided ride price breakdown</p>
-                        <p className="mt-1">Total payment: NPR {guidedRideTotalNpr.toLocaleString()}</p>
-                        <p>LocoXperts fee ({Math.round(guidedRideCommissionPercent * 100)}%): NPR {guidedRidePlatformFeeNpr.toLocaleString()}</p>
-                        <p>Guide payout: NPR {(guidedRideTotalNpr - guidedRidePlatformFeeNpr).toLocaleString()}</p>
-                        <p className="mt-1 text-[11px]">Your guide’s quoted price and this fee split are saved with the booking.</p>
-                      </div>
-                    )}
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100">
                       <p className="font-semibold">How payment works</p>
                       <ol className="mt-1 list-decimal space-y-0.5 pl-4">
-                        {ESEWA_ENABLED && <li>Choose online payment or QR + proof.</li>}
+                        {ESEWA_ENABLED && !booking?.guided_ride_request_id && <li>Choose online payment or QR + proof.</li>}
                         <li>Pay the exact amount shown for your booking.</li>
-                        <li>Your booking confirms once payment is verified.</li>
+                        <li>{booking?.guided_ride_request_id ? 'Your guide verifies payment before the ride is confirmed.' : 'Your booking confirms once payment is verified.'}</li>
                       </ol>
                     </div>
-                    {ESEWA_ENABLED && (
+                    {ESEWA_ENABLED && !booking?.guided_ride_request_id && (
                       <button
                         type="button"
                         onClick={initiateEsewaPayment}
@@ -1210,7 +1272,7 @@ export default function EventDetailPage() {
                         {startingPayment ? 'Redirecting to payment...' : 'Pay online'}
                       </button>
                     )}
-                    {event.qr_image_url && (
+                    {manualPaymentQrUrl && (
                       <button
                         type="button"
                         onClick={() => setShowPaymentModal(true)}
@@ -1509,7 +1571,11 @@ export default function EventDetailPage() {
           </div>
         </div>
       )}
-      {showPaymentModal && user?.role === 'participant' && alreadyJoined && (
+      {showPaymentModal &&
+        user?.role === 'participant' &&
+        alreadyJoined &&
+        booking?.payment_status !== 'paid' &&
+        booking?.status !== 'cancelled' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
             <h3 className="text-base font-semibold text-gray-900 dark:text-white">
@@ -1518,24 +1584,32 @@ export default function EventDetailPage() {
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
               Amount to pay: NPR {booking?.total_price_npr || event.price_npr || 0}
             </p>
+            {booking?.payment_status === 'failed' && booking.review_note && (
+              <p role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                Guide note: {booking.review_note}
+              </p>
+            )}
             <div className="mt-4 space-y-3">
-              {event.qr_image_url ? (
+              {manualPaymentQrUrl ? (
                 <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-950/40">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-slate-300">
-                    1) Scan this QR and pay
+                    1) Scan this {booking?.guided_ride_request_id ? 'LocoXperts' : ''} QR and pay
                   </p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={event.qr_image_url}
-                    alt="Payment QR for event"
+                    src={manualPaymentQrUrl}
+                    alt={booking?.guided_ride_request_id ? 'LocoXperts payment QR' : 'Payment QR for event'}
                     className="h-48 w-48 rounded border border-gray-200 object-contain bg-white dark:border-slate-700"
                   />
+                  {guidedRidePaymentInfo?.payment_note && booking?.guided_ride_request_id && (
+                    <p className="mt-2 max-w-sm text-xs text-gray-600 dark:text-slate-300">{guidedRidePaymentInfo.payment_note}</p>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
                       setImagePreview({
-                        src: event.qr_image_url as string,
-                        alt: 'Payment QR for event',
+                        src: manualPaymentQrUrl,
+                        alt: booking?.guided_ride_request_id ? 'LocoXperts payment QR' : 'Payment QR for event',
                       })
                     }
                     className="mt-2 inline-flex rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500 dark:text-emerald-100 dark:hover:bg-emerald-900/40"
@@ -1567,13 +1641,9 @@ export default function EventDetailPage() {
                     setPaymentProofImage(null);
                     return;
                   }
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    setPaymentProofImage(
-                      typeof reader.result === 'string' ? reader.result : null
-                    );
-                  };
-                  reader.readAsDataURL(file);
+                  void resizeImageToDataUrl(file, { maxDimension: 1400, quality: 0.78 })
+                    .then(setPaymentProofImage)
+                    .catch(() => setPaymentActionStatus('Could not process that payment screenshot. Try a smaller image.'));
                 }}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
@@ -1644,7 +1714,7 @@ export default function EventDetailPage() {
           </div>
         </div>
       )}
-      {showQrModal && canCancel && (
+      {showQrModal && canManageEventQr && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
             <h3 className="text-base font-semibold text-gray-900 dark:text-white">

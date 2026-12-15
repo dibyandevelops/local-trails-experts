@@ -772,6 +772,7 @@ export default function ExpertProfilePage() {
           ) : null
         }
         infoItems={expertProfileInfoItems}
+        collapseInfoItems
       >
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {STRAVA_ENABLED && (
@@ -857,22 +858,23 @@ export default function ExpertProfilePage() {
 
       <ExpertRideNotesPanel />
 
-      <section className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <section id="ride-programs" className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-slate-50 p-5 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 md:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-800 dark:border-slate-600 dark:bg-slate-800 dark:text-emerald-200">
-                  Ride with Guides
+                  Guided ride offers
                 </span>
                 <BetaBadge />
               </div>
               <h2 className="mt-3 text-2xl font-black text-gray-950 dark:text-white">
-                Manage ride programs and participant requests
+                {user.is_verified_expert ? 'Offer bookable guided rides' : 'Get ready to offer guided rides'}
               </h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-600 dark:text-slate-300">
-                Create requestable rides from trails you work with, review participant
-                requests, and pause or publish offers from one place.
+                {user.is_verified_expert
+                  ? 'List a ride on a trail you know. Riders can request it, you confirm the plan and price, and you verify their payment before the ride is confirmed.'
+                  : 'Verified guides can list a trail ride with their availability and price. Riders request a spot, then the guide confirms the plan and verifies payment.'}
               </p>
             </div>
             <Link
@@ -883,6 +885,7 @@ export default function ExpertProfilePage() {
             </Link>
           </div>
 
+          {(user.is_verified_expert || ridePrograms.length > 0 || rideProgramRequests.length > 0) && (
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-emerald-100 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Pending requests</p>
@@ -897,6 +900,7 @@ export default function ExpertProfilePage() {
               <p className="mt-1 text-2xl font-black text-gray-950 dark:text-white">{associatedTrails.length}</p>
             </div>
           </div>
+          )}
         </div>
 
         <div className="space-y-6 p-5 md:p-6">
@@ -916,6 +920,22 @@ export default function ExpertProfilePage() {
           )}
 
           <div className="space-y-5">
+            {!user.is_verified_expert && ridePrograms.length === 0 && rideProgramRequests.length === 0 ? (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/60 dark:bg-amber-950/30">
+                <h3 className="text-base font-bold text-amber-950 dark:text-amber-100">This feature unlocks after guide verification</h3>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-amber-900 dark:text-amber-100/90">
+                  Once verified, you can publish a ride offer for an approved trail. Riders can request to join, you send the final quote, and you review their payment proof in LocoXperts.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setVerificationModalOpen(true)}
+                  className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-800 px-4 py-2 text-sm font-bold text-white hover:bg-amber-900 dark:bg-amber-300 dark:text-amber-950 dark:hover:bg-amber-200"
+                >
+                  Complete guide verification
+                </button>
+              </div>
+            ) : (
+            <>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950/60">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
@@ -929,12 +949,16 @@ export default function ExpertProfilePage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setRideProgramModalOpen(true)}
-                    disabled={loadingTrails}
+                    onClick={() => user.is_verified_expert
+                      ? setRideProgramModalOpen(true)
+                      : setVerificationModalOpen(true)}
+                    disabled={loadingTrails && user.is_verified_expert}
                     className={`${profileActionButtonClass} disabled:cursor-not-allowed disabled:opacity-60`}
                   >
                     <span className={profileActionIconClass}>+</span>
-                    {loadingTrails ? 'Loading trails...' : 'New ride program'}
+                    {!user.is_verified_expert
+                      ? 'Complete verification'
+                      : loadingTrails ? 'Loading trails...' : 'New ride program'}
                   </button>
                 </div>
                 <p className="mt-4 rounded-xl border border-emerald-100 bg-white px-4 py-3 text-sm text-gray-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
@@ -1121,6 +1145,8 @@ export default function ExpertProfilePage() {
                   </div>
                 )}
               </div>
+            </>
+            )}
           </div>
         </div>
       </section>
@@ -1128,7 +1154,7 @@ export default function ExpertProfilePage() {
       <section id="trail-requests" className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Requested Trails For You
+            Requests for Trails You Guide
           </h2>
           {trailRequests.length > 0 && (
             <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
@@ -1137,7 +1163,7 @@ export default function ExpertProfilePage() {
           )}
         </div>
         {trailRequests.length === 0 ? (
-          <p className="text-sm text-gray-600 dark:text-slate-300">No trail requests assigned to you.</p>
+          <p className="text-sm text-gray-600 dark:text-slate-300">No new requests for trails associated with your guide profile.</p>
         ) : (
           <div className="space-y-3">
             {trailRequests.map((request) => (

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
-import { getGuidedRideCommissionPercent } from '@/lib/guided-ride-pricing';
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +11,7 @@ export async function GET(request: NextRequest) {
     const result = await pool.query(
       `SELECT r.id, r.trail_id, r.expert_user_id, r.preferred_date::text AS preferred_date,
               r.preferred_time, r.group_size, r.requester_phone, r.notes, r.quoted_price_npr,
-              r.expert_response_note, r.status, r.event_id, r.commission_percent,
+              r.expert_response_note, r.status, r.event_id,
               r.created_at, t.name AS trail_name, t.slug AS trail_slug,
               t.location AS trail_location, u.name AS expert_name
        FROM guided_ride_requests r
@@ -23,7 +22,7 @@ export async function GET(request: NextRequest) {
        LIMIT 100`,
       [auth.sub]
     );
-    return NextResponse.json({ requests: result.rows, pilot_commission_percent: getGuidedRideCommissionPercent() }, { status: 200 });
+    return NextResponse.json({ requests: result.rows }, { status: 200 });
   } catch (error) {
     console.error('Error fetching rider guided rides:', error);
     return NextResponse.json({ error: 'Failed to fetch guided ride requests.' }, { status: 500 });

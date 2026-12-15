@@ -185,6 +185,7 @@ export interface Event {
    city: string | null;
   price_npr: number;
   qr_image_url?: string | null;
+  is_guided_ride_event?: boolean;
   host_user_id?: string | null;
   organization_id?: string | null;
   status?: 'published' | 'cancelled';

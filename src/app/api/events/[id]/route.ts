@@ -42,6 +42,12 @@ export async function GET(
         e.organization_id,
         e.status,
         e.is_private,
+        EXISTS (
+          SELECT 1
+          FROM bookings guided_booking
+          WHERE guided_booking.event_id = e.id
+            AND guided_booking.guided_ride_request_id IS NOT NULL
+        ) AS is_guided_ride_event,
         ${eventParticipantCountSql()} AS canonical_participants,
         e.created_at,
         e.updated_at,
@@ -145,6 +151,7 @@ export async function GET(
       city: row.city,
       price_npr: row.price_npr ?? 0,
       qr_image_url: row.qr_image_url ?? null,
+      is_guided_ride_event: Boolean(row.is_guided_ride_event),
       host_user_id: row.host_user_id,
       organization_id: row.organization_id ?? null,
       status: row.status || 'published',
@@ -176,7 +183,12 @@ export async function PATCH(
     const body = (await request.json()) as Partial<CreateEventInput>;
 
     const existing = await pool.query(
-      'SELECT id, host_user_id, organization_id FROM events WHERE id = $1 LIMIT 1',
+      `SELECT id, host_user_id, organization_id,
+              EXISTS (
+                SELECT 1 FROM bookings b
+                WHERE b.event_id = events.id AND b.guided_ride_request_id IS NOT NULL
+              ) AS is_guided_ride_event
+       FROM events WHERE id = $1 LIMIT 1`,
       [eventId]
     );
     const eventRow = existing.rows[0];
@@ -188,6 +200,13 @@ export async function PATCH(
     if (auth.role === 'expert' && eventRow.host_user_id !== auth.sub) {
       return NextResponse.json(
         { error: 'Experts can only edit their own events.' },
+        { status: 403 }
+      );
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, 'qr_image_url') && eventRow.is_guided_ride_event) {
+      return NextResponse.json(
+        { error: 'Guided ride payments use the LocoXperts QR managed by an admin.' },
         { status: 403 }
       );
     }
@@ -328,7 +347,15 @@ export async function PATCH(
       updateParams
     );
 
-    return NextResponse.json({ event: result.rows[0] }, { status: 200 });
+    return NextResponse.json(
+      {
+        event: {
+          ...result.rows[0],
+          is_guided_ride_event: Boolean(eventRow.is_guided_ride_event),
+        },
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error('Error updating event:', error);
     return NextResponse.json(

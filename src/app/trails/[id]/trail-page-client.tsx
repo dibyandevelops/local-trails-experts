@@ -767,22 +767,19 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     (currentUser?.role === 'participant' &&
       joinedEvents.some((event) => event.trail_id === trailId));
   const associatedExperts = useMemo(
-    () =>
-      (Array.isArray(trail?.associated_experts) ? trail.associated_experts : [])
-        .slice()
-        .sort((a, b) => {
-          if (Boolean(a.is_verified_expert) !== Boolean(b.is_verified_expert)) {
-            return a.is_verified_expert ? -1 : 1;
-          }
+    () => {
+      const guides = (Array.isArray(trail?.associated_experts) ? trail.associated_experts : []).slice();
+      const allHaveEnoughReviews = guides.length > 0 && guides.every((guide) => Number(guide.review_count || 0) >= 3);
+      return guides.sort((a, b) => {
+        if (allHaveEnoughReviews) {
           const ratingDiff = Number(b.average_rating || 0) - Number(a.average_rating || 0);
           if (ratingDiff !== 0) return ratingDiff;
           const reviewDiff = Number(b.review_count || 0) - Number(a.review_count || 0);
           if (reviewDiff !== 0) return reviewDiff;
-          if (Boolean(a.profile_photo_url) !== Boolean(b.profile_photo_url)) {
-            return a.profile_photo_url ? -1 : 1;
-          }
-          return (a.name || a.email || '').localeCompare(b.name || b.email || '');
-        }),
+        }
+        return (a.name || a.email || '').localeCompare(b.name || b.email || '') || a.id.localeCompare(b.id);
+      });
+    },
     [trail?.associated_experts]
   );
   const visibleAssociatedExperts = associatedExperts.slice(0, 3);
@@ -1732,7 +1729,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               {associatedExperts.length > 0 && (
                 <TrailContextSection
                   eyebrow="Local guides"
-                  title="Guides listed for this trail"
+                  title="Local guides for this trail"
                   count={associatedExperts.length}
                   tone="cyan"
                   defaultOpen
@@ -1766,8 +1763,17 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                                 {expert.name || expert.email || 'Local guide'}
                               </p>
                               <p className="text-xs text-cyan-700 dark:text-cyan-300">
-                                {expert.city || 'Kathmandu, Nepal'} · lists this trail
+                                {expert.city || 'Kathmandu, Nepal'}
+                                {expert.is_verified_expert ? ' · Verified guide' : ' · Not verified for booking'}
                               </p>
+                              {(expert.review_count || 0) > 0 && (
+                                <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">
+                                  {Number(expert.average_rating || 0).toFixed(1)} ★ · {expert.review_count} {expert.review_count === 1 ? 'review' : 'reviews'}
+                                </p>
+                              )}
+                              {(expert.review_count || 0) === 0 && (
+                                <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">No reviews yet</p>
+                              )}
                             </div>
                           </a>
                           {expert.is_verified_expert && (
@@ -1779,26 +1785,15 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                       );
                     })}
                   </div>
-                  {(hiddenAssociatedExpertCount > 0 || (canRequestTrail && !hasRequestedTrail)) && (
+                  {hiddenAssociatedExpertCount > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {hiddenAssociatedExpertCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setAllAssociatedExpertsOpen(true)}
-                          className="rounded-lg border border-cyan-300 bg-white px-3 py-2 text-xs font-semibold text-cyan-800 hover:bg-cyan-50 dark:border-cyan-800 dark:bg-slate-950 dark:text-cyan-100 dark:hover:bg-cyan-950/40"
-                        >
-                          View all
-                        </button>
-                      )}
-                      {canRequestTrail && !hasRequestedTrail && associatedExperts.some((expert) => expert.is_verified_expert) && (
-                        <button
-                          type="button"
-                          onClick={() => handleRequestGuidedRide(associatedExperts.find((expert) => expert.is_verified_expert)!)}
-                          className="rounded-lg bg-cyan-700 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-800"
-                        >
-                          Request a guide
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setAllAssociatedExpertsOpen(true)}
+                        className="rounded-lg border border-cyan-300 bg-white px-3 py-2 text-xs font-semibold text-cyan-800 hover:bg-cyan-50 dark:border-cyan-800 dark:bg-slate-950 dark:text-cyan-100 dark:hover:bg-cyan-950/40"
+                      >
+                        View all guides
+                      </button>
                     </div>
                   )}
                 </TrailContextSection>
@@ -3211,8 +3206,8 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
       <AppDialog
         open={allAssociatedExpertsOpen}
         onOpenChange={setAllAssociatedExpertsOpen}
-        title="Guides listed for this trail"
-        description="These guides have listed this trail among the routes they know."
+        title="Local guides for this trail"
+        description="Compare guide profiles and choose who you’d like to ride with. Guides are listed alphabetically unless each has at least three reviews, when higher-rated guides appear first."
         maxWidthClassName="max-w-3xl"
       >
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -3249,12 +3244,19 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                     </p>
                     <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
                       {expert.city || 'Kathmandu, Nepal'}
+                      {expert.is_verified_expert ? '' : ' · Not verified for booking'}
                     </p>
+                    {expert.is_verified_expert && (
+                      <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">Verified guide</p>
+                    )}
                     {(expert.review_count || 0) > 0 && (
                       <p className="mt-2 text-xs text-cyan-800 dark:text-cyan-200">
                         {Number(expert.average_rating || 0).toFixed(1)} rating · {expert.review_count} review
                         {expert.review_count === 1 ? '' : 's'}
                       </p>
+                    )}
+                    {(expert.review_count || 0) === 0 && (
+                      <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">No reviews yet</p>
                     )}
                   </div>
                   </div>

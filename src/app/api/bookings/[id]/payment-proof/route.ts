@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { isAllowedImageUrl } from '@/lib/image-url';
+import { sendPushToUserIds } from '@/lib/push';
 
 const MAX_PROOF_IMAGE_URL_LENGTH = 350_000;
 const MAX_TRANSACTION_REFERENCE_LENGTH = 120;
@@ -52,9 +53,11 @@ export async function POST(
 
     const bookingRes = await pool.query(
       `
-      SELECT id, user_id, event_id, total_price_npr, status
-      FROM bookings
-      WHERE id = $1
+      SELECT b.id, b.user_id, b.event_id, b.total_price_npr, b.status,
+             b.guided_ride_request_id, e.host_user_id, e.title, e.status AS event_status
+      FROM bookings b
+      JOIN events e ON e.id = b.event_id
+      WHERE b.id = $1
       LIMIT 1
       `,
       [bookingId]
@@ -65,6 +68,12 @@ export async function POST(
     }
     if (booking.user_id !== auth.sub) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+    if (booking.event_status === 'cancelled') {
+      return NextResponse.json({ error: 'This event has been cancelled, so it cannot accept payment proof.' }, { status: 409 });
+    }
+    if (booking.guided_ride_request_id && !/^data:image\/(png|jpe?g|webp);base64,/i.test(proofImageUrl)) {
+      return NextResponse.json({ error: 'For guided ride payments, upload the screenshot directly so it stays private to you and your guide.' }, { status: 400 });
     }
     if (Number(booking.total_price_npr || 0) <= 0) {
       return NextResponse.json(
@@ -98,15 +107,26 @@ export async function POST(
       `
       UPDATE payments
       SET
+        status = 'pending',
         transaction_reference = $1,
         proof_image_url = $2,
         proof_submitted_at = NOW(),
-        review_note = NULL
+        review_note = NULL,
+        verified_by_user_id = NULL,
+        verified_at = NULL
       WHERE id = $3
       RETURNING id, status, transaction_reference, proof_image_url, proof_submitted_at, review_note, verified_at
       `,
       [transactionReference, proofImageUrl, payment.id]
     );
+
+    if (booking.guided_ride_request_id && booking.host_user_id) {
+      await sendPushToUserIds([booking.host_user_id], {
+        title: 'Guided ride payment proof submitted',
+        body: `Review the payment for ${booking.title}.`,
+        url: `/events/${booking.event_id}`,
+      }).catch((error) => console.error('Failed to send payment proof push:', error));
+    }
 
     return NextResponse.json({ payment: updated.rows[0] }, { status: 200 });
   } catch (error) {

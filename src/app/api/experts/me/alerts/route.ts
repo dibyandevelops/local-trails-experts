@@ -27,6 +27,19 @@ export async function GET(request: NextRequest) {
         FROM trail_interest_requests tir
         JOIN trails t ON t.id = tir.trail_id
         WHERE tir.assigned_expert_user_id = $1
+          OR (
+            tir.assigned_expert_user_id IS NULL
+            AND EXISTS (
+              SELECT 1
+              FROM expert_trails et
+              JOIN users associated_guide ON associated_guide.id = et.expert_user_id
+              WHERE et.trail_id = tir.trail_id
+                AND et.expert_user_id = $1
+                AND associated_guide.role = 'expert'
+                AND associated_guide.is_verified_expert = TRUE
+                AND COALESCE(associated_guide.is_hidden, FALSE) = FALSE
+            )
+          )
         ORDER BY tir.created_at DESC
         LIMIT 50
         `,

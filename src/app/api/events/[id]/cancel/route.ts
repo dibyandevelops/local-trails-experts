@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendEmailSafe } from '@/lib/email';
+import { sendPushToUserIds } from '@/lib/push';
 import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
 
 export async function POST(
@@ -21,6 +22,7 @@ export async function POST(
     const { id: eventId } = await params;
     const client = await pool.connect();
     let cancellationRecipients: Array<{ email: string; name: string | null }> = [];
+    let cancellationUserIds: string[] = [];
     let cancelledEventTitle = '';
     let didCancel = false;
     try {
@@ -59,11 +61,29 @@ export async function POST(
           [eventId]
         );
         cancellationRecipients = recipients.rows;
+        const participantUsers = await client.query(
+          `SELECT DISTINCT user_id FROM (
+             SELECT user_id FROM bookings WHERE event_id = $1 AND status <> 'cancelled'
+             UNION
+             SELECT u.id AS user_id
+             FROM event_participants ep
+             JOIN users u ON LOWER(u.email) = LOWER(ep.participant_email)
+             WHERE ep.event_id = $1
+           ) ride_users`,
+          [eventId]
+        );
+        cancellationUserIds = participantUsers.rows.map((row) => String(row.user_id)).filter(Boolean);
         cancelledEventTitle = event.title;
         await client.query(
           `UPDATE events
            SET status = 'cancelled', updated_at = NOW()
            WHERE id = $1`,
+          [eventId]
+        );
+        await client.query(
+          `UPDATE guided_ride_requests
+           SET status = 'cancelled', updated_at = NOW()
+           WHERE event_id = $1 AND status IN ('payment_pending', 'confirmed')`,
           [eventId]
         );
         didCancel = true;
@@ -101,6 +121,14 @@ export async function POST(
           });
         })
       );
+    }
+
+    if (didCancel && cancellationUserIds.length > 0) {
+      await sendPushToUserIds(cancellationUserIds, {
+        title: 'Your ride was cancelled',
+        body: `${cancelledEventTitle} was cancelled by the organizer.`,
+        url: `/events/${eventId}`,
+      }).catch((error) => console.error('Failed to send event cancellation push:', error));
     }
 
     return NextResponse.json({ success: true }, { status: 200 });

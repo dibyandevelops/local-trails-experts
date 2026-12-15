@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendEmailSafe } from '@/lib/email';
+import { sendPushToUserIds } from '@/lib/push';
 import {
   buildBookingConfirmedEmail,
   buildBrandedEmail,
@@ -21,7 +22,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: paymentId } = await params;
-  const idempotencyKey = `payment:review:${paymentId}`;
+  let idempotencyKey = `payment:review:${paymentId}:unresolved`;
 
   try {
     const limited = await rateLimit(request, 'payment-review', 20, 60);
@@ -40,17 +41,12 @@ export async function PATCH(
       return NextResponse.json({ error: 'Invalid review action.' }, { status: 400 });
     }
 
-    const lock = await acquireIdempotencyLock(idempotencyKey, 30);
-    if (lock.status === 'replayed') {
-      return NextResponse.json(lock.responseBody, { status: lock.responseCode });
-    }
-
     const paymentRes = await pool.query(
       `
       SELECT
-        p.id, p.status, p.booking_id, p.amount_npr,
-        b.event_id, b.status AS booking_status, b.platform_fee_percent, b.guided_ride_request_id,
-        e.host_user_id, e.title, e.organizer_email,
+        p.id, p.status, p.booking_id, p.amount_npr, p.proof_submitted_at,
+        b.event_id, b.user_id AS participant_user_id, b.status AS booking_status, b.platform_fee_percent, b.guided_ride_request_id,
+        e.host_user_id, e.title, e.organizer_email, e.status AS event_status,
         u.name AS participant_name, u.email AS participant_email
       FROM payments p
       JOIN bookings b ON b.id = p.booking_id
@@ -72,6 +68,12 @@ export async function PATCH(
     if (!canReview) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
+    if (payment.guided_ride_request_id && payment.event_status === 'cancelled') {
+      return NextResponse.json({ error: 'This guided ride was cancelled and its payment cannot be verified.' }, { status: 409 });
+    }
+    if (payment.status === 'paid' && action === 'reject') {
+      return NextResponse.json({ error: 'A verified payment cannot be rejected.' }, { status: 409 });
+    }
 
     // If already approved/paid, return directly
     if (payment.status === 'paid' && action === 'approve') {
@@ -79,6 +81,16 @@ export async function PATCH(
         { payment: { id: payment.id, status: 'paid', review_note: 'Already approved' } },
         { status: 200 }
       );
+    }
+
+    if (payment.guided_ride_request_id && (payment.status !== 'pending' || !payment.proof_submitted_at)) {
+      return NextResponse.json({ error: 'The rider must submit payment proof before the guide can review it.' }, { status: 409 });
+    }
+
+    idempotencyKey = `payment:review:${paymentId}:${new Date(payment.proof_submitted_at || 0).getTime()}:${action}`;
+    const lock = await acquireIdempotencyLock(idempotencyKey, 30);
+    if (lock.status === 'replayed') {
+      return NextResponse.json(lock.responseBody, { status: lock.responseCode });
     }
 
     const nextPaymentStatus = action === 'approve' ? 'paid' : 'failed';
@@ -95,9 +107,13 @@ export async function PATCH(
           status = $1,
           review_note = $2,
           verified_by_user_id = $3,
-          verified_at = NOW()
+          verified_at = NOW(),
+          paid_at = CASE
+            WHEN $1 = 'paid' THEN COALESCE(paid_at, NOW())
+            ELSE NULL
+          END
         WHERE id = $4
-        RETURNING id, status, review_note, verified_at
+        RETURNING id, status, review_note, verified_at, paid_at
         `,
         [nextPaymentStatus, reviewNote || null, auth.sub, paymentId]
       );
@@ -166,6 +182,16 @@ export async function PATCH(
             dedupeKey: `booking:confirmed:manual:organizer:${payment.booking_id}:${payment.organizer_email}`,
           });
         }
+      }
+
+      if (payment.guided_ride_request_id) {
+        await sendPushToUserIds([payment.participant_user_id], {
+          title: action === 'approve' ? 'Your guided ride is confirmed' : 'Your payment needs an update',
+          body: action === 'approve'
+            ? `Your guide verified payment for ${payment.title}. Your ride is confirmed.`
+            : reviewNote || `Your guide could not verify payment for ${payment.title}. Please review the note and submit proof again.`,
+          url: `/events/${payment.event_id}`,
+        }).catch((pushError) => logger.warn('Failed to send guided ride payment review push', { error: String(pushError) }));
       }
 
       const responsePayload = { payment: updatedPayment.rows[0] };

@@ -17,6 +17,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 type TrailRequestContext = {
   id: string;
   trail_id: string;
+  assigned_expert_user_id: string | null;
   requester_user_id: string | null;
   requester_name: string | null;
   requester_email: string;
@@ -231,6 +232,7 @@ export async function POST(request: NextRequest) {
         SELECT
           id,
           trail_id,
+          assigned_expert_user_id,
           requester_user_id,
           requester_name,
           requester_email,
@@ -255,6 +257,36 @@ export async function POST(request: NextRequest) {
 
       const requestContext = requestResult.rows[0];
       trailRequestContext = requestContext;
+      if (auth.role === 'expert') {
+        const accessResult = await pool.query(
+          `
+          SELECT EXISTS (
+            SELECT 1
+            FROM trail_interest_requests tir
+            WHERE tir.id = $1
+              AND (
+                tir.assigned_expert_user_id = $2
+                OR (
+                  tir.assigned_expert_user_id IS NULL
+                  AND EXISTS (
+                    SELECT 1
+                    FROM expert_trails et
+                    WHERE et.trail_id = tir.trail_id
+                      AND et.expert_user_id = $2
+                  )
+                )
+              )
+          ) AS can_manage
+          `,
+          [trail_request_id, auth.sub]
+        );
+        if (!accessResult.rows[0]?.can_manage) {
+          return NextResponse.json(
+            { error: 'This trail request is not assigned to you or associated with your guide profile.' },
+            { status: 403 }
+          );
+        }
+      }
       if (trail_id && requestContext.trail_id && trail_id !== requestContext.trail_id) {
         return NextResponse.json(
           { error: 'Selected trail does not match the trail request.' },
@@ -397,9 +429,10 @@ export async function POST(request: NextRequest) {
         price_npr,
         qr_image_url,
         host_user_id,
-        organization_id
+        organization_id,
+        accepted_trail_request_id
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
       RETURNING *
     `;
 
@@ -421,6 +454,7 @@ export async function POST(request: NextRequest) {
       qr_image_url || null,
       eventHostUserId,
       eventOrganizationId,
+      trail_request_id || null,
     ]);
 
     const event: Event = result.rows[0];
@@ -498,8 +532,18 @@ export async function POST(request: NextRequest) {
       } else {
         await pool.query(
           `
-          DELETE FROM trail_interest_requests
-          WHERE id = $1 AND assigned_expert_user_id = $2
+          DELETE FROM trail_interest_requests tir
+          WHERE tir.id = $1
+            AND (
+              tir.assigned_expert_user_id = $2
+              OR (
+                tir.assigned_expert_user_id IS NULL
+                AND EXISTS (
+                  SELECT 1 FROM expert_trails et
+                  WHERE et.trail_id = tir.trail_id AND et.expert_user_id = $2
+                )
+              )
+            )
         `,
           [trail_request_id, auth.sub]
         );

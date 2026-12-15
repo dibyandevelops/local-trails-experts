@@ -383,13 +383,26 @@ export async function GET(request: NextRequest) {
     }
 
     if (auth.role === 'expert') {
-      const [trailRequests, eventJoins, rideRequests, rideNotes] = await Promise.all([
+      const [trailRequests, eventJoins, rideRequests, rideNotes, guidedRidePaymentProofs] = await Promise.all([
         pool.query(
           `
           SELECT tir.id, tir.requester_name, tir.requester_email, t.name AS trail_name, tir.created_at
           FROM trail_interest_requests tir
           JOIN trails t ON t.id = tir.trail_id
           WHERE tir.assigned_expert_user_id = $1
+            OR (
+              tir.assigned_expert_user_id IS NULL
+              AND EXISTS (
+                SELECT 1
+                FROM expert_trails et
+                JOIN users associated_guide ON associated_guide.id = et.expert_user_id
+                WHERE et.trail_id = tir.trail_id
+                  AND et.expert_user_id = $1
+                  AND associated_guide.role = 'expert'
+                  AND associated_guide.is_verified_expert = TRUE
+                  AND COALESCE(associated_guide.is_hidden, FALSE) = FALSE
+              )
+            )
           ORDER BY tir.created_at DESC
           LIMIT 5
           `,
@@ -431,13 +444,30 @@ export async function GET(request: NextRequest) {
           `,
           [auth.sub]
         ),
+        pool.query(
+          `
+          SELECT p.id, p.proof_submitted_at, e.id AS event_id, e.title,
+                 u.name AS rider_name, u.email AS rider_email
+          FROM payments p
+          JOIN bookings b ON b.id = p.booking_id
+          JOIN events e ON e.id = b.event_id
+          JOIN users u ON u.id = b.user_id
+          WHERE e.host_user_id = $1
+            AND b.guided_ride_request_id IS NOT NULL
+            AND p.status = 'pending'
+            AND p.proof_submitted_at IS NOT NULL
+          ORDER BY p.proof_submitted_at DESC
+          LIMIT 5
+          `,
+          [auth.sub]
+        ),
       ]);
 
       trailRequests.rows.forEach((row) => {
         notifications.push({
           id: `expert-trail-request-${row.id}`,
           type: 'trail_request',
-          title: 'Trail request assigned to you',
+          title: 'New request for a trail you guide',
           description: `${row.requester_name || row.requester_email || 'A rider'} requested help for ${row.trail_name}.`,
           href: '/experts/me#trail-requests',
           createdAt: toIsoDate(row.created_at),
@@ -491,10 +521,22 @@ export async function GET(request: NextRequest) {
           tone: status === 'published' ? 'success' : status === 'rejected' ? 'danger' : 'info',
         });
       });
+
+      guidedRidePaymentProofs.rows.forEach((row) => {
+        notifications.push({
+          id: `expert-guided-ride-payment-proof-${row.id}-${toIsoDate(row.proof_submitted_at)}`,
+          type: 'guided_ride_payment_review',
+          title: 'Guided ride payment needs review',
+          description: `${row.rider_name || row.rider_email || 'A rider'} submitted payment proof for ${row.title}.`,
+          href: `/events/${row.event_id}`,
+          createdAt: toIsoDate(row.proof_submitted_at),
+          tone: 'warning',
+        });
+      });
     }
 
     if (auth.role === 'participant') {
-      const [rideRequests, bookings, joinedEvents] = await Promise.all([
+      const [rideRequests, guidedRideRequests, bookings, joinedEvents, trailRequestEvents] = await Promise.all([
         pool.query(
           `
           SELECT r.id, r.status, r.updated_at, r.created_at, p.title AS program_title, u.name AS expert_name
@@ -504,6 +546,28 @@ export async function GET(request: NextRequest) {
           WHERE r.requester_user_id = $1
           ORDER BY r.updated_at DESC, r.created_at DESC
           LIMIT 5
+          `,
+          [auth.sub]
+        ),
+        pool.query(
+          `
+          SELECT r.id, r.status, r.updated_at, r.created_at, r.event_id,
+                 r.quoted_price_npr, r.group_size, t.name AS trail_name,
+                 u.name AS expert_name, b.total_price_npr,
+                 e.status AS event_status, e.updated_at AS event_updated_at,
+                 p.status AS payment_status, p.proof_submitted_at, p.verified_at, p.review_note
+          FROM guided_ride_requests r
+          JOIN trails t ON t.id = r.trail_id
+          JOIN users u ON u.id = r.expert_user_id
+          LEFT JOIN events e ON e.id = r.event_id
+          LEFT JOIN bookings b ON b.guided_ride_request_id = r.id
+          LEFT JOIN LATERAL (
+            SELECT status, proof_submitted_at, verified_at, review_note
+            FROM payments WHERE booking_id = b.id ORDER BY created_at DESC LIMIT 1
+          ) p ON TRUE
+          WHERE r.participant_user_id = $1
+          ORDER BY r.updated_at DESC, r.created_at DESC
+          LIMIT 10
           `,
           [auth.sub]
         ),
@@ -519,7 +583,7 @@ export async function GET(request: NextRequest) {
             ORDER BY created_at DESC
             LIMIT 1
           ) p ON TRUE
-          WHERE b.user_id = $1
+          WHERE b.user_id = $1 AND b.guided_ride_request_id IS NULL
           ORDER BY b.created_at DESC
           LIMIT 5
           `,
@@ -532,8 +596,24 @@ export async function GET(request: NextRequest) {
           JOIN events e ON e.id = ep.event_id
           WHERE lower(ep.participant_email) = lower($1)
             AND e.event_date >= NOW()
+            AND e.status <> 'cancelled'
+            AND e.accepted_trail_request_id IS NULL
           ORDER BY e.event_date ASC
           LIMIT 5
+          `,
+          [auth.email]
+        ),
+        pool.query(
+          `
+          SELECT e.id, e.title, e.event_date, e.status, e.updated_at, e.created_at
+          FROM events e
+          WHERE e.accepted_trail_request_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM event_participants ep
+              WHERE ep.event_id = e.id AND lower(ep.participant_email) = lower($1)
+            )
+          ORDER BY e.updated_at DESC
+          LIMIT 10
           `,
           [auth.email]
         ),
@@ -552,6 +632,58 @@ export async function GET(request: NextRequest) {
         });
       });
 
+      guidedRideRequests.rows.forEach((row) => {
+        const status = String(row.status || 'pending');
+        const paymentStatus = String(row.payment_status || 'none');
+        const proofSubmittedAt = row.proof_submitted_at ? toIsoDate(row.proof_submitted_at) : '';
+        const paymentVerifiedAt = row.verified_at ? toIsoDate(row.verified_at) : '';
+        let title = 'Guided ride request sent';
+        let description = `Your request for ${row.trail_name} was sent to ${row.expert_name || 'the guide'}.`;
+        let tone: NotificationTone = 'info';
+        if (status === 'cancelled' || row.event_status === 'cancelled') {
+          title = 'Your guided ride was cancelled';
+          description = `The guided ride for ${row.trail_name} was cancelled. Contact LocoXperts if you need help with a refund.`;
+          tone = 'danger';
+        } else if (status === 'quoted') {
+          title = 'Your guide sent a quote';
+          description = `${row.trail_name}: NPR ${Number(row.quoted_price_npr || 0).toLocaleString()} per rider. Review and accept it in your account.`;
+          tone = 'success';
+        } else if (status === 'declined') {
+          title = 'Your guide declined the request';
+          description = `${row.expert_name || 'Your guide'} cannot take your requested ride on ${row.trail_name}.`;
+          tone = 'warning';
+        } else if (status === 'payment_pending' && row.proof_submitted_at && paymentStatus === 'failed') {
+          title = 'Your payment needs another look';
+          description = row.review_note || `Your guide could not verify payment for ${row.trail_name}. Review the note and submit proof again.`;
+          tone = 'warning';
+        } else if (status === 'payment_pending' && row.proof_submitted_at) {
+          title = 'Payment proof sent to your guide';
+          description = `Your payment for ${row.trail_name} is waiting for guide verification.`;
+          tone = 'info';
+        } else if (status === 'payment_pending') {
+          title = 'Payment needed for your guided ride';
+          description = `Your quote for ${row.trail_name} is accepted. Pay and submit proof to continue.`;
+          tone = 'warning';
+        } else if (status === 'confirmed') {
+          title = 'Your guided ride is confirmed';
+          description = `Your guide verified payment for ${row.trail_name}. Your ride is confirmed.`;
+          tone = 'success';
+        } else if (status === 'completed') {
+          title = 'Your guided ride is complete';
+          description = `Your ride on ${row.trail_name} has been marked complete.`;
+          tone = 'success';
+        }
+        notifications.push({
+          id: `participant-guided-ride-${row.id}-${status}-${paymentStatus}-${proofSubmittedAt}-${paymentVerifiedAt}`,
+          type: 'guided_ride',
+          title,
+          description,
+          href: row.event_id ? `/events/${row.event_id}` : '/participants/me#guided-rides',
+          createdAt: toIsoDate(row.verified_at || row.proof_submitted_at || row.updated_at || row.created_at),
+          tone,
+        });
+      });
+
       bookings.rows.forEach((row) => {
         const paymentStatus = String(row.payment_status || 'none');
         const needsPaymentAction = row.status === 'pending' || paymentStatus === 'pending';
@@ -563,6 +695,21 @@ export async function GET(request: NextRequest) {
           href: '/participants/me',
           createdAt: toIsoDate(row.proof_submitted_at || row.created_at),
           tone: needsPaymentAction ? 'warning' : paymentStatus === 'paid' ? 'success' : 'info',
+        });
+      });
+
+      trailRequestEvents.rows.forEach((row) => {
+        const cancelled = row.status === 'cancelled';
+        notifications.push({
+          id: `participant-trail-request-event-${row.id}-${row.status}`,
+          type: 'trail_request',
+          title: cancelled ? 'Your requested ride was cancelled' : 'Your trail request was accepted',
+          description: cancelled
+            ? `The ride created for your trail request, ${row.title}, was cancelled by its organizer.`
+            : `A guide created ${row.title} for your trail request. You were added to the ride.`,
+          href: `/events/${row.id}`,
+          createdAt: toIsoDate(cancelled ? row.updated_at : row.created_at),
+          tone: cancelled ? 'danger' : 'success',
         });
       });
 

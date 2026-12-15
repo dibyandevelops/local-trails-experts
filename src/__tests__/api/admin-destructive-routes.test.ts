@@ -39,6 +39,9 @@ vi.mock('@/lib/rate-limit', () => ({
 vi.mock('@/lib/email', () => ({
   sendEmailSafe: vi.fn().mockResolvedValue({ sent: true }),
 }));
+vi.mock('@/lib/push', () => ({
+  sendPushToUserIds: vi.fn().mockResolvedValue({ sent: 0, failed: 0 }),
+}));
 vi.mock('@/lib/email-templates', () => ({
   getAppUrl: () => 'https://example.test',
   buildBrandedEmail: vi.fn(() => ({ subject: 'Event cancelled', html: '', text: '' })),
@@ -244,8 +247,11 @@ describe('destructive API scoping', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(String(client.query.mock.calls[3][0])).toContain("SET status = 'cancelled'");
-    expect(client.query.mock.calls[3][1]).toEqual(['event-1']);
+    const eventStatusUpdate = client.query.mock.calls.find(([sql]) =>
+      String(sql).includes("UPDATE events") && String(sql).includes("SET status = 'cancelled'")
+    );
+    expect(eventStatusUpdate?.[0]).toContain("SET status = 'cancelled'");
+    expect(eventStatusUpdate?.[1]).toEqual(['event-1']);
     expect(client.query.mock.calls.some(([sql]) => String(sql).includes('DELETE FROM events'))).toBe(false);
     expect(client.query.mock.calls.some(([sql]) => String(sql).includes('DELETE FROM event_participants'))).toBe(false);
     expect(sendEmailSafe).toHaveBeenCalledWith(expect.objectContaining({ to: 'rider@example.com' }));

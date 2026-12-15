@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { calculateGuidedRideSplit, getGuidedRideCommissionPercent } from '@/lib/guided-ride-pricing';
-import { ESEWA_ENABLED } from '@/lib/feature-flags';
-import { getEsewaConfig } from '@/lib/esewa';
 
 function toKathmanduTimestamp(date: string, time: string | null) {
-  return new Date(`${date}T${time || '09:00'}:00+05:45`);
+  // PostgreSQL TIME values commonly arrive as HH:mm:ss, while the request
+  // form stores HH:mm. Normalize both shapes before adding seconds and the
+  // Nepal timezone offset; appending seconds to HH:mm:ss makes an invalid date.
+  const normalizedTime = time ? String(time).trim().slice(0, 5) : '09:00';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(normalizedTime)) {
+    return new Date(Number.NaN);
+  }
+  return new Date(`${date}T${normalizedTime}:00+05:45`);
 }
 
 function expertiseForDifficulty(value: string | null) {
@@ -21,16 +26,14 @@ export async function POST(
 ) {
   const auth = getAuthFromRequest(request);
   if (!auth || auth.role !== 'participant') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (!ESEWA_ENABLED || !getEsewaConfig().isConfigured) {
-    return NextResponse.json({ error: 'Online payments are not available yet. Your quote is saved; please contact LocoXperts to complete the booking.' }, { status: 503 });
-  }
 
   const { requestId } = await params;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const selected = await client.query(
-      `SELECT r.*, t.name AS trail_name, t.location AS trail_location,
+      `SELECT r.*, to_char(r.preferred_date, 'YYYY-MM-DD') AS preferred_date_iso,
+              t.name AS trail_name, t.location AS trail_location,
               t.difficulty, t.sport_type, u.name AS expert_name, u.email AS expert_email,
               u.is_verified_expert AS expert_is_verified, COALESCE(u.is_hidden, FALSE) AS expert_is_hidden,
               u.role AS expert_role, p.name AS participant_name, p.email AS participant_email, p.role AS participant_role
@@ -51,11 +54,19 @@ export async function POST(
       await client.query('ROLLBACK');
       return NextResponse.json({ error: 'This request does not have an active guide quote.' }, { status: 409 });
     }
+    const paymentSettings = await client.query(
+      `SELECT guided_ride_payment_qr_image_url
+       FROM platform_subscription_settings WHERE id = TRUE LIMIT 1`
+    );
+    if (!paymentSettings.rows[0]?.guided_ride_payment_qr_image_url) {
+      await client.query('ROLLBACK');
+      return NextResponse.json({ error: 'LocoXperts is preparing its payment QR. Please try again later.' }, { status: 503 });
+    }
     if (rideRequest.expert_role !== 'expert' || !rideRequest.expert_email || !rideRequest.expert_is_verified || rideRequest.expert_is_hidden) {
       await client.query('ROLLBACK');
       return NextResponse.json({ error: 'This guide is no longer available.' }, { status: 409 });
     }
-    const requestedDate = String(rideRequest.preferred_date).slice(0, 10);
+    const requestedDate = String(rideRequest.preferred_date_iso || '');
     const eventDate = toKathmanduTimestamp(requestedDate, rideRequest.preferred_time);
     if (Number.isNaN(eventDate.getTime()) || eventDate.getTime() <= Date.now()) {
       await client.query('ROLLBACK');
@@ -115,11 +126,10 @@ export async function POST(
       [eventId, auth.sub, rideRequest.group_size, totalPrice, requestId, commissionPercent]
     );
     const bookingId = bookingResult.rows[0].id as string;
-    const qrPayload = JSON.stringify({ booking_id: bookingId, amount_npr: totalPrice, currency: 'NPR' });
     await client.query(
       `INSERT INTO payments (booking_id, amount_npr, status, qr_payload, provider)
-       VALUES ($1, $2, 'pending', $3, 'esewa')`,
-      [bookingId, totalPrice, qrPayload]
+       VALUES ($1, $2, 'pending', NULL, 'manual_qr')`,
+      [bookingId, totalPrice]
     );
     await client.query(
       `UPDATE guided_ride_requests SET status = 'payment_pending', event_id = $2,
@@ -131,11 +141,7 @@ export async function POST(
     return NextResponse.json({
       event_id: eventId,
       booking_id: bookingId,
-      pricing: {
-        ...split,
-        pricePerRiderNpr: Number(rideRequest.quoted_price_npr),
-        groupSize: Number(rideRequest.group_size),
-      },
+      total_price_npr: split.totalNpr,
     }, { status: 201 });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);

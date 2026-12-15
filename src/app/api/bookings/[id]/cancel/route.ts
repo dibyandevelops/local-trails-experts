@@ -10,6 +10,7 @@ import {
 import { requestEsewaRefund } from '@/lib/esewa';
 import { eventParticipantCountSql } from '@/lib/event-participant-count';
 import { recordBookingRefundLedger } from '@/lib/ledger';
+import { sendPushToUserIds } from '@/lib/push';
 
 export async function POST(
   request: NextRequest,
@@ -228,6 +229,14 @@ export async function POST(
           ...organizerEmail,
           dedupeKey: `booking:cancel:organizer:${booking.id}:${booking.organizer_email}:${booking.email}`,
         });
+      }
+
+      if (booking.guided_ride_request_id && canManageAsHost && booking.user_id !== auth.sub) {
+        await sendPushToUserIds([booking.user_id], {
+          title: 'Your guide cancelled the guided ride',
+          body: `${booking.title} was cancelled by your guide.`,
+          url: `/events/${booking.event_id}`,
+        }).catch((pushError) => console.error('Failed to send guided ride cancellation push:', pushError));
       }
 
       return NextResponse.json(

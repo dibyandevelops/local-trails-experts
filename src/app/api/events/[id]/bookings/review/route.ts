@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -69,7 +71,10 @@ export async function GET(
       [eventId]
     );
 
-    return NextResponse.json({ bookings: result.rows }, { status: 200 });
+    return NextResponse.json(
+      { bookings: result.rows },
+      { status: 200, headers: { 'Cache-Control': 'no-store, max-age=0' } }
+    );
   } catch (error) {
     console.error('Error fetching payment review bookings:', error);
     return NextResponse.json(

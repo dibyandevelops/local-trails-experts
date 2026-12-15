@@ -40,7 +40,7 @@ const sections = [
   {
     title: 'Events and payments',
     body:
-      'Event pricing is set by hosts or admins where applicable. Guided ride requests become bookings only after a verified guide confirms availability and price, the rider accepts the quote, and payment is verified. LocoXperts collects the full guided ride amount through its enabled payment provider, records the displayed platform commission, and makes the remaining amount payable to the guide. The pilot commission is configurable between 10% and 15%; the active rate and full price breakdown are shown before payment. Payment and QR flows may use third-party services.',
+      'Event pricing is set by hosts or admins where applicable. Guided ride requests become bookings only after a verified guide confirms availability and price, the rider accepts the quote, and the guide verifies payment. LocoXperts collects the full guided ride amount through its payment QR and may retain a service fee from that amount before paying the guide. The rider sees the full amount due before payment. Keep your payment reference and screenshot until the guide confirms the ride.',
   },
   {
     title: 'Guided ride services',

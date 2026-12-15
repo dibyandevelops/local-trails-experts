@@ -172,6 +172,21 @@ export async function POST(
       ]
     );
 
+    const associatedGuidesRes = EXPERTS_BETA_ENABLED
+      ? await pool.query(
+          `
+          SELECT DISTINCT guide.id
+          FROM expert_trails et
+          JOIN users guide ON guide.id = et.expert_user_id
+          WHERE et.trail_id = $1
+            AND guide.role = 'expert'
+            AND guide.is_verified_expert = TRUE
+            AND COALESCE(guide.is_hidden, FALSE) = FALSE
+          `,
+          [trailId]
+        )
+      : { rows: [] as Array<{ id: string }> };
+
     const adminRows = await pool.query(
       `SELECT id, email, phone FROM users WHERE role = 'admin'`
     );
@@ -212,14 +227,21 @@ export async function POST(
       )
     );
 
-    const pushRecipients = EXPERTS_BETA_ENABLED
-      ? adminUserIds
-      : Array.from(new Set([expertUserId, ...adminUserIds].filter(Boolean)));
-    await sendPushToUserIds(pushRecipients, {
-      title: 'New trail request',
-      body: `${user.name || 'Participant'} requested ${trail.name}.`,
-      url: EXPERTS_BETA_ENABLED ? '/admin' : '/experts/me#trail-requests',
-    });
+    const expertPushRecipients = EXPERTS_BETA_ENABLED
+      ? associatedGuidesRes.rows.map((row) => String(row.id))
+      : [expertUserId].filter(Boolean);
+    await Promise.all([
+      sendPushToUserIds(adminUserIds, {
+        title: 'New trail request',
+        body: `${user.name || 'Participant'} requested ${trail.name}.`,
+        url: '/admin',
+      }),
+      sendPushToUserIds(expertPushRecipients, {
+        title: 'New request for a trail you guide',
+        body: `${user.name || 'Participant'} requested ${trail.name}.`,
+        url: '/experts/me#trail-requests',
+      }),
+    ]);
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {

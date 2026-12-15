@@ -23,6 +23,7 @@ const OrganizationMembersPanel = dynamic(() => import('@/components/admin/organi
 const FundraisingCampaignsPanel = dynamic(() => import('@/components/admin/fundraising-campaigns-panel'), { loading: AdminPanelLoading });
 const OrganizationOpsPanel = dynamic(() => import('@/components/admin/organization-ops-panel'), { loading: AdminPanelLoading });
 const GuidedRidePayoutsPanel = dynamic(() => import('@/components/admin/guided-ride-payouts-panel'), { loading: AdminPanelLoading });
+const GuidedRidePaymentSettingsPanel = dynamic(() => import('@/components/admin/guided-ride-payment-settings-panel'), { loading: AdminPanelLoading });
 const HazardousTrailsPanel = dynamic(() => import('@/components/admin/hazardous-trails-panel'), { loading: AdminPanelLoading });
 const PendingTrailsPanel = dynamic(() => import('@/components/admin/pending-trails-panel'), { loading: AdminPanelLoading });
 const TrailFeedbackPanel = dynamic(() => import('@/components/admin/trail-feedback-panel'), { loading: AdminPanelLoading });
@@ -204,6 +205,7 @@ export default function AdminPage() {
         description="Manage stores, organizations, campaigns, trail operations, moderation, and guide payout records."
       >
         <GuidedRidePayoutsPanel />
+        <GuidedRidePaymentSettingsPanel />
         <StoresAdminPanel />
         <ResourcesAdminPanel />
         <MarketplaceModerationPanel />

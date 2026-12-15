@@ -113,10 +113,10 @@ export async function PATCH(request: NextRequest) {
       subhead: rideRequest.trail_name,
       greetingName: rideRequest.rider_name || 'Rider',
       bodyHtml: action === 'quote'
-        ? `Your guide confirmed the requested date and quoted <strong>NPR ${price.toLocaleString()} per rider</strong> for ${rideRequest.group_size} rider(s). Review the fee breakdown and accept the quote in your LocoXperts account.`
+        ? `Your guide confirmed the requested date and quoted <strong>NPR ${price.toLocaleString()} per rider</strong> for ${rideRequest.group_size} rider(s). Review the total and accept the quote in your LocoXperts account.`
         : `Your guide declined the guided ride request for ${rideRequest.trail_name}.${safeResponseNote ? `<br/><br/><strong>Guide note:</strong> ${safeResponseNote}` : ''}`,
       bodyText: action === 'quote'
-        ? `Your guide confirmed the requested date and quoted NPR ${price.toLocaleString()} per rider for ${rideRequest.group_size} rider(s). Review the fee breakdown and accept the quote in your LocoXperts account.`
+        ? `Your guide confirmed the requested date and quoted NPR ${price.toLocaleString()} per rider for ${rideRequest.group_size} rider(s). Review the total and accept the quote in your LocoXperts account.`
         : `Your guide declined the guided ride request for ${rideRequest.trail_name}.${responseNote ? ` Guide note: ${responseNote}` : ''}`,
     });
     await sendEmailSafe({
