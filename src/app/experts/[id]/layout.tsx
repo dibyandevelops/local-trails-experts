@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getExpertSeo } from '@/lib/data/public-experts';
-import { absoluteUrl, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE_PATH, SITE_NAME } from '@/lib/seo';
+import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_NAME } from '@/lib/seo';
 import { jsonLdStringify } from '@/lib/jsonld';
 
 export async function generateMetadata(
@@ -18,9 +18,13 @@ export async function generateMetadata(
 
     const displayName = (expert.name || 'Guide').trim();
     const title = `${displayName} — Guide`;
-    const description =
+    const rawDescription =
       (expert.bio || '').trim() ||
       `View ${displayName}'s profile${expert.city ? ` in ${expert.city}` : ''}.`;
+    const description = rawDescription.length > 180
+      ? `${rawDescription.slice(0, 177).trimEnd()}…`
+      : rawDescription;
+    const imageUrl = absoluteUrl(`/experts/${expert.id}/opengraph-image`);
 
     // Keep guide profiles indexable even if not verified, but avoid rich claims in JSON-LD.
     return {
@@ -39,13 +43,13 @@ export async function generateMetadata(
         url: `/experts/${expert.id}`,
         siteName: SITE_NAME,
         type: 'profile',
-        images: [{ url: absoluteUrl(DEFAULT_OG_IMAGE_PATH), width: 1200, height: 630, alt: title }],
+        images: [{ url: imageUrl, width: 1200, height: 630, alt: `${displayName} guide profile` }],
       },
       twitter: {
         card: 'summary_large_image',
         title,
         description,
-        images: [absoluteUrl(DEFAULT_OG_IMAGE_PATH)],
+        images: [imageUrl],
       },
     };
   } catch {

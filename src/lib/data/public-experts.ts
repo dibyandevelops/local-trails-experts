@@ -6,6 +6,7 @@ export type ExpertSeo = {
   name: string | null;
   bio: string | null;
   city: string | null;
+  profile_photo_url: string | null;
   is_verified_expert: boolean;
   updated_at: Date | string | null;
 };
@@ -13,7 +14,7 @@ export type ExpertSeo = {
 export async function getExpertSeo(id: string): Promise<ExpertSeo | null> {
   const result = await pool.query(
     `
-    SELECT id, name, bio, city, is_verified_expert, updated_at
+    SELECT id, name, bio, city, profile_photo_url, is_verified_expert, updated_at
     FROM users
     WHERE id = $1 AND role = 'expert'
     LIMIT 1

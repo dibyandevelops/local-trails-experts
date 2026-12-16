@@ -20,6 +20,25 @@ export type OrganizationRow = {
   trail_count: number;
 };
 
+export type OrganizationSeo = Pick<
+  OrganizationRow,
+  'slug' | 'name' | 'organization_type' | 'tagline' | 'logo_url' | 'city' | 'country' | 'is_verified'
+> & { description: string | null };
+
+export async function getOrganizationSeo(slug: string): Promise<OrganizationSeo | null> {
+  const result = await pool.query(
+    `
+    SELECT slug, name, organization_type, tagline, description, logo_url, city, country, is_verified
+    FROM organizations
+    WHERE slug = $1 AND is_active = TRUE
+    LIMIT 1
+    `,
+    [slug.toLowerCase()]
+  );
+
+  return (result.rows[0] as OrganizationSeo | undefined) ?? null;
+}
+
 export async function getPublicOrganizations(type?: OrganizationType): Promise<OrganizationRow[]> {
   const result = await pool.query(
     `
