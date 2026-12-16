@@ -2210,7 +2210,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         </div>
       </section>
 
-      <div id="trail-map" className="sticky top-[74px] z-20 ml-[calc(50%-50vw)] w-screen scroll-mt-32 sm:relative sm:top-auto sm:z-auto sm:ml-0 sm:w-auto sm:scroll-mt-28">
+      <div id="trail-map" className="relative mt-6 ml-[calc(50%-50vw)] w-screen scroll-mt-32 sm:ml-0 sm:w-auto sm:scroll-mt-28">
         <MapSection
           hasRoute={hasRoute}
           isRouteLoading={loadingTrailMap && !routeData}
