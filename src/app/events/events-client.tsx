@@ -21,6 +21,7 @@ import { useUiStore } from '@/stores/ui.store';
 import { getSportLabel } from '@/services/constants/sports';
 import { getDifficultyLabel } from '@/services/constants/difficulty';
 import DateText from '@/components/ui/date-text';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 const EMPTY_EVENTS: Event[] = [];
 const isPastEvent = (eventDate: string) => new Date(eventDate).getTime() < Date.now();
@@ -31,6 +32,7 @@ type ParticipantBookingLite = {
 };
 
 export default function EventsPageClient() {
+  const { confirm, notify } = useAppFeedback();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -281,15 +283,13 @@ export default function EventsPageClient() {
       setToastOpen(true);
       setJoinedEventIds((prev) => new Set(prev).add(joinTarget.id));
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to join event');
+      notify({ title: 'Could not join event', description: error instanceof Error ? error.message : 'Failed to join event', tone: 'error' });
     }
   };
 
   const handleLeaveEvent = async (eventId: string) => {
     if (!currentUser) return;
-    const confirmed = window.confirm(
-      'Leave this event? You might lose your spot.'
-    );
+    const confirmed = await confirm({ title: 'Leave this event?', description: 'You might lose your spot.', confirmLabel: 'Leave event', destructive: true });
     if (!confirmed) return;
     try {
       await leaveMutation.mutateAsync(eventId);
@@ -299,19 +299,17 @@ export default function EventsPageClient() {
         return next;
       });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to leave event');
+      notify({ title: 'Could not leave event', description: error instanceof Error ? error.message : 'Failed to leave event', tone: 'error' });
     }
   };
 
   const handleCancelEvent = async (eventId: string) => {
-    const confirmed = window.confirm(
-      'Cancel this event for everyone? This cannot be undone.'
-    );
+    const confirmed = await confirm({ title: 'Cancel this event?', description: 'This cancels the event for everyone and cannot be undone.', confirmLabel: 'Cancel event', destructive: true });
     if (!confirmed) return;
     try {
       await cancelMutation.mutateAsync(eventId);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to cancel event');
+      notify({ title: 'Could not cancel event', description: error instanceof Error ? error.message : 'Failed to cancel event', tone: 'error' });
     }
   };
 

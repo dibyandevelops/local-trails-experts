@@ -19,6 +19,7 @@ import {
   TRAIL_SORT_OPTIONS,
 } from '@/components/feature-components/trails/trails-page-options';
 import { useTrailsPageData } from '@/hooks/trails/use-trails-page-data';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 import { fetchTrailsPaginated } from '@/services/trails/trails.service';
 import {
   usePageShowReset,
@@ -69,6 +70,7 @@ function openTrailsRegisterPrompt(message: string) {
 }
 
 function TrailsPageContent() {
+  const { confirm } = useAppFeedback();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [randomTrailDialogOpen, setRandomTrailDialogOpen] = useState(false);
@@ -416,10 +418,10 @@ function TrailsPageContent() {
     });
   };
 
-  const cancelTrailRequest = (trail: Trail) => {
+  const cancelTrailRequest = async (trail: Trail) => {
     if (user?.role !== 'participant') return;
     const requestId = requestedByTrailId[trail.id];
-    if (!requestId || !window.confirm('Cancel your trail request?')) return;
+    if (!requestId || !(await confirm({ title: 'Cancel your trail request?', description: 'This will withdraw the request from the guide.', confirmLabel: 'Cancel request', destructive: true }))) return;
     cancelRequestMutation.mutate(requestId);
   };
 

@@ -9,6 +9,7 @@ import { createEvent } from '@/services/events/events.service';
 import { fetchExperts } from '@/services/experts/experts.service';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { CreateEventInput, ExpertiseLevel, SportType, User } from '@/types';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 type TrainingFormValues = {
   title: string;
@@ -63,6 +64,7 @@ function getUpcomingWeekendDateTimeLocal() {
 }
 
 export default function CreateTrainingPage() {
+  const { notify } = useAppFeedback();
   const router = useRouter();
   const { data: currentUser = null, isLoading: loadingUser } = useCurrentUser();
 
@@ -113,19 +115,19 @@ export default function CreateTrainingPage() {
   const onSubmit: SubmitHandler<TrainingFormValues> = async (values) => {
     try {
       if (isExpertUnverified) {
-        alert('Your guide profile is pending verification. You cannot create trainings yet.');
+        notify({ title: 'Guide verification pending', description: 'You cannot create trainings until your guide profile is verified.', tone: 'info' });
         return;
       }
       if (currentUser?.role === 'admin' && !values.host_user_id) {
-        alert('Please select an approved guide host.');
+        notify({ title: 'Choose a guide host', description: 'Select an approved guide host.', tone: 'error' });
         return;
       }
       if (currentUser?.role === 'admin' && values.host_user_id && !selectedHostIsVerified) {
-        alert('Selected guide is not verified yet. Please choose a verified host.');
+        notify({ title: 'Guide is not verified', description: 'Please choose a verified host.', tone: 'error' });
         return;
       }
       if (values.is_paid_event && (!values.price_npr || values.price_npr <= 0)) {
-        alert('Paid training must have a price greater than 0.');
+        notify({ title: 'Enter a training price', description: 'Paid training must have a price greater than NPR 0.', tone: 'error' });
         return;
       }
 
@@ -151,10 +153,10 @@ export default function CreateTrainingPage() {
       };
 
       await createMutation.mutateAsync(payload);
-      alert('Training created successfully!');
+      notify({ title: 'Training created', description: 'Your training was created successfully.', tone: 'success' });
       router.push('/events');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to create training');
+      notify({ title: 'Could not create training', description: error instanceof Error ? error.message : 'Failed to create training', tone: 'error' });
     }
   };
 

@@ -15,6 +15,7 @@ import {
   User,
 } from '@/types';
 import { useCurrentUser } from '@/hooks/use-current-user';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 import { fetchTrailById, fetchTrailsPaginated } from '@/services/trails/trails.service';
 import { createEvent, fetchEventById, updateEvent } from '@/services/events/events.service';
 import { fetchExperts } from '@/services/experts/experts.service';
@@ -184,6 +185,7 @@ export default function EventForm({
   onCompleted,
   onCancel,
 }: EventFormProps) {
+  const { confirm, notify } = useAppFeedback();
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEditMode = mode === 'edit';
@@ -377,9 +379,9 @@ export default function EventForm({
 
   useEffect(() => {
     if (!editEventError || !isEditMode) return;
-    alert('Failed to load event for editing');
+    notify({ title: 'Could not load event', description: 'Failed to load event for editing.', tone: 'error' });
     router.push('/events');
-  }, [editEventError, isEditMode, router]);
+  }, [editEventError, isEditMode, router, notify]);
 
   useEffect(() => {
     if (currentUser?.role !== 'expert') return;
@@ -673,20 +675,20 @@ export default function EventForm({
   const onSubmit: SubmitHandler<EventFormValues> = async (values) => {
     try {
       if (isExpertUnverified) {
-        alert('Your guide profile is pending verification. You cannot create events yet.');
+        notify({ title: 'Guide verification pending', description: 'You cannot create events until your guide profile is verified.', tone: 'info' });
         return;
       }
       if (currentUser?.role === 'admin' && !values.host_user_id) {
-        alert('Please select an approved guide host before creating an event.');
+        notify({ title: 'Choose a guide host', description: 'Select an approved guide host before creating an event.', tone: 'error' });
         return;
       }
       if (currentUser?.role === 'admin' && values.host_user_id && !selectedHostIsVerified) {
-        alert('Selected guide is not verified yet. Please choose a verified host.');
+        notify({ title: 'Guide is not verified', description: 'Please choose a verified host.', tone: 'error' });
         return;
       }
 
       if (values.is_paid_event && (!values.price_npr || values.price_npr <= 0)) {
-        alert('Paid events must have a price greater than 0.');
+        notify({ title: 'Enter an event price', description: 'Paid events must have a price greater than NPR 0.', tone: 'error' });
         return;
       }
 
@@ -724,7 +726,7 @@ export default function EventForm({
         await queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.events.byId(editEventId),
         });
-        alert(isEditMode ? 'Event updated successfully!' : 'Event created successfully!');
+        notify({ title: 'Event updated', description: 'Your event was updated successfully.', tone: 'success' });
         if (onCompleted && editEventId) {
           onCompleted(editEventId);
         } else if (editEventId) {
@@ -733,7 +735,7 @@ export default function EventForm({
       } else {
         const createdEvent = await createMutation.mutateAsync(payload);
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.events.list() });
-        alert('Event created successfully!');
+        notify({ title: 'Event created', description: 'Your event was created successfully.', tone: 'success' });
         if (onCompleted) {
           onCompleted(createdEvent.id);
         } else {
@@ -742,13 +744,11 @@ export default function EventForm({
       }
     } catch (error) {
       console.error('Error creating event:', error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : isEditMode
-          ? 'Failed to update event'
-          : 'Failed to create event'
-      );
+      notify({
+        title: isEditMode ? 'Could not update event' : 'Could not create event',
+        description: error instanceof Error ? error.message : isEditMode ? 'Failed to update event' : 'Failed to create event',
+        tone: 'error',
+      });
     }
   };
 
@@ -1388,11 +1388,9 @@ export default function EventForm({
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (formState.isDirty) {
-                  const confirmed = window.confirm(
-                    'You have unsaved changes. Leave this page?'
-                  );
+                  const confirmed = await confirm({ title: 'Discard unsaved changes?', description: 'Your event changes have not been saved.', confirmLabel: 'Discard changes', destructive: true });
                   if (!confirmed) return;
                 }
                 if (onCancel) {

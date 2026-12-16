@@ -19,6 +19,7 @@ import type {
   CommunityResourceCategory,
   CommunityResourcePricingType,
 } from '@/types';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 function YoutubeIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
@@ -42,6 +43,7 @@ const CATEGORY_LABELS: Record<CommunityResourceCategory, { label: string; icon: 
 };
 
 export default function ResourcesAdminPanel() {
+  const { confirm } = useAppFeedback();
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<CommunityResource | null>(null);
@@ -296,8 +298,8 @@ export default function ResourcesAdminPanel() {
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => {
-                            if (confirm(`Delete "${item.title}"?`)) {
+                          onClick={async () => {
+                            if (await confirm({ title: `Delete ${item.title}?`, description: 'This resource will be removed from the public toolkit.', confirmLabel: 'Delete resource', destructive: true })) {
                               deleteMutation.mutate(item.id);
                             }
                           }}

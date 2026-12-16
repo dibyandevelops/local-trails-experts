@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 type RoutePreview = { coordinates: Array<{ latitude?: number; longitude?: number }> } | null;
 type TrailFeedback = {
@@ -41,6 +42,7 @@ function routePoints(reports: TrailFeedback) {
 }
 
 export default function TrailFeedbackPanel() {
+  const { confirm } = useAppFeedback();
   const queryClient = useQueryClient();
   const { data: reports = [], isLoading, error } = useQuery<TrailFeedback[]>({
     queryKey: ['admin-trail-feedback'],
@@ -115,8 +117,8 @@ export default function TrailFeedbackPanel() {
               <div className="mt-4 flex flex-wrap justify-end gap-2">
                 {report.status === 'pending' ? <button type="button" disabled={busy} onClick={() => moderateMutation.mutate({ id: report.id, action: 'reject' })} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200">Reject</button> : null}
                 {report.report_type === 'route_correction' ? (
-                  report.status === 'pending' ? <button type="button" disabled={busy} onClick={() => {
-                    if (window.confirm('Apply this GPX as the published route for this trail?')) moderateMutation.mutate({ id: report.id, action: 'approve' });
+                  report.status === 'pending' ? <button type="button" disabled={busy} onClick={async () => {
+                    if (await confirm({ title: 'Apply this GPX route?', description: 'This will replace the trail’s currently published route.', confirmLabel: 'Apply route', destructive: true })) moderateMutation.mutate({ id: report.id, action: 'approve' });
                   }} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Applying…' : 'Apply GPX route'}</button> : null
                 ) : (
                   report.status === 'pending' ? <button type="button" disabled={busy} onClick={() => moderateMutation.mutate({ id: report.id, action: 'verify' })} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Verify report'}</button> : <button type="button" disabled={busy} onClick={() => moderateMutation.mutate({ id: report.id, action: 'resolve' })} className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Mark resolved'}</button>

@@ -15,6 +15,7 @@ import {
   type TrailSafetyLabel,
 } from '@/lib/trail-safety';
 import { useCurrentUser } from '@/hooks/use-current-user';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 import { getSportLabel, TRAIL_SPORTS } from '@/services/constants/sports';
 import { extractKomootEmbedUrl, getKomootNavigateUrl } from '@/lib/komoot';
 import { getNavigatorDeepLink } from '@/lib/navigation-links';
@@ -404,6 +405,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   initialTrail,
   rideNotes = [],
 }) => {
+  const { confirm } = useAppFeedback();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -1108,11 +1110,12 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
 
   const handleDeleteTrail = async () => {
     if (!canManageTrail || !trail) return;
-    const confirmed = window.confirm(
-      isAdmin
-        ? `Delete trail \"${trail.name}\"? This action cannot be undone.`
-        : `Hide trail \"${trail.name}\"? It will no longer appear in public listings.`
-    );
+    const confirmed = await confirm({
+      title: isAdmin ? `Delete ${trail.name}?` : `Hide ${trail.name}?`,
+      description: isAdmin ? 'This action cannot be undone.' : 'It will no longer appear in public listings.',
+      confirmLabel: isAdmin ? 'Delete trail' : 'Hide trail',
+      destructive: true,
+    });
     if (!confirmed) return;
 
     setAdminMessage(null);
@@ -1690,7 +1693,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 {
                   label: removeRouteMutation.isPending ? 'Removing...' : 'Remove GPX route',
                   onSelect: async () => {
-                    const confirmed = window.confirm('Remove the GPX route for this trail?');
+                    const confirmed = await confirm({ title: 'Remove the GPX route?', description: 'The trail route will no longer appear on the map.', confirmLabel: 'Remove route', destructive: true });
                     if (!confirmed) return;
                     await removeRouteMutation.mutateAsync();
                   },

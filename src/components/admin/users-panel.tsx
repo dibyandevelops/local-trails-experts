@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
@@ -17,6 +19,7 @@ import ExpertTrailsManagerModal from '@/components/admin/expert-trails-manager-m
 import AccountSwitchDialog from '@/components/admin/account-switch-dialog';
 import AdminPasswordDialog from '@/components/admin/admin-password-dialog';
 import { ORGANIZATION_TYPE_LABELS } from '@/lib/organization-types';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 type UsersPanelProps = {
   role: 'expert' | 'participant';
@@ -64,6 +67,7 @@ function GuideOrganizations({ user }: { user: AdminUser }) {
 }
 
 export default function UsersPanel({ role, title, description }: UsersPanelProps) {
+  const { confirm, notify } = useAppFeedback();
   const queryClient = useQueryClient();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [trailManagerOpen, setTrailManagerOpen] = useState(false);
@@ -104,23 +108,19 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
       });
     } catch (error) {
       console.error('Error updating guide visibility', error);
-      alert(error instanceof Error ? error.message : 'Failed to update guide visibility');
+      notify({ title: 'Could not update visibility', description: error instanceof Error ? error.message : 'Failed to update guide visibility', tone: 'error' });
     }
   };
 
   const handleDeleteUser = async (user: AdminUser) => {
-    if (
-      !confirm(
-        `Delete ${user.name || user.email}? This cannot be undone and may fail if the user has related records.`
-      )
-    ) {
+    if (!(await confirm({ title: `Delete ${user.name || user.email}?`, description: 'This cannot be undone and may fail if the user has related records.', confirmLabel: 'Delete user', destructive: true }))) {
       return;
     }
     try {
       await deleteUserMutation.mutateAsync(user.id);
     } catch (error) {
       console.error('Error deleting user', error);
-      alert(error instanceof Error ? error.message : 'Failed to delete user');
+      notify({ title: 'Could not delete user', description: error instanceof Error ? error.message : 'Failed to delete user', tone: 'error' });
     }
   };
 

@@ -16,6 +16,7 @@ import { ESEWA_ENABLED } from '@/lib/feature-flags';
 import { resizeImageToDataUrl } from '@/lib/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import { COMMUNITY_NAME } from '@/lib/branding';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 const EventForm = dynamic(() => import('@/components/feature-components/event-form/event-form'), {
   ssr: false,
@@ -92,6 +93,7 @@ function truncatePosterText(value: string, maxLength: number) {
 }
 
 export default function EventDetailPage() {
+  const { confirm, notify } = useAppFeedback();
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ id: string }>();
@@ -663,7 +665,7 @@ export default function EventDetailPage() {
       setReviewActionStatus(approved ? 'Payment verified. Booking confirmed.' : 'Payment proof declined.');
       await Promise.all([refreshReviewBookings(), refreshBooking()]);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to review payment.');
+      notify({ title: 'Could not review payment', description: error instanceof Error ? error.message : 'Failed to review payment.', tone: 'error' });
     } finally {
       setReviewingPaymentId(null);
     }
@@ -959,9 +961,9 @@ export default function EventDetailPage() {
             {canCancel && !isEventCancelled && (
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   if (!eventId) return;
-                  const confirmed = window.confirm('Cancel this event? It will disappear from public listings, and participants will see it marked as cancelled.');
+                  const confirmed = await confirm({ title: 'Cancel this event?', description: 'It will disappear from public listings, and participants will see it marked as cancelled.', confirmLabel: 'Cancel event', destructive: true });
                   if (!confirmed) return;
                   cancelMutation.mutate(eventId);
                 }}

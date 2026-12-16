@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import AppErrorBoundary from '@/components/app-error-boundary';
 import ClientErrorReporter from '@/components/client-error-reporter';
+import AppFeedbackProvider from '@/components/app-feedback-provider';
 
 interface IMainContentProps { children: ReactNode }
 
@@ -39,9 +40,11 @@ const MainContent: React.FunctionComponent<IMainContentProps> = ({
   children,
 }) => (
   <QueryClientProvider client={queryClient}>
-    <ClientErrorReporter />
-    <AuthQuerySync />
-    <AppErrorBoundary>{children}</AppErrorBoundary>
+    <AppFeedbackProvider>
+      <ClientErrorReporter />
+      <AuthQuerySync />
+      <AppErrorBoundary>{children}</AppErrorBoundary>
+    </AppFeedbackProvider>
   </QueryClientProvider>
 );
 

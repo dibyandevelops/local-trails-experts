@@ -14,6 +14,7 @@ import { cacheTrailsForOffline } from '@/lib/offline-trails';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import DateText from '@/components/ui/date-text';
 import { EXPERTS_BETA_ENABLED } from '@/lib/feature-flags';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 type ParticipantEvent = {
   id: string;
@@ -166,6 +167,7 @@ function getRequestedWeekday(date: string | null) {
 }
 
 export default function ParticipantProfilePage() {
+  const { confirm } = useAppFeedback();
   const router = useRouter();
   const { data: currentUser = null, isLoading: loadingUser } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -1334,9 +1336,7 @@ export default function ParticipantProfilePage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      const confirmed = window.confirm(
-                        'Cancel this trail activity request?'
-                      );
+                      const confirmed = await confirm({ title: 'Cancel this ride request?', description: 'The guide will no longer see this request as active.', confirmLabel: 'Cancel request', destructive: true });
                       if (!confirmed) return;
                       setRequestMessage(null);
                       try {

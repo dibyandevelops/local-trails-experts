@@ -7,6 +7,7 @@ import { QUERY_KEYS } from '@/services/constants/query-keys';
 import type { Store } from '@/types';
 import StoreRequestForm from '@/components/feature-components/store-locator/store-request-form';
 import AppDialog from '@/components/ui/app-dialog';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 type EditState = {
   open: boolean;
@@ -14,6 +15,7 @@ type EditState = {
 };
 
 export default function StoresAdminPanel() {
+  const { confirm } = useAppFeedback();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [editState, setEditState] = useState<EditState>({ open: false, store: null });
@@ -161,13 +163,11 @@ export default function StoresAdminPanel() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             const nextState = store.is_active === false;
                             const actionLabel = nextState ? 'unhide' : 'hide';
                             if (
-                              window.confirm(
-                                `Are you sure you want to ${actionLabel} "${store.name}"?`
-                              )
+                              await confirm({ title: `${actionLabel === 'hide' ? 'Hide' : 'Restore'} ${store.name}?`, description: `This changes whether the shop is visible in the directory.`, confirmLabel: actionLabel === 'hide' ? 'Hide shop' : 'Restore shop', destructive: actionLabel === 'hide' })
                             ) {
                               visibilityMutation.mutate({
                                 store,
@@ -181,12 +181,8 @@ export default function StoresAdminPanel() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Delete "${store.name}" permanently? This cannot be undone.`
-                              )
-                            ) {
+                          onClick={async () => {
+                            if (await confirm({ title: `Delete ${store.name}?`, description: 'This permanently removes the shop and cannot be undone.', confirmLabel: 'Delete shop', destructive: true })) {
                               deleteMutation.mutate(store.id);
                             }
                           }}

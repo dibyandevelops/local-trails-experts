@@ -17,6 +17,7 @@ import type {
   MarketplaceListingStatus,
   MarketplaceReportStatus,
 } from '@/lib/marketplace';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 
 const reasonLabel: Record<string, string> = {
   suspected_scam: 'Suspected scam',
@@ -27,6 +28,7 @@ const reasonLabel: Record<string, string> = {
 };
 
 export default function MarketplaceModerationPanel() {
+  const { confirm } = useAppFeedback();
   const queryClient = useQueryClient();
   const [editingListing, setEditingListing] = useState<MarketplaceListing | null>(null);
   const { data, isLoading, error } = useQuery({
@@ -114,7 +116,7 @@ export default function MarketplaceModerationPanel() {
                         <button type="button" disabled={isMutating} onClick={() => setEditingListing(listing)} className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-60 dark:border-slate-700">Edit</button>
                         {listing.status === 'hidden' ? <button type="button" disabled={isMutating} onClick={() => listingMutation.mutate({ id: listing.id, status: 'active' })} className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-60 dark:border-slate-700">Restore</button> : <button type="button" disabled={isMutating} onClick={() => listingMutation.mutate({ id: listing.id, status: 'hidden' })} className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-60 dark:border-slate-700">Hide</button>}
                         {listing.status !== 'sold' ? <button type="button" disabled={isMutating} onClick={() => listingMutation.mutate({ id: listing.id, status: 'sold' })} className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-60 dark:border-slate-700">Sold</button> : null}
-                        <button type="button" disabled={isMutating} onClick={() => window.confirm(`Remove "${listing.title}"?`) && listingMutation.mutate({ id: listing.id, status: 'deleted' })} className="rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-60 dark:border-rose-900 dark:text-rose-300">Delete</button>
+                        <button type="button" disabled={isMutating} onClick={async () => { if (await confirm({ title: `Delete ${listing.title}?`, description: 'This listing will be removed from the marketplace.', confirmLabel: 'Delete listing', destructive: true })) listingMutation.mutate({ id: listing.id, status: 'deleted' }); }} className="rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-60 dark:border-rose-900 dark:text-rose-300">Delete</button>
                       </div></td>
                     </tr>
                   ))}

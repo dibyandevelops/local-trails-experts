@@ -9,6 +9,7 @@ import MarketplaceListingFormDialog from '@/components/feature-components/market
 import MarketplaceOwnerPanel from '@/components/feature-components/marketplace/marketplace-owner-panel';
 import MarketplaceReportDialog from '@/components/feature-components/marketplace/marketplace-report-dialog';
 import BetaBadge from '@/components/ui/beta-badge';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 import { useMarketplace } from '@/hooks/marketplace/use-marketplace';
 import {
   marketplaceCategories,
@@ -23,6 +24,7 @@ import {
 type ListingTypeFilter = (typeof marketplaceListingTypes)[number]['value'];
 
 export default function MarketplaceClient({ initialData }: { initialData: MarketplacePageData }) {
+  const { confirm } = useAppFeedback();
   const { query, createMutation, updateMutation, statusMutation, deleteMutation, reportMutation } =
     useMarketplace(initialData);
   const data = query.data;
@@ -87,7 +89,7 @@ export default function MarketplaceClient({ initialData }: { initialData: Market
   };
 
   const updateStatus = async (listing: MarketplaceListing, status: MarketplaceListingStatus) => {
-    if (status === 'sold' && !window.confirm(`Mark "${listing.title}" as sold?`)) return;
+    if (status === 'sold' && !(await confirm({ title: `Mark ${listing.title} as sold?`, description: 'This updates the status shown on the marketplace.', confirmLabel: 'Mark as sold' }))) return;
     setActionError('');
     try {
       await statusMutation.mutateAsync({ id: listing.id, status });
@@ -97,7 +99,7 @@ export default function MarketplaceClient({ initialData }: { initialData: Market
   };
 
   const deleteListing = async (listing: MarketplaceListing) => {
-    if (!window.confirm(`Delete "${listing.title}"? This removes it from your marketplace dashboard.`)) return;
+    if (!(await confirm({ title: `Delete ${listing.title}?`, description: 'This removes it from your marketplace dashboard.', confirmLabel: 'Delete listing', destructive: true }))) return;
     setActionError('');
     try {
       await deleteMutation.mutateAsync(listing.id);

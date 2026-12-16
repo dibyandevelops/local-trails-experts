@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TrailCard } from '@/components/feature-components/trail-card';
+import AppFeedbackProvider from '@/components/app-feedback-provider';
 import type { Trail } from '@/types';
 
 const baseTrail: Trail = {
@@ -22,7 +23,7 @@ const baseTrail: Trail = {
 
 describe('TrailCard', () => {
   it('renders trail details and safety labels', () => {
-    render(<TrailCard {...baseTrail} />);
+    render(<AppFeedbackProvider><TrailCard {...baseTrail} /></AppFeedbackProvider>);
 
     expect(screen.getByText('Forest Loop')).toBeInTheDocument();
     expect(screen.getByText('Kathmandu')).toBeInTheDocument();
@@ -33,11 +34,13 @@ describe('TrailCard', () => {
   it('triggers onClick when card is clicked', () => {
     const onBeforeNavigate = vi.fn();
     render(
-      <TrailCard
-        {...baseTrail}
-        detailsHref={`/trails/${baseTrail.id}`}
-        onBeforeNavigate={onBeforeNavigate}
-      />
+      <AppFeedbackProvider>
+        <TrailCard
+          {...baseTrail}
+          detailsHref={`/trails/${baseTrail.id}`}
+          onBeforeNavigate={onBeforeNavigate}
+        />
+      </AppFeedbackProvider>
     );
 
     fireEvent.click(

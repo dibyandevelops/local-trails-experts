@@ -22,6 +22,7 @@ import { ApiPath } from '@/services/api/paths';
 import { hideTrail, unhideTrail } from '@/services/trails/trails.service';
 import { resizeImageToDataUrl } from '@/lib/image';
 import VerificationDetailsForm from '@/components/feature-components/verification-details-form';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 import { STRAVA_ENABLED } from '@/lib/feature-flags';
 import DateText from '@/components/ui/date-text';
 import ExpertRideNotesPanel from '@/components/experts/expert-ride-notes-panel';
@@ -158,6 +159,7 @@ const verificationActionIconClass =
   'flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500 text-[10px] font-black leading-none text-white dark:bg-amber-400 dark:text-slate-950';
 
 export default function ExpertProfilePage() {
+  const { confirm, notify } = useAppFeedback();
   const router = useRouter();
   const { data: currentUser = null, isLoading: loadingUser } = useCurrentUser();
   const [user, setUser] = useState<User | null>(null);
@@ -1440,9 +1442,7 @@ export default function ExpertProfilePage() {
                         <button
                           type="button"
                           onClick={async () => {
-                            const confirmed = window.confirm(
-                              `Hide trail \"${trail.name}\"? It will be hidden from the public list.`
-                            );
+                            const confirmed = await confirm({ title: `Hide ${trail.name}?`, description: 'It will be hidden from the public trail list.', confirmLabel: 'Hide trail', destructive: true });
                             if (!confirmed) return;
                             try {
                               setHidingTrailId(trail.id);
@@ -1455,7 +1455,7 @@ export default function ExpertProfilePage() {
                                 )
                               );
                             } catch (error) {
-                              alert(error instanceof Error ? error.message : 'Failed to hide trail');
+                              notify({ title: 'Could not hide trail', description: error instanceof Error ? error.message : 'Failed to hide trail', tone: 'error' });
                             } finally {
                               setHidingTrailId(null);
                             }
@@ -1481,7 +1481,7 @@ export default function ExpertProfilePage() {
                                 )
                               );
                             } catch (error) {
-                              alert(error instanceof Error ? error.message : 'Failed to unhide trail');
+                              notify({ title: 'Could not restore trail', description: error instanceof Error ? error.message : 'Failed to unhide trail', tone: 'error' });
                             } finally {
                               setUnhidingTrailId(null);
                             }

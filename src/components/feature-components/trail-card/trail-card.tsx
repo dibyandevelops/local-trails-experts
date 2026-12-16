@@ -22,6 +22,7 @@ import { getSportLabel } from '@/services/constants/sports';
 import { getDifficultyLabel, normalizeDifficulty } from '@/services/constants/difficulty';
 import TrailImagePlaceholder from '@/components/ui/trail-image-placeholder';
 import ThemedDropdown from '@/components/ui/themed-dropdown';
+import { useAppFeedback } from '@/components/app-feedback-provider';
 import { getTrailAttributionChipClass, getTrailAttributionLabel } from '@/lib/trail-attribution';
 
 export type TrailCardProps = Trail & {
@@ -81,6 +82,7 @@ const getSportIconNode = (sportType: string | null | undefined) => {
 };
 
 export const TrailCard: React.FunctionComponent<TrailCardProps> = (trail) => {
+  const { confirm } = useAppFeedback();
   const detailsHref = trail.detailsHref || `/trails/${trail.slug || trail.id}`;
   const difficulty = normalizeDifficulty(trail.difficulty);
   const [shareState, setShareState] = React.useState<'idle' | 'copied' | 'error'>('idle');
@@ -203,10 +205,8 @@ export const TrailCard: React.FunctionComponent<TrailCardProps> = (trail) => {
           {
             label: trail.deleteLoading ? 'Deleting...' : 'Delete trail',
             disabled: trail.deleteLoading || trail.hideLoading || trail.unhideLoading,
-            onSelect: () => {
-              if (
-                confirm('Are you sure you want to delete this trail? This action cannot be undone.')
-              ) {
+            onSelect: async () => {
+              if (await confirm({ title: `Delete ${trail.name}?`, description: 'This action cannot be undone.', confirmLabel: 'Delete trail', destructive: true })) {
                 trail.onDelete?.();
               }
             },
