@@ -14,6 +14,9 @@ const CollaborationRequestModal = dynamic(
   () => import('@/components/navigation/footer/collaboration-request-modal'),
   { ssr: false }
 );
+const PlatformSurveyModal = dynamic(() => import('@/components/navigation/footer/platform-survey-modal'), {
+  ssr: false,
+});
 
 function buildMailto(params: { to?: string; subject: string; body: string }) {
   const subject = encodeURIComponent(params.subject);
@@ -55,6 +58,7 @@ export default function Footer({ initialUser = null }: { initialUser?: User | nu
   const individualWhatsappLink = `https://wa.me/977${individualWhatsappNumber}`;
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [collaborationRequestOpen, setCollaborationRequestOpen] = useState(false);
+  const [platformSurveyOpen, setPlatformSurveyOpen] = useState(false);
 
   const contactHref = buildMailto({
     to: contactEmail,
@@ -92,6 +96,17 @@ export default function Footer({ initialUser = null }: { initialUser?: User | nu
           />
         </div>
       </div>
+      <div className="container mx-auto px-4 pt-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-gray-950 dark:text-white">Help shape LocoXperts</p>
+            <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">Share what riders, guides, and local organizations need in a one-minute anonymous survey.</p>
+          </div>
+          <button type="button" onClick={() => setPlatformSurveyOpen(true)} className="min-h-10 shrink-0 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-lime-300 dark:text-emerald-950 dark:hover:bg-lime-200">
+            Take the survey
+          </button>
+        </div>
+      </div>
       <div className="container mx-auto mt-4 flex flex-col gap-2 border-t border-gray-200 px-4 pt-3 text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400 md:flex-row md:items-center md:justify-between">
         <p>Reach out for collaboration, trail mapping, and weekend ride planning.</p>
         <div className="flex flex-wrap gap-2">
@@ -123,6 +138,7 @@ export default function Footer({ initialUser = null }: { initialUser?: User | nu
         onOpenChange={setCollaborationRequestOpen}
         initialUser={initialUser}
       />
+      <PlatformSurveyModal open={platformSurveyOpen} onOpenChange={setPlatformSurveyOpen} />
     </footer>
   );
 }

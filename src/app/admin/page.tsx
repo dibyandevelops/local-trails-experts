@@ -31,6 +31,7 @@ const UsersPanel = dynamic(() => import('@/components/admin/users-panel'), { loa
 const AccountSwitchAuditPanel = dynamic(() => import('@/components/admin/account-switch-audit-panel'), { loading: AdminPanelLoading });
 const MarketplaceModerationPanel = dynamic(() => import('@/components/admin/marketplace-moderation-panel'), { loading: AdminPanelLoading });
 const ResourcesAdminPanel = dynamic(() => import('@/components/admin/resources-admin-panel'), { loading: AdminPanelLoading });
+const PlatformSurveyPanel = dynamic(() => import('@/components/admin/platform-survey-panel'), { loading: AdminPanelLoading });
 
 function AdminSection({
   id,
@@ -204,6 +205,7 @@ export default function AdminPage() {
         title="Operations"
         description="Manage stores, organizations, campaigns, trail operations, moderation, and guide payout records."
       >
+        <PlatformSurveyPanel />
         <GuidedRidePayoutsPanel />
         <GuidedRidePaymentSettingsPanel />
         <StoresAdminPanel />
