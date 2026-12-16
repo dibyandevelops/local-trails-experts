@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { markPlatformSurveyCompleted } from '@/lib/platform-survey-preferences';
 
 type AudienceRole = 'rider' | 'guide' | 'organization' | 'exploring';
 type Intent = 'yes' | 'maybe' | 'not_now';
@@ -130,6 +131,7 @@ export default function PlatformSurveyModal({
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || 'Could not send your survey response.');
       setSent(true);
+      markPlatformSurveyCompleted();
       setAnswers(initialAnswers);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not send your survey response.');

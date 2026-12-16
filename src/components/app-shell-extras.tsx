@@ -15,6 +15,9 @@ const LocaleFloatingSwitcher = dynamic(() => import('@/components/i18n/locale-fl
 const AccountGettingStarted = dynamic(() => import('@/components/auth/account-getting-started'), {
   ssr: false,
 });
+const PlatformSurveyPrompt = dynamic(() => import('@/components/platform-survey-prompt'), {
+  ssr: false,
+});
 
 export default function AppShellExtras({ initialUser = null }: { initialUser?: User | null }) {
   return (
@@ -23,6 +26,7 @@ export default function AppShellExtras({ initialUser = null }: { initialUser?: U
       <ParticipantBookingsFab />
       <LocaleFloatingSwitcher />
       <AccountGettingStarted initialUser={initialUser} />
+      <PlatformSurveyPrompt />
     </>
   );
 }
