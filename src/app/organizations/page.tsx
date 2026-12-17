@@ -21,12 +21,12 @@ export default async function OrganizationsPage({
         <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-3xl font-bold text-green-800 dark:text-green-200">
-            Trail Organizations
+            Local Cycling Network
           </h1>
           <BetaBadge />
         </div>
         <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
-          Explore cycling organizations, local service providers, and trail teams active across Nepal.
+          Find bike shops, riding communities, guide operators, and trail teams across Nepal.
         </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -38,13 +38,13 @@ export default async function OrganizationsPage({
           </Link>
         </div>
       </header>
-      <nav aria-label="Filter organizations by type" className="mb-5 flex flex-wrap gap-2">
+      <nav aria-label="Filter local partners by type" className="mb-5 flex flex-wrap gap-2">
         <Link
           href="/organizations"
           aria-current={!selectedType ? 'page' : undefined}
           className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${!selectedType ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-emerald-950' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
         >
-          All organizations
+          All partners
         </Link>
         {ORGANIZATION_TYPES.map((type) => (
           <Link
@@ -116,7 +116,7 @@ export default async function OrganizationsPage({
                 href={`/organizations/${org.slug}`}
                 className="inline-flex rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800"
               >
-                View organization
+                View profile
               </Link>
             </div>
           </article>
@@ -124,7 +124,7 @@ export default async function OrganizationsPage({
       </section>
       {organizations.length === 0 && (
         <p className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-          No organizations are listed in this category yet.
+          No local partners are listed in this category yet.
         </p>
       )}
     </div>

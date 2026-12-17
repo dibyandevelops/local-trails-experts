@@ -3,20 +3,20 @@ import Link from 'next/link';
 import { BadgeCheck, CalendarDays, Wrench } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Free Organization Pilot | LocoXperts',
-  description: 'List your cycling organization, services, and one monthly promotion for free during the LocoXperts pilot.',
+  title: 'Free Local Partner Pilot | LocoXperts',
+  description: 'List your bike shop, riding community, guide service, or trail group and promote one monthly event for free during the LocoXperts pilot.',
 };
 
 const pilotFeatures = [
   {
     icon: BadgeCheck,
-    title: 'Organization profile',
+    title: 'Partner profile',
     description: 'Share your location, contact details, and cycling work. Verification is based on review, not payment.',
   },
   {
     icon: Wrench,
     title: 'Up to 3 active services',
-    description: 'Publish guided rides, bike repair, rentals, or other services your organization offers.',
+    description: 'Publish guided rides, bike repair, rentals, or other services you offer.',
   },
   {
     icon: CalendarDays,
@@ -33,17 +33,17 @@ export default function OrganizationSubscriptionLandingPage() {
           Free partner pilot
         </p>
         <h1 className="mt-5 max-w-3xl text-3xl font-black text-gray-950 sm:text-5xl dark:text-white">
-          Help local riders find your organization and services
+          Help local riders find your shop, community, or services
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-gray-600 dark:text-slate-300">
-          Organization subscriptions are free during the current pilot. Verified, active organizations can publish up to three services and promote one ride, event, or service each month. No payment is required.
+          The local partner pilot is free. Verified, active profiles can publish up to three services and promote one ride, event, or service each month. No payment is required.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/organizations/create" className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950">
-            Create an organization
+            Create a partner profile
           </Link>
           <Link href="/organizations/me" className="rounded-xl border border-emerald-300 bg-white px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-slate-950 dark:text-emerald-200">
-            Open organization dashboard
+            Manage your profile
           </Link>
         </div>
       </section>

@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
   title: 'Help & Platform Guide',
   description:
-    'Learn how to use LocoXperts for trails, local guides, events, organizations, marketplace listings, and ride support.',
+    'Learn how to use LocoXperts for trails, local guides, events, local partners, marketplace listings, and ride support.',
   alternates: { canonical: '/help' },
 };
 
@@ -78,11 +78,11 @@ const expertGuides = [
     ],
   },
   {
-    title: 'Create an organization',
+    title: 'Create a local partner profile',
     items: [
-      'Verified guides can create one organization for teams, campaigns, trail services, and local programs.',
-      'Organizations can invite members, associate trails, publish services, create campaigns, and share updates.',
-      'Use organization tools when the work is bigger than one individual guide profile.',
+      'Verified guides can create a profile for a bike shop, riding community, guide service, or trail group.',
+      'Partner profiles can invite team members, associate trails, publish services, and share updates.',
+      'Create a profile when the work represents a local business or group, not only an individual guide.',
     ],
   },
 ];
@@ -117,7 +117,7 @@ export default function HelpPage() {
       <InfoPageHero
         eyebrow="Platform help"
         title="How to use LocoXperts without guessing where to click next."
-        description="A practical guide for riders, sellers, local guides, organizations, and partners using the platform."
+        description="A practical guide for riders, sellers, local guides, and local cycling partners using the platform."
         actions={[
           { label: 'Browse trails', href: '/trails' },
           { label: 'Read FAQ', href: '/faq', variant: 'secondary' },
@@ -126,7 +126,7 @@ export default function HelpPage() {
 
       <GuideSection title="For riders" guides={riderGuides} />
       <GuideSection title="For marketplace sellers" guides={sellerGuides} />
-      <GuideSection title="For local guides and organizations" guides={expertGuides} />
+      <GuideSection title="For local guides and partners" guides={expertGuides} />
 
       <InfoCard>
         <InfoCardTitle>Still unsure?</InfoCardTitle>

@@ -49,7 +49,7 @@ const inputClass =
 const processSteps = [
   'Submit this account for guide verification.',
   'Admin reviews the guide application.',
-  'Create and own an organization after approval.',
+  'Create and manage a local partner profile after approval.',
 ];
 
 function toSlug(value: string) {
@@ -165,7 +165,7 @@ export default function CreateOrganizationForm() {
     return (
       <AccessMessage
         title="Sign in as a verified guide"
-        body="Organization creation is available only to guide accounts approved by a platform admin."
+        body="A local partner profile can be created by a guide account approved by a platform admin."
         href="/?login=1&next=%2Forganizations%2Fcreate"
         action="Sign in"
       />
@@ -180,7 +180,7 @@ export default function CreateOrganizationForm() {
     return (
       <AccessMessage
         title="Guide verification is pending"
-        body="Your guide account must be approved by an admin before you can create an organization. You can review or update your verification details from your guide dashboard."
+        body="Your guide account must be approved by an admin before you can create a local partner profile. You can review or update your verification details from your guide dashboard."
         href="/experts/me"
         action="View guide dashboard"
       />
@@ -191,23 +191,23 @@ export default function CreateOrganizationForm() {
     return (
       <AccessMessage
         title={`${createdOrganization.name} is ready`}
-        body="You are the organization owner. You can now manage its profile, team, services, programs, and trail work."
+        body="Your partner profile is ready. You can now manage its team, services, programs, and trail work."
         href="/organizations/me"
-        action="Open organization dashboard"
+        action="Manage partner profile"
       />
     );
   }
 
   if (managedOrganizationsQuery.isLoading) {
-    return <div className="mx-auto max-w-4xl px-4 py-12 text-sm text-gray-600">Checking organization ownership...</div>;
+    return <div className="mx-auto max-w-4xl px-4 py-12 text-sm text-gray-600">Checking partner profile access...</div>;
   }
   if (managedOrganizationsQuery.error) {
     return (
       <AccessMessage
-        title="Could not check organization ownership"
+        title="Could not check partner profile access"
         body={managedOrganizationsQuery.error.message}
         href="/organizations/me"
-        action="Open organization dashboard"
+        action="Manage partner profile"
       />
     );
   }
@@ -219,9 +219,9 @@ export default function CreateOrganizationForm() {
     return (
       <AccessMessage
         title={`${ownedOrganization.name} is already connected to this account`}
-        body="Each verified guide account can own one organization. Manage your existing organization from the dashboard instead of creating another one."
+        body="Each verified guide account can manage one partner profile. Manage your existing profile from the dashboard instead of creating another one."
         href="/organizations/me"
-        action="Open organization dashboard"
+        action="Manage partner profile"
       />
     );
   }
@@ -230,9 +230,9 @@ export default function CreateOrganizationForm() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <header className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 dark:border-emerald-900 dark:from-emerald-950/40 dark:to-slate-950">
         <Building2 className="h-8 w-8 text-emerald-700 dark:text-emerald-300" />
-        <h1 className="mt-4 text-3xl font-black text-gray-950 dark:text-white">Create an organization</h1>
+        <h1 className="mt-4 text-3xl font-black text-gray-950 dark:text-white">Create a local partner profile</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 dark:text-slate-300">
-          Your verified guide account will become the organization owner. Each guide may own one organization.
+          Your verified guide account will manage this partner profile. Each guide may manage one profile.
         </p>
         <Link href="/organizations/subscription" className="mt-4 inline-flex rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-slate-950 dark:text-emerald-200">
           See the Partner Plan
@@ -240,11 +240,11 @@ export default function CreateOrganizationForm() {
       </header>
 
       <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="mt-6 grid gap-4 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-2">
-        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization name<input {...register('name', { required: 'Organization name is required.' })} className={inputClass} placeholder="Kathmandu Trail Collective" />{errors.name && <span className="mt-1 block text-xs text-red-600">{errors.name.message}</span>}</label>
-        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization type<select {...register('organization_type', { required: 'Choose the closest organization type.' })} className={inputClass}><option value="">Choose a type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select>{errors.organization_type && <span className="mt-1 block text-xs text-red-600">{errors.organization_type.message}</span>}</label>
+        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Profile name<input {...register('name', { required: 'Profile name is required.' })} className={inputClass} placeholder="Kathmandu Trail Collective" />{errors.name && <span className="mt-1 block text-xs text-red-600">{errors.name.message}</span>}</label>
+        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Partner type<select {...register('organization_type', { required: 'Choose the closest profile type.' })} className={inputClass}><option value="">Choose a type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select>{errors.organization_type && <span className="mt-1 block text-xs text-red-600">{errors.organization_type.message}</span>}</label>
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Public URL slug<input {...register('slug', { required: 'Slug is required.', pattern: { value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/, message: 'Use lowercase letters, numbers, and hyphens.' } })} className={inputClass} />{errors.slug && <span className="mt-1 block text-xs text-red-600">{errors.slug.message}</span>}</label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Tagline<input {...register('tagline')} className={inputClass} placeholder="Local rides, trail care, and skills development" /></label>
-        <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">What does your organization do?<textarea rows={5} {...register('description', { required: 'Describe your organization.' })} className={inputClass} />{errors.description && <span className="mt-1 block text-xs text-red-600">{errors.description.message}</span>}</label>
+        <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">What does your business or group do?<textarea rows={5} {...register('description', { required: 'Describe your business or group.' })} className={inputClass} />{errors.description && <span className="mt-1 block text-xs text-red-600">{errors.description.message}</span>}</label>
         <div className="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950/40">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -278,7 +278,7 @@ export default function CreateOrganizationForm() {
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Country<input {...register('country')} className={inputClass} /></label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Website<input type="url" {...register('website_url')} className={inputClass} /></label>
         {mutation.error && <p className="md:col-span-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{mutation.error.message}</p>}
-        <div className="md:col-span-2 flex justify-end"><button type="submit" disabled={mutation.isPending} className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 dark:bg-emerald-500 dark:text-emerald-950">{mutation.isPending ? 'Creating...' : 'Create organization'}</button></div>
+        <div className="md:col-span-2 flex justify-end"><button type="submit" disabled={mutation.isPending} className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 dark:bg-emerald-500 dark:text-emerald-950">{mutation.isPending ? 'Creating...' : 'Create partner profile'}</button></div>
       </form>
     </div>
   );
