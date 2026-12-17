@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -1322,6 +1323,43 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   //     }));
   // };
 
+  const handleOpenRequestRide = () => {
+    if (loadingCurrentUser) {
+      setRequestMessage('Checking your account. Please try again in a second.');
+      return;
+    }
+    if (!currentUser) {
+      const next =
+        typeof window !== 'undefined'
+          ? `${window.location.pathname}${window.location.search}`
+          : `/trails/${trail?.id || ''}`;
+      window.dispatchEvent(
+        new CustomEvent('open-register', {
+          detail: {
+            message: 'Create a participant account to request a trail activity.',
+            next,
+          },
+        })
+      );
+      return;
+    }
+    if (hasRequestedTrail) {
+      setRequestMessage('You have already requested this trail.');
+      return;
+    }
+    setRequestMessage(null);
+    setRequestModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (loading || autoRequestHandledRef.current) return;
+    if (searchParams.get('request') !== 'ride') return;
+    if (loadingCurrentUser) return;
+
+    autoRequestHandledRef.current = true;
+    handleOpenRequestRide();
+  }, [loading, loadingCurrentUser, searchParams]);
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -1392,34 +1430,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     savedTrailMutation.mutate(Boolean(savedTrailState?.saved));
   };
 
-  const handleOpenRequestRide = () => {
-    if (loadingCurrentUser) {
-      setRequestMessage('Checking your account. Please try again in a second.');
-      return;
-    }
-    if (!currentUser) {
-      const next =
-        typeof window !== 'undefined'
-          ? `${window.location.pathname}${window.location.search}`
-          : `/trails/${trail.id}`;
-      window.dispatchEvent(
-        new CustomEvent('open-register', {
-          detail: {
-            message: 'Create a participant account to request a trail activity.',
-            next,
-          },
-        })
-      );
-      return;
-    }
-    if (hasRequestedTrail) {
-      setRequestMessage('You have already requested this trail.');
-      return;
-    }
-    setRequestMessage(null);
-    setRequestModalOpen(true);
-  };
-
   const handleRequestGuidedRide = (expert: NonNullable<Trail['associated_experts']>[number]) => {
     if (loadingCurrentUser) {
       showToast('One moment', 'Checking your account. Please try again shortly.', 'info');
@@ -1452,15 +1462,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     );
     handleOpenRequestRide();
   };
-
-  useEffect(() => {
-    if (autoRequestHandledRef.current) return;
-    if (searchParams.get('request') !== 'ride') return;
-    if (loadingCurrentUser) return;
-
-    autoRequestHandledRef.current = true;
-    handleOpenRequestRide();
-  }, [loadingCurrentUser, searchParams]);
 
   const handleOpenReviewModal = () => {
     if (loadingCurrentUser) {
@@ -2481,12 +2482,12 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 Trail guides, local notes, and updates connected to this route.
               </p>
             </div>
-            <a
+            <Link
               href="/ride-notes"
               className="text-xs font-bold text-emerald-800 underline underline-offset-4 hover:text-emerald-600 dark:text-lime-200 dark:hover:text-lime-100"
             >
               View all notes
-            </a>
+            </Link>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             {rideNotes.map((note) => (

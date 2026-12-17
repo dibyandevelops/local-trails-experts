@@ -23,7 +23,7 @@ type DesktopNavbarProps = {
   loadingUser: boolean;
   notificationsData?: NotificationsData;
   openGroup: string | null;
-  hoverCloseTimeout: MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  hoverCloseTimeoutRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
   accountInitial: string;
   accountActionLabel: string;
   hasOrganizationAccess: boolean;
@@ -132,7 +132,7 @@ export default function DesktopNavbar({
   loadingUser,
   notificationsData,
   openGroup,
-  hoverCloseTimeout,
+  hoverCloseTimeoutRef,
   accountInitial,
   accountActionLabel,
   hasOrganizationAccess,
@@ -149,15 +149,15 @@ export default function DesktopNavbar({
   markAllNotificationsRead,
 }: DesktopNavbarProps) {
   const clearHoverClose = () => {
-    if (hoverCloseTimeout.current) {
-      clearTimeout(hoverCloseTimeout.current);
-      hoverCloseTimeout.current = null;
+    if (hoverCloseTimeoutRef.current) {
+      clearTimeout(hoverCloseTimeoutRef.current);
+      hoverCloseTimeoutRef.current = null;
     }
   };
 
   const scheduleGroupClose = (label: string) => {
     clearHoverClose();
-    hoverCloseTimeout.current = setTimeout(() => {
+    hoverCloseTimeoutRef.current = setTimeout(() => {
       setOpenGroup((current) => (current === label ? null : current));
     }, 250);
   };

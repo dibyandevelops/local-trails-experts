@@ -309,7 +309,7 @@ export default function App() {
         ],
       },
     };
-  }, [safestReroute?.targetPoint, shouldShowRerouteGuide]);
+  }, [safestReroute, shouldShowRerouteGuide]);
 
   const progressPercent = routeMetrics.totalM
     ? Math.max(0, Math.min(100, ((routeMetrics.totalM - remainingM) / routeMetrics.totalM) * 100))
