@@ -36,9 +36,9 @@ const riderGuides = [
     ],
   },
   {
-    title: 'Join events and community rides',
+    title: 'Join upcoming events',
     items: [
-      'Browse Events or Community Rides to find upcoming ride opportunities.',
+      'Browse Events to find upcoming ride opportunities.',
       'Open the event page and review date, location, host, route notes, price, and capacity.',
       'Join free events directly or follow the payment/proof flow for paid events when required.',
       'Use event details to prepare your bike, gear, and arrival plan before the ride.',

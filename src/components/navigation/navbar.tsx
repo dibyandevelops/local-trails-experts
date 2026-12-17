@@ -255,6 +255,7 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
         item.href === '/organizations/create' &&
         (!displayUser.is_verified_expert || ownsOrganization)
       ) return false;
+      if (item.href === '/events/community/create' && displayUser.role === 'expert' && !displayUser.is_verified_expert) return false;
       if (item.requiresOrgMember && !(builderAccess?.organizations?.length)) return false;
       return true;
     }
@@ -264,6 +265,7 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
       item.href === '/organizations/create' &&
       (!displayUser.is_verified_expert || ownsOrganization)
     ) return false;
+    if (item.href === '/events/community/create' && displayUser.role === 'expert' && !displayUser.is_verified_expert) return false;
     if (item.requiresOrgMember && !(builderAccess?.organizations?.length)) return false;
     if (!item.requiresRole) return true;
     return item.requiresRole.includes(displayUser.role);

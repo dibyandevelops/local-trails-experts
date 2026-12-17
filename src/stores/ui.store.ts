@@ -11,6 +11,7 @@ type EventsFilterDraft = {
   expertise: ExpertiseLevel | '';
   expert: string;
   showUpcoming: boolean;
+  showCommunityOnly: boolean;
   userExpertise: ExpertiseLevel;
 };
 
@@ -29,6 +30,7 @@ const initialEventsFilterDraft: EventsFilterDraft = {
   expertise: '',
   expert: '',
   showUpcoming: true,
+  showCommunityOnly: false,
   userExpertise: 'beginner',
 };
 

@@ -12,7 +12,7 @@ const checklist = {
     description: 'A few easy ways to get started as a rider.',
     items: [
       { label: 'Explore trails and save routes you like', href: '/trails' },
-      { label: 'Find a community ride or upcoming event', href: '/community-rides' },
+      { label: 'Find an upcoming event', href: '/events' },
       { label: 'Ask a local guide about a trail', href: '/ride-with-experts' },
       { label: 'Update your riding preferences', href: '/participants/me' },
     ],

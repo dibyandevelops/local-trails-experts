@@ -51,6 +51,7 @@ export default function EventsPageClient() {
   const selectedExpertise = eventsFilterDraft.expertise;
   const userExpertise = eventsFilterDraft.userExpertise;
   const showOnlyUpcoming = eventsFilterDraft.showUpcoming;
+  const showCommunityOnly = eventsFilterDraft.showCommunityOnly;
   const selectedCity = eventsFilterDraft.city;
   const selectedSport = eventsFilterDraft.sport;
   const selectedExpert = eventsFilterDraft.expert;
@@ -69,6 +70,7 @@ export default function EventsPageClient() {
     const sportFromQuery = searchParams.get('sport');
     const expertiseFromQuery = searchParams.get('expertise');
     const upcomingFromQuery = searchParams.get('upcoming');
+    const communityFromQuery = searchParams.get('community');
 
     const patch: Partial<typeof eventsFilterDraft> = {};
     if (expertFromQuery !== null && expertFromQuery !== selectedExpert) {
@@ -92,6 +94,10 @@ export default function EventsPageClient() {
         patch.showUpcoming = parsedUpcoming;
       }
     }
+    const parsedCommunity = communityFromQuery === 'true';
+    if (communityFromQuery !== null && parsedCommunity !== showCommunityOnly) {
+      patch.showCommunityOnly = parsedCommunity;
+    }
     if (Object.keys(patch).length > 0) {
       setEventsFilterDraft(patch);
     }
@@ -106,6 +112,7 @@ export default function EventsPageClient() {
     selectedSport,
     selectedExpertise,
     showOnlyUpcoming,
+    showCommunityOnly,
     eventsFilterDraft,
     setEventsFilterDraft,
   ]);
@@ -118,6 +125,7 @@ export default function EventsPageClient() {
     if (selectedSport) params.set('sport', selectedSport);
     if (selectedExpertise) params.set('expertise', selectedExpertise);
     if (showOnlyUpcoming) params.set('upcoming', 'true');
+    if (showCommunityOnly) params.set('community', 'true');
 
     const query = params.toString();
     if (query === lastSyncedQuery.current) {
@@ -133,6 +141,7 @@ export default function EventsPageClient() {
     selectedSport,
     selectedExpertise,
     showOnlyUpcoming,
+    showCommunityOnly,
     router,
   ]);
 
@@ -143,6 +152,7 @@ export default function EventsPageClient() {
       sport: selectedSport,
       expert: selectedExpert,
       upcoming: showOnlyUpcoming,
+      community: showCommunityOnly,
     }),
     queryFn: ({ signal }) =>
       fetchEvents(
@@ -152,6 +162,7 @@ export default function EventsPageClient() {
           sport: selectedSport,
           expert: selectedExpert,
           upcoming: showOnlyUpcoming,
+          community: showCommunityOnly,
         },
         signal
       ),
@@ -336,16 +347,13 @@ export default function EventsPageClient() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [catalogEvents]);
 
-  const eventsByExpertise = expertiseLevels.reduce((acc, level) => {
-    acc[level] = events.filter((event) => event.required_expertise === level);
-    return acc;
-  }, {} as Record<ExpertiseLevel, Event[]>);
   const activeFilterCount = [
     selectedExpertise,
     selectedCity.trim(),
     selectedSport,
     selectedExpert,
     showOnlyUpcoming ? 'upcoming' : '',
+    showCommunityOnly ? 'community' : '',
   ].filter(Boolean).length;
   const controlClass =
     'min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:ring-emerald-950';
@@ -371,6 +379,14 @@ export default function EventsPageClient() {
           <p className="mt-3 max-w-2xl text-sm leading-7 text-gray-600 dark:text-gray-300 md:text-base">
             Browse upcoming rides, trainings, and community sessions. Filter by sport, city, expertise, or guide host.
           </p>
+          {(currentUser?.role === 'admin' || (currentUser?.role === 'expert' && currentUser.is_verified_expert)) && (
+            <Link
+              href="/events/community/create"
+              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-emerald-700 px-5 py-2 text-sm font-bold text-white transition hover:bg-emerald-800 dark:bg-lime-300 dark:text-emerald-950 dark:hover:bg-lime-200"
+            >
+              Create Community Event
+            </Link>
+          )}
         </div>
       </section>
 
@@ -396,6 +412,7 @@ export default function EventsPageClient() {
                   sport: '',
                   expert: '',
                   showUpcoming: false,
+                  showCommunityOnly: false,
                 })
               }
               className="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-700 transition hover:bg-gray-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
@@ -441,7 +458,7 @@ export default function EventsPageClient() {
             </div>
           </div>
         )}
-        <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label className={labelClass}>Your Expertise Level</label>
             <select
@@ -495,7 +512,7 @@ export default function EventsPageClient() {
               ))}
             </datalist>
           </div>
-          <div className="flex items-end rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/35">
+          <div className="flex flex-col justify-end gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/35">
             <label className="flex items-center">
               <input
                 type="checkbox"
@@ -507,6 +524,17 @@ export default function EventsPageClient() {
               />
               <span className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
                 Show only upcoming events
+              </span>
+            </label>
+            <label className="flex items-center">
+              <input
+                type="checkbox"
+                checked={showCommunityOnly}
+                onChange={(e) => setEventsFilterDraft({ showCommunityOnly: e.target.checked })}
+                className="mr-2"
+              />
+              <span className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
+                Community events only
               </span>
             </label>
           </div>
@@ -549,124 +577,41 @@ export default function EventsPageClient() {
 
       {loading ? (
         <EventsGridSkeleton />
+      ) : events.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-emerald-300 bg-emerald-50/70 px-5 py-12 text-center dark:border-emerald-900/70 dark:bg-emerald-950/20">
+          <p className="text-lg font-black text-gray-950 dark:text-white">No events found</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-600 dark:text-slate-300">
+            Try clearing filters or choosing a broader city/activity.
+          </p>
+        </div>
       ) : (
-        <>
-          {selectedExpertise ? (
-            <div>
-              <h2 className="mb-5 text-2xl font-black capitalize text-gray-950 dark:text-white">
-                {selectedExpertise} Events
-              </h2>
-              {events.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-emerald-300 bg-emerald-50/70 px-5 py-12 text-center dark:border-emerald-900/70 dark:bg-emerald-950/20">
-                  <p className="text-lg font-black text-gray-950 dark:text-white">No events found</p>
-                  <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
-                    Try another expertise level or clear filters.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  {events.map((event) => (
-                    <EventCard
-                      key={event.id}
-                      event={event}
-                      onJoin={() => handleJoinEvent(event)}
-                      onEdit={() => router.push(`/events/create?mode=edit&id=${event.id}`)}
-                      onLeave={() => handleLeaveEvent(event.id)}
-                      onCancel={() => handleCancelEvent(event.id)}
-                      canJoin={
-                        !isPastEvent(event.event_date) &&
-                        event.current_participants < event.max_participants &&
-                        !joinedEventIds.has(event.id)
-                      }
-                      isPastEvent={isPastEvent(event.event_date)}
-                      hasJoined={joinedEventIds.has(event.id)}
-                      isAdminOrExpert={
-                        currentUser?.role === 'admin' ||
-                        currentUser?.role === 'expert'
-                      }
-                      canEdit={
-                        currentUser?.role === 'expert' &&
-                        currentUser?.id === event.host_user_id
-                      }
-                      canConfirmPayment={
-                        joinedEventIds.has(event.id) &&
-                        !isPastEvent(event.event_date) &&
-                        Number(event.price_npr || 0) > 0 &&
-                        !paidEventIds.has(event.id)
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-8 sm:space-y-10">
-              {expertiseLevels.map((level) => {
-                const levelEvents = eventsByExpertise[level];
-                if (levelEvents.length === 0) return null;
-
-                return (
-                  <section key={level} className="space-y-4">
-                    <div className="flex flex-wrap items-end justify-between gap-2 border-b border-emerald-200 pb-3 dark:border-emerald-900/60">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
-                          {level}
-                        </p>
-                        <h2 className="mt-1 text-2xl font-black capitalize text-gray-950 dark:text-white">
-                          {level} Events
-                        </h2>
-                      </div>
-                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100">
-                        {levelEvents.length} event{levelEvents.length === 1 ? '' : 's'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                      {levelEvents.map((event) => (
-                        <EventCard
-                          key={event.id}
-                          event={event}
-                          onJoin={() => handleJoinEvent(event)}
-                          onEdit={() => router.push(`/events/create?mode=edit&id=${event.id}`)}
-                          onLeave={() => handleLeaveEvent(event.id)}
-                          onCancel={() => handleCancelEvent(event.id)}
-                          canJoin={
-                            !isPastEvent(event.event_date) &&
-                            event.current_participants < event.max_participants &&
-                            !joinedEventIds.has(event.id)
-                          }
-                          isPastEvent={isPastEvent(event.event_date)}
-                          hasJoined={joinedEventIds.has(event.id)}
-                          isAdminOrExpert={
-                            currentUser?.role === 'admin' ||
-                            currentUser?.role === 'expert'
-                          }
-                          canEdit={
-                            currentUser?.role === 'expert' &&
-                            currentUser?.id === event.host_user_id
-                          }
-                          canConfirmPayment={
-                            joinedEventIds.has(event.id) &&
-                            !isPastEvent(event.event_date) &&
-                            Number(event.price_npr || 0) > 0 &&
-                            !paidEventIds.has(event.id)
-                          }
-                        />
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
-              {events.length === 0 && (
-                <div className="rounded-3xl border border-dashed border-emerald-300 bg-emerald-50/70 px-5 py-12 text-center dark:border-emerald-900/70 dark:bg-emerald-950/20">
-                  <p className="text-lg font-black text-gray-950 dark:text-white">No events found</p>
-                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-600 dark:text-slate-300">
-                    Try clearing filters or choosing a broader city/activity.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {events.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              onJoin={() => handleJoinEvent(event)}
+              onEdit={() => router.push(`/events/create?mode=edit&id=${event.id}`)}
+              onLeave={() => handleLeaveEvent(event.id)}
+              onCancel={() => handleCancelEvent(event.id)}
+              canJoin={
+                !isPastEvent(event.event_date) &&
+                event.current_participants < event.max_participants &&
+                !joinedEventIds.has(event.id)
+              }
+              isPastEvent={isPastEvent(event.event_date)}
+              hasJoined={joinedEventIds.has(event.id)}
+              isAdminOrExpert={currentUser?.role === 'admin' || currentUser?.role === 'expert'}
+              canEdit={currentUser?.role === 'expert' && currentUser?.id === event.host_user_id}
+              canConfirmPayment={
+                joinedEventIds.has(event.id) &&
+                !isPastEvent(event.event_date) &&
+                Number(event.price_npr || 0) > 0 &&
+                !paidEventIds.has(event.id)
+              }
+            />
+          ))}
+        </div>
       )}
 
       <Dialog.Root
