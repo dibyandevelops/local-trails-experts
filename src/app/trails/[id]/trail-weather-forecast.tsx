@@ -1,6 +1,6 @@
 'use client';
 
-import * as React from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 type WeatherForecastProps = {
   latitude: number | string | null | undefined;
@@ -59,8 +59,6 @@ function getTrailCondition(code: number, rain: number, wind: number) {
 }
 
 export default function TrailWeatherForecast({ latitude, longitude }: WeatherForecastProps) {
-  const [forecast, setForecast] = React.useState<ForecastResponse | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
   const numericLatitude = latitude === null || latitude === undefined ? Number.NaN : Number(latitude);
   const numericLongitude = longitude === null || longitude === undefined ? Number.NaN : Number(longitude);
   const coordinates =
@@ -74,28 +72,26 @@ export default function TrailWeatherForecast({ latitude, longitude }: WeatherFor
     ? { latitude: numericLatitude, longitude: numericLongitude }
     : null;
 
-  React.useEffect(() => {
-    if (!validCoordinates) return;
-    const controller = new AbortController();
-    setForecast(null);
-    setError(null);
-
-    fetch(`/api/weather/forecast?latitude=${encodeURIComponent(validCoordinates.latitude)}&longitude=${encodeURIComponent(validCoordinates.longitude)}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const data = (await response.json()) as ForecastResponse & { error?: string };
-        if (!response.ok) throw new Error(data.error || 'Weather unavailable.');
-        return data;
-      })
-      .then(setForecast)
-      .catch((requestError: unknown) => {
-        if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
-        setError(requestError instanceof Error ? requestError.message : 'Weather unavailable.');
+  const forecastQuery = useQuery({
+    queryKey: ['trail-weather-forecast', validCoordinates?.latitude, validCoordinates?.longitude],
+    queryFn: async ({ signal }) => {
+      if (!validCoordinates) throw new Error('Trail coordinates are unavailable.');
+      const params = new URLSearchParams({
+        latitude: String(validCoordinates.latitude),
+        longitude: String(validCoordinates.longitude),
       });
-
-    return () => controller.abort();
-  }, [validCoordinates?.latitude, validCoordinates?.longitude]);
+      const response = await fetch(`/api/weather/forecast?${params.toString()}`, { signal });
+      const data = (await response.json()) as ForecastResponse & { error?: string };
+      if (!response.ok) throw new Error(data.error || 'Weather unavailable.');
+      return data;
+    },
+    enabled: Boolean(validCoordinates),
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+  const forecast = forecastQuery.data || null;
+  const error = forecastQuery.error instanceof Error ? forecastQuery.error.message : null;
 
   if (!validCoordinates) return null;
 
@@ -123,7 +119,7 @@ export default function TrailWeatherForecast({ latitude, longitude }: WeatherFor
         </div>
       )}
       {error && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">{error}</p>}
-      {!forecast && !error && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">Loading forecast...</p>}
+      {forecastQuery.isPending && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">Loading forecast...</p>}
       {forecast && days.length > 0 && (
         <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Weather forecast</p>

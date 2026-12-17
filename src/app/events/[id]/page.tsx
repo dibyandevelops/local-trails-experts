@@ -3,14 +3,29 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import type { Booking, Event } from '@/types';
+import type { Event } from '@/types';
 import DateText from '@/components/ui/date-text';
 import Link from 'next/link';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { getSportLabel } from '@/services/constants/sports';
 import { getDifficultyLabel } from '@/services/constants/difficulty';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { cancelEvent, leaveEvent } from '@/services/events/events.service';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { cancelEvent, fetchEventById, leaveEvent } from '@/services/events/events.service';
+import {
+  cancelEventBooking,
+  createEventBooking,
+  fetchEventBooking,
+  fetchEventPaymentReviews,
+  fetchGuidedRidePaymentInfo,
+  initiateEventEsewaPayment,
+  migrateLegacyEventBooking,
+  requestEventBookingPayment,
+  reviewEventPayment,
+  submitEventPaymentProof,
+  updateEventPaymentQr,
+  type EventDetailBooking,
+  type EventPaymentReview,
+} from '@/services/events/event-detail.service';
 import { QUERY_KEYS } from '@/services/constants/query-keys';
 import { ESEWA_ENABLED } from '@/lib/feature-flags';
 import { resizeImageToDataUrl } from '@/lib/image';
@@ -98,67 +113,52 @@ export default function EventDetailPage() {
   const searchParams = useSearchParams();
   const params = useParams<{ id: string }>();
   const eventId = params?.id;
-  const [event, setEvent] = useState<Event | null>(null);
   const { data: user = null } = useCurrentUser();
-  const [booking, setBooking] = useState<
-    (Booking & {
-      payment_status?: string | null;
-      refund_status?: string | null;
-      refund_reference?: string | null;
-      proof_submitted_at?: string | null;
-      proof_image_url?: string | null;
-      transaction_reference?: string | null;
-      payment_provider?: string | null;
-      review_note?: string | null;
-      guided_ride_request_id?: string | null;
-    }) | null
-  >(null);
-  const [guidedRidePaymentInfo, setGuidedRidePaymentInfo] = useState<{ qr_image_url: string; payment_note: string } | null>(null);
-  const [legacyJoined, setLegacyJoined] = useState(false);
-  const [reviewBookings, setReviewBookings] = useState<
-    Array<{
-      booking_id: string;
-      booking_status: string;
-      refund_status: string | null;
-      refund_reference: string | null;
-      participant_name: string | null;
-      participant_email: string;
-      participant_phone: string | null;
-      participant_city: string | null;
-      total_price_npr: number;
-      payment_id: string | null;
-      payment_provider: string | null;
-      payment_status: string | null;
-      transaction_uuid: string | null;
-      gateway_status: string | null;
-      paid_at: string | null;
-      transaction_reference: string | null;
-      proof_image_url: string | null;
-      proof_submitted_at: string | null;
-      review_note: string | null;
-      verified_at: string | null;
-    }>
-  >([]);
+  const eventQuery = useQuery<Event>({
+    queryKey: QUERY_KEYS.events.byId(eventId),
+    queryFn: ({ signal }) => fetchEventById(eventId as string, signal),
+    enabled: Boolean(eventId),
+    retry: false,
+  });
+  const event = eventQuery.data || null;
+  const eventBookingQueryKey = ['event-booking', eventId || '', user?.id || ''] as const;
+  const bookingQuery = useQuery({
+    queryKey: eventBookingQueryKey,
+    queryFn: ({ signal }) => fetchEventBooking(eventId as string, signal),
+    enabled: Boolean(eventId && user?.role === 'participant'),
+    refetchOnWindowFocus: false,
+  });
+  const booking: EventDetailBooking | null = bookingQuery.data?.booking || null;
+  const legacyJoined = Boolean(bookingQuery.data?.legacy_joined);
+  const guidedRidePaymentQuery = useQuery({
+    queryKey: ['guided-ride-payment-info', booking?.guided_ride_request_id || ''],
+    queryFn: ({ signal }) => fetchGuidedRidePaymentInfo(booking?.guided_ride_request_id as string, signal),
+    enabled: Boolean(
+      booking?.guided_ride_request_id &&
+      booking.payment_status !== 'paid' &&
+      booking.status !== 'cancelled'
+    ),
+    staleTime: 5 * 60 * 1000,
+  });
+  const guidedRidePaymentInfo = guidedRidePaymentQuery.data || null;
   const [paymentActionStatus, setPaymentActionStatus] = useState<string | null>(null);
   const [reviewActionStatus, setReviewActionStatus] = useState<string | null>(null);
-  const [startingPayment, setStartingPayment] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentRiskAcknowledged, setPaymentRiskAcknowledged] = useState(false);
   const [transactionReference, setTransactionReference] = useState('');
   const [paymentProofImage, setPaymentProofImage] = useState<string | null>(null);
-  const [submittingProof, setSubmittingProof] = useState(false);
-  const [reviewingPaymentId, setReviewingPaymentId] = useState<string | null>(null);
-  const [requestingPaymentBookingId, setRequestingPaymentBookingId] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [actionStatus, setActionStatus] = useState<string | null>(null);
   const [showCancelBookingModal, setShowCancelBookingModal] = useState(false);
   const [imagePreview, setImagePreview] = useState<{ src: string; alt: string } | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrDraftImage, setQrDraftImage] = useState<string | null>(null);
-  const [savingQr, setSavingQr] = useState(false);
   const [showEditEventModal, setShowEditEventModal] = useState(false);
-  const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
+  const loading = Boolean(eventId) && eventQuery.isPending;
+  const paymentStatusMessage = paymentActionStatus || (
+    guidedRidePaymentQuery.error instanceof Error ? guidedRidePaymentQuery.error.message : null
+  );
   const canCancel =
     user?.role === 'admin' || (user?.role === 'expert' && user?.id === event?.host_user_id);
   const canManageEventQr = canCancel && !event?.is_guided_ride_event;
@@ -174,6 +174,14 @@ export default function EventDetailPage() {
     booking?.payment_status !== 'paid' &&
     Number(booking?.total_price_npr || 0) > 0;
   const canReviewPayments = Boolean(canCancel);
+  const reviewBookingsQueryKey = ['event-payment-reviews', eventId || ''] as const;
+  const reviewBookingsQuery = useQuery<EventPaymentReview[]>({
+    queryKey: reviewBookingsQueryKey,
+    queryFn: ({ signal }) => fetchEventPaymentReviews(eventId as string, signal),
+    enabled: Boolean(eventId && canReviewPayments),
+    refetchOnWindowFocus: false,
+  });
+  const reviewBookings = reviewBookingsQuery.data || [];
   const isEventCancelled = event?.status === 'cancelled';
   const manualPaymentQrUrl = booking?.guided_ride_request_id
     ? guidedRidePaymentInfo?.qr_image_url || null
@@ -245,37 +253,25 @@ export default function EventDetailPage() {
 
   const refreshBooking = useCallback(async () => {
     if (!eventId || !user || user.role !== 'participant') return;
-    const res = await fetch(`/api/events/${eventId}/bookings`, { cache: 'no-store' });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.error || 'Failed to refresh booking.');
-    setBooking(data.booking || null);
-    setLegacyJoined(Boolean(data.legacy_joined));
-  }, [eventId, user]);
+    const result = await bookingQuery.refetch();
+    if (result.error) throw result.error;
+  }, [eventId, user?.role, bookingQuery.refetch]);
 
   const refreshReviewBookings = useCallback(async () => {
     if (!eventId || !canReviewPayments) return;
-    const res = await fetch(`/api/events/${eventId}/bookings/review`, { cache: 'no-store' });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.error || 'Failed to refresh payment status.');
-    setReviewBookings(data.bookings || []);
-  }, [eventId, canReviewPayments]);
+    const result = await reviewBookingsQuery.refetch();
+    if (result.error) throw result.error;
+  }, [eventId, canReviewPayments, reviewBookingsQuery.refetch]);
 
   const refreshEventAndBooking = useCallback(async () => {
     if (!eventId) return;
-    const [eventRes, bookingRes] = await Promise.all([
-      fetch(`/api/events/${eventId}`),
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.events.byId(eventId) }),
       user?.role === 'participant'
-        ? fetch(`/api/events/${eventId}/bookings`)
-        : Promise.resolve(null),
+        ? queryClient.invalidateQueries({ queryKey: eventBookingQueryKey })
+        : Promise.resolve(),
     ]);
-    const eventData = await eventRes.json().catch(() => ({}));
-    setEvent(eventData.event || null);
-    if (bookingRes) {
-      const bookingData = await bookingRes.json().catch(() => ({}));
-      setBooking(bookingData.booking || null);
-      setLegacyJoined(Boolean(bookingData.legacy_joined));
-    }
-  }, [eventId, user?.role]);
+  }, [eventId, user?.role, queryClient, eventBookingQueryKey]);
 
   const cancelMutation = useMutation({
     mutationFn: (id: string) => cancelEvent(id),
@@ -299,18 +295,7 @@ export default function EventDetailPage() {
       if (isEventFull) {
         throw new Error('This event is full.');
       }
-      const res = await fetch(`/api/events/${id}/bookings`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          spots: 1,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to join event.');
-      }
-      return data;
+      return createEventBooking(id);
     },
     onSuccess: async () => {
       await refreshEventAndBooking();
@@ -330,16 +315,7 @@ export default function EventDetailPage() {
   });
 
   const cancelBookingMutation = useMutation({
-    mutationFn: async (bookingId: string) => {
-      const res = await fetch(`/api/bookings/${bookingId}/cancel`, {
-        method: 'POST',
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to cancel booking.');
-      }
-      return data as { refund_npr?: number };
-    },
+    mutationFn: cancelEventBooking,
     onSuccess: async (data) => {
       await refreshEventAndBooking();
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.events.list() });
@@ -370,14 +346,7 @@ export default function EventDetailPage() {
   });
 
   const migrateLegacyJoinMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/events/${id}/bookings/migrate`, { method: 'POST' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to enable payment for this event.');
-      }
-      return data;
-    },
+    mutationFn: migrateLegacyEventBooking,
     onSuccess: async () => {
       await refreshEventAndBooking();
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.events.list() });
@@ -392,69 +361,23 @@ export default function EventDetailPage() {
     },
   });
 
-  useEffect(() => {
-    if (!eventId) return;
-    const fetchEvent = async () => {
-      try {
-        const res = await fetch(`/api/events/${eventId}`);
-        const data = await res.json();
-        if (!res.ok) {
-          setEvent(null);
-          return;
-        }
-        setEvent(data.event || null);
-      } catch (error) {
-        console.error('Error loading event', error);
-        setEvent(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEvent();
-  }, [eventId]);
+  const esewaPaymentMutation = useMutation({ mutationFn: initiateEventEsewaPayment });
+  const paymentProofMutation = useMutation({ mutationFn: submitEventPaymentProof });
+  const paymentReviewMutation = useMutation({ mutationFn: reviewEventPayment });
+  const paymentReminderMutation = useMutation({
+    mutationFn: ({ eventId: requestedEventId, bookingId }: { eventId: string; bookingId: string }) =>
+      requestEventBookingPayment(requestedEventId, bookingId),
+  });
+  const updateQrMutation = useMutation({
+    mutationFn: ({ id, image }: { id: string; image: string }) => updateEventPaymentQr(id, image),
+  });
+  const startingPayment = esewaPaymentMutation.isPending;
+  const submittingProof = paymentProofMutation.isPending;
+  const savingQr = updateQrMutation.isPending;
 
   useEffect(() => {
     setActionStatus(null);
   }, [eventId]);
-
-  useEffect(() => {
-    if (!eventId || !user || user.role !== 'participant') return;
-    const fetchBooking = async () => {
-      try {
-        await refreshBooking();
-      } catch {
-        setBooking(null);
-        setLegacyJoined(false);
-      }
-    };
-    fetchBooking();
-  }, [eventId, user, refreshBooking]);
-
-  useEffect(() => {
-    const guidedRideRequestId = booking?.guided_ride_request_id;
-    if (!guidedRideRequestId || booking?.payment_status === 'paid' || booking?.status === 'cancelled') {
-      setGuidedRidePaymentInfo(null);
-      return;
-    }
-    let active = true;
-    fetch(`/api/participants/me/guided-rides/${guidedRideRequestId}/payment-info`, { cache: 'no-store' })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data?.error || 'Could not load LocoXperts payment QR.');
-        return data.payment;
-      })
-      .then((payment) => {
-        if (active) setGuidedRidePaymentInfo({ qr_image_url: payment.qr_image_url, payment_note: payment.payment_note });
-      })
-      .catch((error) => {
-        if (active) {
-          setGuidedRidePaymentInfo(null);
-          setPaymentActionStatus(error instanceof Error ? error.message : 'Could not load LocoXperts payment QR.');
-        }
-      });
-    return () => { active = false; };
-  }, [booking?.guided_ride_request_id, booking?.payment_status, booking?.status]);
 
   useEffect(() => {
     if (!eventId || !user || user.role !== 'participant') return;
@@ -492,18 +415,6 @@ export default function EventDetailPage() {
     setTransactionReference(booking?.transaction_reference || '');
     setPaymentProofImage(booking?.proof_image_url || null);
   }, [showPaymentModal, booking?.transaction_reference, booking?.proof_image_url]);
-
-  useEffect(() => {
-    if (!eventId || !canReviewPayments) return;
-    const fetchReviewBookings = async () => {
-      try {
-        await refreshReviewBookings();
-      } catch {
-        setReviewBookings([]);
-      }
-    };
-    fetchReviewBookings();
-  }, [eventId, canReviewPayments, refreshReviewBookings]);
 
   if (loading) {
     return (
@@ -546,20 +457,10 @@ export default function EventDetailPage() {
       return;
     }
     try {
-      setStartingPayment(true);
       setPaymentActionStatus(null);
-      const response = await fetch('/api/payments/esewa/initiate', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ booking_id: booking.id }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.error || 'Unable to start eSewa payment.');
-      }
-
-      const checkoutUrl = String(data?.checkout_url || '').trim();
-      const fields = data?.fields as Record<string, string>;
+      const data = await esewaPaymentMutation.mutateAsync(booking.id);
+      const checkoutUrl = String(data.checkout_url || '').trim();
+      const fields = data.fields;
       if (!checkoutUrl || !fields || typeof fields !== 'object') {
         throw new Error('Invalid eSewa checkout payload.');
       }
@@ -580,8 +481,6 @@ export default function EventDetailPage() {
       setPaymentActionStatus(
         error instanceof Error ? error.message : 'Unable to start payment.'
       );
-    } finally {
-      setStartingPayment(false);
     }
   };
 
@@ -599,19 +498,11 @@ export default function EventDetailPage() {
       return false;
     }
     try {
-      setSubmittingProof(true);
-      const res = await fetch(`/api/bookings/${booking.id}/payment-proof`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          transaction_reference: transactionReference.trim(),
-          proof_image_url: paymentProofImage,
-        }),
+      await paymentProofMutation.mutateAsync({
+        bookingId: booking.id,
+        transaction_reference: transactionReference.trim(),
+        proof_image_url: paymentProofImage,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to submit payment proof.');
-      }
       setPaymentActionStatus(
         booking.guided_ride_request_id
           ? 'Payment proof submitted. Your guide will verify it before the ride is confirmed.'
@@ -624,8 +515,6 @@ export default function EventDetailPage() {
         error instanceof Error ? error.message : 'Failed to submit payment proof.'
       );
       return false;
-    } finally {
-      setSubmittingProof(false);
     }
   };
 
@@ -634,40 +523,25 @@ export default function EventDetailPage() {
     action: 'approve' | 'reject'
   ) => {
     try {
-      setReviewingPaymentId(paymentId);
-      const res = await fetch(`/api/payments/${paymentId}/review`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          action,
-          review_note:
-            action === 'approve'
-              ? 'Payment proof verified manually.'
-              : 'Payment proof rejected. Please re-submit with clear screenshot.',
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to review payment.');
-      }
+      const data = await paymentReviewMutation.mutateAsync({ paymentId, action });
       const approved = action === 'approve';
-      const changedAt = data?.payment?.paid_at || data?.payment?.verified_at || new Date().toISOString();
-      setReviewBookings((current) => current.map((item) =>
-        item.payment_id === paymentId
-          ? {
-              ...item,
-              payment_status: approved ? 'paid' : 'failed',
-              booking_status: approved ? 'confirmed' : 'pending',
-              paid_at: approved ? changedAt : item.paid_at,
-            }
-          : item
-      ));
+      const changedAt = data.payment?.paid_at || data.payment?.verified_at || new Date().toISOString();
+      queryClient.setQueryData<EventPaymentReview[]>(reviewBookingsQueryKey, (current = []) =>
+        current.map((item) =>
+          item.payment_id === paymentId
+            ? {
+                ...item,
+                payment_status: approved ? 'paid' : 'failed',
+                booking_status: approved ? 'confirmed' : 'pending',
+                paid_at: approved ? changedAt : item.paid_at,
+              }
+            : item
+        )
+      );
       setReviewActionStatus(approved ? 'Payment verified. Booking confirmed.' : 'Payment proof declined.');
       await Promise.all([refreshReviewBookings(), refreshBooking()]);
     } catch (error) {
       notify({ title: 'Could not review payment', description: error instanceof Error ? error.message : 'Failed to review payment.', tone: 'error' });
-    } finally {
-      setReviewingPaymentId(null);
     }
   };
 
@@ -675,16 +549,7 @@ export default function EventDetailPage() {
     if (!eventId) return;
     try {
       setReviewActionStatus(null);
-      setRequestingPaymentBookingId(bookingId);
-      const res = await fetch(`/api/events/${eventId}/bookings/request-payment`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ booking_id: bookingId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to send payment request.');
-      }
+      const data = await paymentReminderMutation.mutateAsync({ eventId, bookingId });
       setReviewActionStatus(
         data?.skipped
           ? 'Payment reminder was already sent recently.'
@@ -694,8 +559,6 @@ export default function EventDetailPage() {
       setReviewActionStatus(
         error instanceof Error ? error.message : 'Failed to send payment request.'
       );
-    } finally {
-      setRequestingPaymentBookingId(null);
     }
   };
 
@@ -703,24 +566,13 @@ export default function EventDetailPage() {
     if (!eventId || !qrDraftImage) return;
     try {
       setActionStatus(null);
-      setSavingQr(true);
-      const response = await fetch(`/api/events/${eventId}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ qr_image_url: qrDraftImage }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.error || 'Failed to upload QR.');
-      }
+      await updateQrMutation.mutateAsync({ id: eventId, image: qrDraftImage });
       await refreshEventAndBooking();
       setActionStatus(event?.qr_image_url ? 'QR updated successfully.' : 'QR uploaded successfully.');
       setShowQrModal(false);
       setQrDraftImage(null);
     } catch (error) {
       setActionStatus(error instanceof Error ? error.message : 'Failed to upload QR.');
-    } finally {
-      setSavingQr(false);
     }
   };
 
@@ -1306,8 +1158,8 @@ export default function EventDetailPage() {
                     </button>
                   </div>
                 )}
-                {paymentActionStatus && (
-                  <p className="text-xs text-gray-700 dark:text-slate-200">{paymentActionStatus}</p>
+                {paymentStatusMessage && (
+                  <p className="text-xs text-gray-700 dark:text-slate-200">{paymentStatusMessage}</p>
                 )}
               </div>
             )}
@@ -1456,12 +1308,14 @@ export default function EventDetailPage() {
                                 type="button"
                                 disabled={
                                   !canRequestPayment ||
-                                  requestingPaymentBookingId === item.booking_id
+                                  paymentReminderMutation.isPending &&
+                                  paymentReminderMutation.variables?.bookingId === item.booking_id
                                 }
                                 onClick={() => requestPaymentReminder(item.booking_id)}
                                 className="rounded-xl border border-emerald-300 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-700 dark:text-emerald-100 dark:hover:bg-emerald-900/40"
                               >
-                                {requestingPaymentBookingId === item.booking_id
+                                {paymentReminderMutation.isPending &&
+                                paymentReminderMutation.variables?.bookingId === item.booking_id
                                   ? 'Sending...'
                                   : 'Request Payment'}
                               </button>
@@ -1486,7 +1340,7 @@ export default function EventDetailPage() {
                                   <>
                                     <button
                                       type="button"
-                                      disabled={reviewingPaymentId === item.payment_id}
+                                      disabled={paymentReviewMutation.isPending && paymentReviewMutation.variables?.paymentId === item.payment_id}
                                       onClick={() =>
                                         reviewPaymentProof(item.payment_id as string, 'approve')
                                       }
@@ -1496,7 +1350,7 @@ export default function EventDetailPage() {
                                     </button>
                                     <button
                                       type="button"
-                                      disabled={reviewingPaymentId === item.payment_id}
+                                      disabled={paymentReviewMutation.isPending && paymentReviewMutation.variables?.paymentId === item.payment_id}
                                       onClick={() =>
                                         reviewPaymentProof(item.payment_id as string, 'reject')
                                       }
@@ -1710,8 +1564,8 @@ export default function EventDetailPage() {
                     : 'Submit Screenshot'}
               </button>
             </div>
-            {paymentActionStatus && (
-              <p className="mt-3 text-xs text-gray-700 dark:text-slate-200">{paymentActionStatus}</p>
+            {paymentStatusMessage && (
+              <p className="mt-3 text-xs text-gray-700 dark:text-slate-200">{paymentStatusMessage}</p>
             )}
           </div>
         </div>

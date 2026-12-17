@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getDifficultyLabel } from '@/services/constants/difficulty';
 import { getSportLabel } from '@/services/constants/sports';
 
@@ -80,38 +81,31 @@ async function fetchMatchingTrails(query: string, signal: AbortSignal) {
 function useHomeTrailAutocomplete(query: string) {
   const trimmedQuery = query.trim();
   const enabled = trimmedQuery.length >= AUTOCOMPLETE_MIN_LENGTH;
-  const [matchingTrails, setMatchingTrails] = useState<HomeTrailSearchResult[]>([]);
-  const [isFetching, setIsFetching] = useState(false);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
 
   useEffect(() => {
-    if (!enabled) {
-      setMatchingTrails([]);
-      setIsFetching(false);
-      return;
-    }
+    const timeoutId = window.setTimeout(
+      () => setDebouncedQuery(trimmedQuery),
+      AUTOCOMPLETE_DEBOUNCE_MS
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [trimmedQuery]);
 
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(async () => {
-      setIsFetching(true);
-      try {
-        const trails = await fetchMatchingTrails(trimmedQuery, controller.signal);
-        setMatchingTrails(trails);
-      } catch (error) {
-        if ((error as DOMException)?.name !== 'AbortError') {
-          setMatchingTrails([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) setIsFetching(false);
-      }
-    }, AUTOCOMPLETE_DEBOUNCE_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      controller.abort();
-    };
-  }, [enabled, trimmedQuery]);
-
-  return { enabled, isFetching, matchingTrails, trimmedQuery };
+  const isDebouncing = enabled && trimmedQuery !== debouncedQuery;
+  const searchQuery = useQuery({
+    queryKey: ['home-trail-autocomplete', debouncedQuery],
+    queryFn: ({ signal }) => fetchMatchingTrails(debouncedQuery, signal),
+    enabled: enabled && !isDebouncing && debouncedQuery.length >= AUTOCOMPLETE_MIN_LENGTH,
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  return {
+    enabled,
+    isFetching: isDebouncing || (enabled && searchQuery.isFetching),
+    matchingTrails: !isDebouncing && enabled ? searchQuery.data || [] : [],
+    trimmedQuery,
+  };
 }
 
 function TrailResultsSkeleton() {
