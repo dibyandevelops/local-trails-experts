@@ -38,7 +38,7 @@ export const navGroups: NavGroup[] = [
         label: 'Community',
         badge: 'Beta',
         items: [
-          { label: 'Local Cycling Network', href: '/organizations', showFor: [...allUsers] },
+          { label: 'Local Network', href: '/organizations', showFor: [...allUsers] },
           { label: 'Partner Plan', href: '/organizations/subscription', showFor: [...allUsers] },
           { label: 'Campaigns', href: '/campaigns', showFor: [...allUsers] },
           { label: 'Ride with Guides', href: '/ride-with-experts', badge: 'Beta', showFor: [...allUsers] },

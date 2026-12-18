@@ -21,7 +21,7 @@ export default async function OrganizationsPage({
         <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-3xl font-bold text-green-800 dark:text-green-200">
-            Local Cycling Network
+            Local Network
           </h1>
           <BetaBadge />
         </div>
