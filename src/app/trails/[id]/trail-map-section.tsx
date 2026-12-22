@@ -172,7 +172,7 @@ function TrailMapSection({
 
   if (hasKomootEmbed && mapProvider === 'komoot') {
     return (
-      <div className="mb-6 overflow-hidden rounded-xl border border-emerald-200/60 bg-white shadow-[0_20px_60px_-25px_rgba(2,6,23,0.5)] dark:border-emerald-900/60 dark:bg-slate-950">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div className="flex items-center justify-end gap-2 border-b border-emerald-200/60 px-3 py-2 dark:border-emerald-900/60">
           {komootOpenUrl && (
             <a
@@ -221,8 +221,8 @@ function TrailMapSection({
 
   if (isRouteLoading) {
     return (
-      <div className="mb-6">
-        <div className="h-[300px] w-full bg-slate-900 shadow-[0_20px_60px_-25px_rgba(2,6,23,0.8)] sm:h-[460px] lg:h-[600px]">
+      <div>
+        <div className="h-[300px] w-full overflow-hidden rounded-2xl bg-slate-900 sm:h-[460px] lg:h-[600px]">
           <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950">
             <div className="flex items-center gap-3 rounded-lg border border-white/20 bg-slate-950/85 px-4 py-3 text-sm font-semibold text-white shadow-xl">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-200/40 border-t-emerald-400" aria-hidden="true" />
@@ -235,7 +235,7 @@ function TrailMapSection({
   }
 
   return hasRoute ? (
-    <div className="mb-6">
+    <div>
       <div
         className={`mb-2 items-center justify-end gap-2 overflow-x-auto bg-transparent px-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex sm:overflow-visible sm:px-0 ${
           hideSwitchOnMobile ? 'hidden' : 'flex'
@@ -310,7 +310,7 @@ function TrailMapSection({
           </button>
         </div>
       </div>
-      <div className="relative h-[300px] w-full overflow-hidden bg-slate-900 shadow-[0_20px_60px_-25px_rgba(2,6,23,0.8)] sm:h-[460px] lg:h-[600px]">
+      <div className="relative h-[300px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm dark:border-slate-800 sm:h-[460px] lg:h-[600px]">
         <MapComponent
           key={`${activeMapEngine}-${mapStyleMode}`}
           ref={mapRef}
@@ -500,7 +500,7 @@ function TrailMapSection({
       </div>
     </div>
   ) : (
-    <div className="mb-6 rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950">
+    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950">
       <p className="text-gray-600 dark:text-slate-300">No GPX route has been uploaded for this trail yet.</p>
     </div>
   );

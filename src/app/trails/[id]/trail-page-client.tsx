@@ -2114,107 +2114,95 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         </aside>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-lime-50 p-4 shadow-lg shadow-emerald-100/60 sm:p-5 dark:border-emerald-900/70 dark:from-emerald-950 dark:via-slate-950 dark:to-emerald-900/30 dark:shadow-emerald-950/30">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-200/40 blur-3xl dark:bg-emerald-700/30" />
-        <div className="pointer-events-none absolute -bottom-24 -left-20 h-60 w-60 rounded-full bg-lime-200/40 blur-3xl dark:bg-lime-700/20" />
-
-        <div className="relative grid gap-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className={`grid gap-5 ${trailImages.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(260px,36%)] lg:items-center' : ''}`}>
           <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-emerald-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:border-emerald-900 dark:bg-slate-900/60 dark:text-emerald-200">
-                Nepal Trail Network
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
               {trail.sport_type && (
-                <span className="rounded-full border border-emerald-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:border-emerald-900 dark:bg-slate-900/60 dark:text-emerald-200">
+                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                   {getSportLabel(trail.sport_type)}
                 </span>
               )}
-              {otherActivityLabels.length > 0 && (
-                <span className="max-w-full break-words rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-800 dark:border-sky-900/70 dark:bg-sky-950/40 dark:text-sky-200">
-                  Also suitable for {otherActivityLabels.join(' · ')}
-                </span>
-              )}
-              {trail.status === 'pending' && (
-                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-                  Pending
-                </span>
-              )}
-              {trail.is_hazardous && (
-                <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
-                  Hazardous
-                </span>
-              )}
-              {hasRequestedTrail && (
-                <span className="inline-flex items-center rounded-full border border-green-700 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 dark:border-green-800 dark:bg-green-950/30 dark:text-green-200">
-                  Trail Requested
-                </span>
-              )}
+              {trail.status === 'pending' && <span className="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">Pending</span>}
+              {hasRequestedTrail && <span className="rounded bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">Ride request sent</span>}
             </div>
-
-            <div className="mt-4 rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/70">
-              <div>
-                <h1 className="text-balance break-words text-3xl font-extrabold leading-tight text-green-900 sm:text-4xl lg:text-5xl dark:text-green-100">
-                  {trail.name}
-                </h1>
-                {primaryTrailOrganization && (
-                  <a
-                    href={`/organizations/${primaryTrailOrganization.organization_slug}`}
-                    className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-slate-900/70 dark:text-emerald-100 dark:hover:border-emerald-700"
-                    title={`${getTrailAttributionLabel(primaryTrailOrganization.relation_type)}: ${primaryTrailOrganization.organization_name}`}
-                  >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-200 bg-white text-[9px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-100">
-                      {primaryTrailOrganization.organization_logo_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={primaryTrailOrganization.organization_logo_url}
-                          alt={primaryTrailOrganization.organization_name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        primaryTrailOrganization.organization_name.slice(0, 2).toUpperCase()
-                      )}
-                    </span>
-                    <span className="truncate">
-                      {getTrailAttributionLabel(primaryTrailOrganization.relation_type)}: {primaryTrailOrganization.organization_name}
-                    </span>
-                  </a>
-                )}
-                <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{trail.location}</p>
-                <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-                  <button
-                    type="button"
-                    onClick={handleOpenReviewModal}
-                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-lime-300 px-4 text-xs font-black text-emerald-950 shadow-sm transition hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 sm:w-auto"
-                  >
-                    Ridden this trail recently?
-                  </button>
-                  {canRequestTrail && (
-                    hasRequestedTrail ? (
-                      <span className="inline-flex min-h-11 items-center justify-center rounded-full border border-green-200 bg-green-50 px-4 text-xs font-bold text-green-800 dark:border-green-900/60 dark:bg-green-950/30 dark:text-green-200">
-                        Ride request sent
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handlePlanRideWithExpert}
-                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-4 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 sm:w-auto"
-                      >
-                        <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden="true">
-                          <path d="M10 2.5a5.5 5.5 0 0 0-5.5 5.5c0 4.18 5 8.96 5.21 9.16a.42.42 0 0 0 .58 0c.21-.2 5.21-4.98 5.21-9.16A5.5 5.5 0 0 0 10 2.5Zm0 7.7A2.2 2.2 0 1 1 10 5.8a2.2 2.2 0 0 1 0 4.4Z" />
-                        </svg>
-                        Plan with a guide
-                      </button>
-                    )
-                  )}
-                </div>
-              </div>
+            <h1 className="mt-2 break-words text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-slate-50">
+              {trail.name}
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{trail.location}</p>
+            {otherActivityLabels.length > 0 && (
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">Also suitable for {otherActivityLabels.join(' · ')}</p>
+            )}
+            {primaryTrailOrganization && (
+              <a
+                href={`/organizations/${primaryTrailOrganization.organization_slug}`}
+                className="mt-3 inline-flex max-w-full items-center gap-1.5 text-sm font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-900 dark:text-emerald-300 dark:hover:text-emerald-200"
+              >
+                {getTrailAttributionLabel(primaryTrailOrganization.relation_type)}: {primaryTrailOrganization.organization_name}
+              </a>
+            )}
+            <div className="mt-5 flex flex-wrap gap-2">
+              {canRequestTrail && !hasRequestedTrail && (
+                <button type="button" onClick={handlePlanRideWithExpert}
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300">
+                  Plan with a guide
+                </button>
+              )}
+              <button type="button" onClick={handleOpenReviewModal}
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                Ridden this trail recently?
+              </button>
             </div>
           </div>
-
+          {trailImages.length > 0 && (
+            <button type="button" onClick={() => { setGalleryInitialIndex(0); setGalleryModalOpen(true); }}
+              aria-label={`View ${trailImages.length} trail photo${trailImages.length === 1 ? '' : 's'}`}
+              className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-slate-950">
+              <Image src={trailImages[0]} alt="" fill priority sizes="(max-width: 1024px) 100vw, 36vw"
+                className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]" />
+              <span className="absolute bottom-3 right-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-semibold text-white">
+                {trailImages.length} photo{trailImages.length === 1 ? '' : 's'}
+              </span>
+            </button>
+          )}
         </div>
+        <dl className="mt-5 grid grid-cols-2 divide-x divide-y divide-slate-200 border-y border-slate-200 sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none sm:divide-y-0 dark:divide-slate-700 dark:border-slate-700">
+          {[
+            { label: 'Distance', value: trail.distance_km != null ? Number(trail.distance_km).toFixed(1) + ' km' : routeData?.totalDistance != null ? routeData.totalDistance.toFixed(1) + ' km' : '—' },
+            { label: 'Climb', value: trail.elevation_gain_m != null ? Math.round(Number(trail.elevation_gain_m)) + ' m' : routeData?.elevationGain != null ? Math.round(routeData.elevationGain) + ' m' : '—' },
+            { label: 'Time', value: trail.estimated_time_hours != null ? '~' + trail.estimated_time_hours + ' h' : '—' },
+            { label: 'Difficulty', value: getDifficultyLabel(trail.difficulty) },
+          ].filter((stat) => stat.value !== '—').map((stat) => (
+            <div key={stat.label} className="px-3 py-3 first:pl-0 sm:px-4">
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{stat.label}</dt>
+              <dd className="mt-1 text-base font-semibold text-slate-900 dark:text-slate-100">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      <div id="trail-map" className="relative mt-6 ml-[calc(50%-50vw)] w-screen scroll-mt-32 sm:ml-0 sm:w-auto sm:scroll-mt-28">
+      {trail.is_hazardous && (
+        <section role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-950 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100">
+          <h2 className="text-sm font-bold">Hazard alert</h2>
+          <p className="mt-1 text-sm leading-6">{trail.hazard_note || 'Check the latest trail conditions before riding.'}</p>
+        </section>
+      )}
+
+      {!!trail.safety_labels?.length && (
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Safety notes</h2>
+          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+            {trail.safety_labels.map((label) => (
+              <li key={label} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-300" aria-hidden="true" />
+                {getSafetyLabelText(label)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div id="trail-map" className="relative mt-4 scroll-mt-28 sm:mt-6">
         <MapSection
           hasRoute={hasRoute}
           isRouteLoading={loadingTrailMap && !routeData}
@@ -2313,93 +2301,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         </section>
       )}
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {(trail.distance_km || routeData?.totalDistance) && (
-          <div className="flex min-h-[106px] items-center gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-gray-900 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[126px] sm:px-6 sm:py-5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-            <span className="rounded-full bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">
-              <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true">
-                <path
-                  d="M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm8-6a6 6 0 0 0 0 12h.5v-6.2l3.6-2.4-.9-1.4-3.2 2.1H12V6Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
-                Distance
-              </p>
-              <p className="text-lg font-semibold">
-                {trail.distance_km != null
-                  ? `${Number(trail.distance_km).toFixed(2)} km`
-                  : routeData?.totalDistance != null
-                    ? `${routeData.totalDistance.toFixed(2)} km`
-                    : '—'}
-              </p>
-            </div>
-          </div>
-        )}
-        {(trail.elevation_gain_m || routeData?.elevationGain) && (
-          <div className="flex min-h-[106px] items-center gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-gray-900 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[126px] sm:px-6 sm:py-5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-            <span className="rounded-full bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">
-              <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true">
-                <path
-                  d="M3 18h18l-6-10-4 6-3-4-5 8Zm9-8 2 3h-4l2-3Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
-                Climb
-              </p>
-              <p className="text-lg font-semibold">
-                {trail.elevation_gain_m != null
-                  ? `+${Math.round(Number(trail.elevation_gain_m))} m`
-                  : routeData?.elevationGain != null
-                    ? `+${routeData.elevationGain.toFixed(0)} m`
-                    : '—'}
-              </p>
-            </div>
-          </div>
-        )}
-        {trail.estimated_time_hours && (
-          <div className="flex min-h-[106px] items-center gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-gray-900 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[126px] sm:px-6 sm:py-5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-            <span className="rounded-full bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">
-              <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true">
-                <path
-                  d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm1 5h-2v6l4.5 2.7 1-1.6-3.5-2.1V7Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
-                Time
-              </p>
-              <p className="text-lg font-semibold">~{trail.estimated_time_hours} hrs</p>
-            </div>
-          </div>
-        )}
-        {trail.difficulty && (
-          <div className="flex min-h-[106px] items-center gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-gray-900 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[126px] sm:px-6 sm:py-5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-            <span className="rounded-full bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">
-              <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true">
-                <path
-                  d="M4 19h16l-6-10-4 6-3-4-3 8Zm9-7 2 3h-4l2-3Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
-                Level
-              </p>
-              <p className="text-lg font-semibold">{getDifficultyLabel(trail.difficulty)}</p>
-            </div>
-          </div>
-        )}
-      </section>
-
       <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400">
         <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" fill="currentColor" aria-hidden="true">
           <path d="M10 10a3.25 3.25 0 1 0 0-6.5A3.25 3.25 0 0 0 10 10Zm-6 6.25a6 6 0 0 1 12 0v.5H4v-.5Z" />
@@ -2414,11 +2315,11 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
       {trail.description?.trim() && (
         <section
           id="route-guide"
-          className="mt-4 scroll-mt-28 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30"
+          className="mt-4 scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
             Route guide
-          </p>
+          </h2>
           <p className="mt-2 text-sm leading-7 text-gray-700 dark:text-slate-200">
             {trail.description.trim()}
           </p>
@@ -2440,31 +2341,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               </div>
             ))}
           </dl>
-        </section>
-      )}
-
-      {!!trail.safety_labels?.length && (
-        <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
-            Safety Recommendations
-          </p>
-          <p className="mt-1 text-sm text-emerald-950 dark:text-emerald-100">
-            Review these before starting the route.
-          </p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {trail.safety_labels.map((label) => (
-              <div
-                key={`${trail.id}-safe-${label}`}
-                className="flex items-start gap-2 text-sm font-medium text-emerald-950 dark:text-emerald-100"
-              >
-                <span
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-300"
-                  aria-hidden="true"
-                />
-                {getSafetyLabelText(label)}
-              </div>
-            ))}
-          </div>
         </section>
       )}
 
