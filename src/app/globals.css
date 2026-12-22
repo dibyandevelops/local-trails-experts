@@ -227,3 +227,24 @@ body {
     animation: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-trail-scroll-item][data-reveal] {
+    transition: opacity 700ms ease, transform 700ms ease;
+  }
+
+  [data-trail-scroll-item][data-reveal='pending']:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  [data-trail-scroll-item][data-reveal='visible'] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  [data-trail-scroll-item]:nth-child(4n + 2) { transition-delay: 60ms; }
+  [data-trail-scroll-item]:nth-child(4n + 3) { transition-delay: 120ms; }
+  [data-trail-scroll-item]:nth-child(4n + 4) { transition-delay: 180ms; }
+  [data-trail-scroll-item]:focus-within { transition-delay: 0ms; }
+}

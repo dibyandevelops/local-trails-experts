@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Trail } from '@/types';
 import { TrailCard } from '@/components/feature-components/trail-card';
+import { TrailScrollGrid } from './trail-scroll-grid';
 import { getTrailAttributionChipClass, getTrailAttributionLabel } from '@/lib/trail-attribution';
 import { getDifficultyLabel } from '@/services/constants/difficulty';
 import type { TrailsViewMode } from './trail-view-toggle';
@@ -282,10 +283,10 @@ export function TrailGallery({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <TrailScrollGrid resultsKey={trails.map((trail) => trail.id).join(',')}>
       {trails.map((trail) => (
+        <div key={trail.id} data-trail-scroll-item className="min-w-0">
         <TrailCard
-          key={trail.id}
           {...{
             ...trail,
             isRequested: trail.isRequested,
@@ -356,7 +357,8 @@ export function TrailGallery({
               : {}),
           }}
         />
+        </div>
       ))}
-    </div>
+    </TrailScrollGrid>
   );
 }

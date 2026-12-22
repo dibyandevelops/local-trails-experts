@@ -3,7 +3,6 @@ import type { ReadonlyURLSearchParams } from 'next/navigation';
 import type { Difficulty } from '@/types';
 import { TRAIL_SPORTS } from '@/services/constants/sports';
 import { normalizeDifficulty } from '@/services/constants/difficulty';
-import type { TrailsViewMode } from '@/components/feature-components/trails/trail-view-toggle';
 import { isTrailSort, type RideProfile, type TrailSort } from '@/components/feature-components/trails/trails-page-options';
 
 type UseTrailsFiltersParams = {
@@ -39,7 +38,7 @@ export function useTrailsFilters({
   const [draftSport, setDraftSport] = useState('');
   const [draftRideProfile, setDraftRideProfile] = useState<RideProfile>('');
   const [draftSort, setDraftSort] = useState<TrailSort>('newest');
-  const [viewMode, setViewMode] = useState<TrailsViewMode>('grid');
+  const viewMode = 'grid' as const;
   const [randomSeed] = useState(
     () => `trails-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   );
@@ -58,7 +57,6 @@ export function useTrailsFilters({
     const urlSort = (searchParams.get('sort') || '').trim();
     const urlCreateTrail = (searchParams.get('createEventTrail') || '').trim();
     const urlCreateSport = (searchParams.get('createEventSport') || '').trim();
-    const urlView = (searchParams.get('view') || '').trim();
 
     if (urlSearch) {
       setSearchInput(urlSearch);
@@ -93,7 +91,6 @@ export function useTrailsFilters({
     if (urlCreateTrail) {
       onCreateEventFromUrl(urlCreateTrail, urlCreateSport || 'mtb');
     }
-    setViewMode(urlView === 'quick' ? 'quick' : 'grid');
     didInitFromUrl.current = true;
   }, [onCreateEventFromUrl, searchParams]);
 
@@ -123,7 +120,6 @@ export function useTrailsFilters({
     if (distanceMax) params.set('distanceMax', distanceMax);
     if (rideProfile) params.set('rideProfile', rideProfile);
     if (sort && sort !== 'newest') params.set('sort', sort);
-    if (viewMode === 'quick') params.set('view', 'quick');
     if (createEventOpen && createEventTrailId) {
       params.set('createEventTrail', createEventTrailId);
       params.set('createEventSport', createEventSport || 'mtb');
@@ -146,7 +142,6 @@ export function useTrailsFilters({
     distanceMax,
     rideProfile,
     sort,
-    viewMode,
     createEventOpen,
     createEventTrailId,
     createEventSport,
@@ -265,7 +260,6 @@ export function useTrailsFilters({
     setDraftRideProfile,
     setDraftSort,
     setDraftSport,
-    setViewMode,
     syncDraftFilters,
     viewMode,
   };

@@ -161,7 +161,6 @@ function TrailsPageContent() {
     setDraftRideProfile,
     setDraftSort,
     setDraftSport,
-    setViewMode,
     syncDraftFilters,
     viewMode,
   } = useTrailsFilters({
@@ -478,12 +477,12 @@ function TrailsPageContent() {
   return (
     <div className="space-y-6">
       <TrailsPageHeader
-        viewMode={viewMode}
+        difficulty={difficulty}
+        onDifficultyChange={setDifficulty}
         activeFilterCount={activeFilterCount}
         searchInput={searchInput}
         activeFilters={activeFilters}
         canUploadTrails={user?.role === 'admin' || user?.role === 'expert' || user?.role === 'participant'}
-        onViewModeChange={setViewMode}
         onOpenFilters={() => setFiltersOpen(true)}
         onPickRandomTrail={() => void pickRandomTrail()}
         isPickingRandomTrail={pickingRandomTrail}

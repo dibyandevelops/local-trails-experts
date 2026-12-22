@@ -342,6 +342,7 @@ export async function GET(request: NextRequest) {
         t.id,
         t.slug,
         t.name,
+        LEFT(t.description, 240) AS description,
         t.difficulty,
         t.sport_type,
         t.location,

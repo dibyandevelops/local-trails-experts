@@ -22,6 +22,26 @@ const baseTrail: Trail = {
 };
 
 describe('TrailCard', () => {
+  it('keeps the options menu off the card', () => {
+    render(<AppFeedbackProvider><TrailCard {...baseTrail} onEdit={vi.fn()} /></AppFeedbackProvider>);
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+  });
+
+  it('uses the heart to save a trail and reflects the saved state', () => {
+    const onToggleSaved = vi.fn();
+    const { rerender } = render(
+      <AppFeedbackProvider><TrailCard {...baseTrail} onToggleSaved={onToggleSaved} /></AppFeedbackProvider>
+    );
+    const save = screen.getByRole('button', { name: 'Save trail' });
+    expect(save).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(save);
+    expect(onToggleSaved).toHaveBeenCalledTimes(1);
+    rerender(
+      <AppFeedbackProvider><TrailCard {...baseTrail} onToggleSaved={onToggleSaved} isSaved /></AppFeedbackProvider>
+    );
+    expect(screen.getByRole('button', { name: 'Remove from saved trails' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('renders trail details and safety labels', () => {
     render(<AppFeedbackProvider><TrailCard {...baseTrail} /></AppFeedbackProvider>);
 

@@ -1,7 +1,8 @@
 import type { FormEvent } from 'react';
+import type { Difficulty } from '@/types';
+import { TRAIL_DIFFICULTY_OPTIONS } from '@/services/constants/difficulty';
 import UnderlineSearchForm from '@/components/ui/underline-search-form';
 import { TrailFilterChip, type TrailFilterChipTone } from './trail-filter-chip';
-import { TrailViewToggle, type TrailsViewMode } from './trail-view-toggle';
 
 export type ActiveTrailFilterChip = {
   key: string;
@@ -11,12 +12,12 @@ export type ActiveTrailFilterChip = {
 };
 
 type TrailsPageHeaderProps = {
-  viewMode: TrailsViewMode;
+  difficulty: Difficulty | '';
+  onDifficultyChange: (difficulty: Difficulty | '') => void;
   activeFilterCount: number;
   searchInput: string;
   activeFilters: ActiveTrailFilterChip[];
   canUploadTrails: boolean;
-  onViewModeChange: (mode: TrailsViewMode) => void;
   onOpenFilters: () => void;
   onPickRandomTrail: () => void;
   isPickingRandomTrail: boolean;
@@ -28,12 +29,12 @@ type TrailsPageHeaderProps = {
 };
 
 export function TrailsPageHeader({
-  viewMode,
+  difficulty,
+  onDifficultyChange,
   activeFilterCount,
   searchInput,
   activeFilters,
   canUploadTrails,
-  onViewModeChange,
   onOpenFilters,
   onPickRandomTrail,
   isPickingRandomTrail,
@@ -90,7 +91,6 @@ export function TrailsPageHeader({
             </svg>
             {isPickingRandomTrail ? 'Finding a trail…' : 'Surprise me'}
           </button>
-          <TrailViewToggle value={viewMode} onChange={onViewModeChange} className="col-span-2 w-full lg:col-span-1 lg:w-auto" />
           {canUploadTrails && (
             <button
               type="button"
@@ -112,6 +112,28 @@ export function TrailsPageHeader({
         onSubmit={onSearch}
         className="mt-4 sm:mt-5"
       />
+
+      <div className="mt-4" role="group" aria-label="Quick difficulty filter">
+        <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Difficulty</p>
+        <div className="flex flex-wrap gap-2">
+          {[{ value: '' as const, label: 'All' }, ...TRAIL_DIFFICULTY_OPTIONS].map((option) => {
+            const selected = (difficulty === 'medium' ? 'moderate' : difficulty) === option.value;
+            return (
+              <button
+                key={option.value || 'all'}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onDifficultyChange(option.value)}
+                className={`min-h-10 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${selected
+                  ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-emerald-950'
+                  : 'border-emerald-200 bg-white/80 text-emerald-900 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950/60 dark:text-emerald-100 dark:hover:bg-emerald-950'}`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {activeFilters.length > 0 && (
         <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
