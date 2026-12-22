@@ -8,13 +8,6 @@ type ThemeMode = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'mtb_theme';
 
-function getSystemTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-}
-
 function applyTheme(theme: ThemeMode) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   document.documentElement.style.colorScheme = theme;
@@ -25,7 +18,7 @@ export function initializeTheme() {
   const stored = localStorage.getItem(THEME_STORAGE_KEY);
   const nextTheme: ThemeMode = stored === 'dark' || stored === 'light'
     ? stored
-    : 'dark';
+    : 'light';
   applyTheme(nextTheme);
 }
 
@@ -41,7 +34,7 @@ export default function ThemeToggle({
   useEffect(() => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     const nextTheme: ThemeMode =
-      stored === 'dark' || stored === 'light' ? stored : 'dark';
+      stored === 'dark' || stored === 'light' ? stored : 'light';
     setTheme(nextTheme);
     applyTheme(nextTheme);
     setMounted(true);

@@ -34,8 +34,9 @@ export default function ThemedDropdown({
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-700 px-3 py-2 text-sm font-semibold leading-none text-white shadow-sm transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-emerald-900/60 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-slate-800 ${
-            triggerClassName || ''
+          aria-label={label}
+          className={`inline-flex cursor-pointer items-center gap-2 border text-sm font-semibold leading-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+            triggerClassName || 'rounded-lg border-emerald-700 bg-emerald-700 px-3 py-2 text-white shadow-sm hover:bg-emerald-800 dark:border-emerald-900/60 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-slate-800'
           }`}
         >
           {triggerContent ?? label}
