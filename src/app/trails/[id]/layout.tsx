@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTrailSeo } from '@/lib/data/public-trails';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_NAME } from '@/lib/seo';
 import { jsonLdStringify } from '@/lib/jsonld';
-import { getTrailShareDescription, getTrailShareTitle } from '@/lib/trail-share';
+import { getTrailSearchDescription, getTrailSearchTitle } from '@/lib/trail-share';
 
 type TrailRouteParams = {
   params: Promise<{ id: string }>;
@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: TrailRouteParams): Promise<Me
     }
 
     const shareId = trail.slug || trail.id;
-    const title = getTrailShareTitle(trail);
-    const description = getTrailShareDescription(trail);
+    const title = getTrailSearchTitle(trail);
+    const description = getTrailSearchDescription(trail);
     const imagePath = `/trails/${shareId}/opengraph-image`;
     const imageUrl = absoluteUrl(imagePath);
 

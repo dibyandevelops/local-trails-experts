@@ -54,6 +54,30 @@ export function getTrailShareTitle(trail: TrailShareInput) {
   return `${cleanText(trail.name) || 'Trail'} — Nepal Trail Guide`;
 }
 
+export function getTrailSearchTitle(trail: TrailShareInput) {
+  const name = cleanText(trail.name) || 'Trail';
+  const location = cleanText(trail.location);
+  return location && !name.toLowerCase().includes(location.toLowerCase())
+    ? `${name} | ${location}`
+    : name;
+}
+
+export function getTrailSearchDescription(trail: TrailShareInput) {
+  const name = cleanText(trail.name) || 'this trail';
+  const location = cleanText(trail.location);
+  const facts = [
+    trail.sport_type ? getTrailSportLabel(trail.sport_type) : null,
+    trail.difficulty ? `${getDifficultyLabel(trail.difficulty)} difficulty` : null,
+    trail.distance_km != null && trail.distance_km !== '' ? formatTrailDistance(trail.distance_km) : null,
+  ].filter(Boolean);
+  const intro = `Explore ${name}${location ? ` in ${location}` : ''}${facts.length ? `: ${facts.join(', ')}` : ''}.`;
+  const detail = cleanText(trail.description);
+  const combined = detail ? `${intro} ${detail}` : intro;
+  if (combined.length <= 160) return combined;
+  const shortened = combined.slice(0, 157);
+  return `${shortened.slice(0, shortened.lastIndexOf(' ') > 0 ? shortened.lastIndexOf(' ') : 157).replace(/[.,:;]+$/, '')}...`;
+}
+
 export function getTrailShareDescription(trail: TrailShareInput) {
   const provided = cleanText(trail.description);
   if (provided) return provided.length > 165 ? `${provided.slice(0, 162).trim()}...` : provided;

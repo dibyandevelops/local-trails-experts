@@ -20,10 +20,19 @@ export type SitemapSlugRow = {
   image_url?: string | null;
 };
 
+async function querySitemapRows(section: string, sql: string) {
+  try {
+    return await pool.query(sql);
+  } catch (error) {
+    console.warn(`sitemap: failed to query ${section}`, error);
+    return { rows: [] };
+  }
+}
+
 export async function getPublicSitemapRows() {
   const [trailsResult, eventsResult, expertsResult, rideNotesResult, organizationsResult] =
     await Promise.all([
-      pool.query(
+      querySitemapRows('trails',
         `
         SELECT id, slug, updated_at, image_url, trail_images
         FROM trails
@@ -32,7 +41,7 @@ export async function getPublicSitemapRows() {
         LIMIT 5000
         `
       ),
-      pool.query(
+      querySitemapRows('events',
         `
         SELECT id, updated_at
         FROM events
@@ -41,7 +50,7 @@ export async function getPublicSitemapRows() {
         LIMIT 5000
         `
       ),
-      pool.query(
+      querySitemapRows('experts',
         `
         SELECT id, updated_at
         FROM users
@@ -50,7 +59,7 @@ export async function getPublicSitemapRows() {
         LIMIT 5000
         `
       ),
-      pool.query(
+      querySitemapRows('ride notes',
         `
         SELECT slug, updated_at, cover_image_url AS image_url
         FROM ride_notes
@@ -59,7 +68,7 @@ export async function getPublicSitemapRows() {
         LIMIT 5000
         `
       ),
-      pool.query(
+      querySitemapRows('organizations',
         `
         SELECT slug, updated_at, logo_url AS image_url
         FROM organizations
