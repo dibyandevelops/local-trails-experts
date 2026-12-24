@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { Trail } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
+import { notifyNewPublicTrail } from '@/lib/new-trail-push';
 import { normalizeSafetyLabels } from '@/lib/trail-safety';
 import { isTrailSuitability, normalizeTrailSuitability } from '@/lib/trail-suitability';
 import { COMMUNITY_NAME } from '@/lib/branding';
@@ -283,6 +284,9 @@ export async function PATCH(
         return NextResponse.json({ error: 'Trail not found' }, { status: 404 });
       }
 
+      if (!isHidden && trail.is_hidden) {
+        await notifyNewPublicTrail(result.rows[0]);
+      }
       return NextResponse.json({ trail: result.rows[0], success: true }, { status: 200 });
     }
 

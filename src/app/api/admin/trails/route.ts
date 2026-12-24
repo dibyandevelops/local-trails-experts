@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
+import { notifyNewPublicTrail } from '@/lib/new-trail-push';
 
 export async function GET(request: NextRequest) {
   try {
@@ -80,6 +81,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Trail not found' }, { status: 404 });
     }
 
+    if (status === 'approved') {
+      await notifyNewPublicTrail(result.rows[0]);
+    }
     return NextResponse.json({ trail: result.rows[0] }, { status: 200 });
   } catch (error) {
     console.error('Error approving/rejecting trail:', error);

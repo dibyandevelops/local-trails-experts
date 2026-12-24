@@ -18,11 +18,15 @@ const AccountGettingStarted = dynamic(() => import('@/components/auth/account-ge
 const PlatformSurveyPrompt = dynamic(() => import('@/components/platform-survey-prompt'), {
   ssr: false,
 });
+const ForegroundPushListener = dynamic(() => import('@/components/foreground-push-listener'), {
+  ssr: false,
+});
 
 export default function AppShellExtras({ initialUser = null }: { initialUser?: User | null }) {
   return (
     <>
       <PushNotificationPrompt initialUser={initialUser} />
+      <ForegroundPushListener />
       <ParticipantBookingsFab />
       <LocaleFloatingSwitcher />
       <AccountGettingStarted initialUser={initialUser} />

@@ -121,7 +121,7 @@ export default function PushNotificationPrompt({
           updateViaCache: 'none',
         }));
 
-      const [{ isSupported, getMessaging, getToken, onMessage }] = await Promise.all([
+      const [{ isSupported, getMessaging, getToken }] = await Promise.all([
         import('firebase/messaging'),
       ]);
 
@@ -159,14 +159,7 @@ export default function PushNotificationPrompt({
         throw new Error(data?.error || 'Failed to save notification subscription.');
       }
 
-      onMessage(messaging, (payload) => {
-        const title = payload.notification?.title || 'LocoXperts';
-        const body = payload.notification?.body || 'You have a new notification.';
-        if (document.visibilityState === 'visible') {
-          // Keep it simple for foreground messages.
-          setMessage(`${title}: ${body}`);
-        }
-      });
+      window.dispatchEvent(new Event('push-subscription-changed'));
 
       setMessage('Ride and event notifications are enabled on this device.');
       setPromptState('hidden');

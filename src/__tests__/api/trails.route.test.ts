@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/trails/route';
 import pool from '@/lib/db';
 import { parseGPX } from '@/lib/gpx-parser';
-import { sendEmailSafe } from '@/lib/email';
+import { notifyAdminsOfPendingTrail, notifyNewPublicTrail } from '@/lib/new-trail-push';
 import { getAuthFromRequest } from '@/lib/auth';
 
 vi.mock('@/lib/db', () => ({
@@ -15,8 +15,9 @@ vi.mock('@/lib/gpx-parser', () => ({
   parseGPX: vi.fn(),
 }));
 
-vi.mock('@/lib/email', () => ({
-  sendEmailSafe: vi.fn(),
+vi.mock('@/lib/new-trail-push', () => ({
+  notifyAdminsOfPendingTrail: vi.fn(),
+  notifyNewPublicTrail: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -41,7 +42,6 @@ function makeFakeFormData(fields: Record<string, any>) {
 describe('POST /api/trails', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.ADMIN_EMAIL = 'admin@example.com';
     vi.mocked(parseGPX).mockResolvedValue({
       coordinates: [{ latitude: 27.7, longitude: 85.3, elevation: 1300 }],
       totalDistance: 12.3,
@@ -50,7 +50,6 @@ describe('POST /api/trails', () => {
       minElevation: 1200,
       maxElevation: 1600,
     } as any);
-    vi.mocked(sendEmailSafe).mockResolvedValue({ sent: true } as never);
     vi.mocked(getAuthFromRequest).mockReturnValue({
       sub: 'participant-1', role: 'participant', email: 'rider@example.com', iat: 1, exp: 999999,
     } as any);
@@ -123,10 +122,11 @@ describe('POST /api/trails', () => {
     expect(response.status).toBe(201);
     expect(body.trail.id).toBe('trail-1');
     expect(body.requiresApproval).toBe(true);
-    expect(sendEmailSafe).toHaveBeenCalledTimes(1);
+    expect(notifyAdminsOfPendingTrail).toHaveBeenCalledWith('Trail One');
+    expect(notifyNewPublicTrail).not.toHaveBeenCalled();
   });
 
-  it('creates approved trail for admin without sending approval email', async () => {
+  it('announces an approved trail for admin', async () => {
     const formData = makeFakeFormData({
       name: 'Trail Two',
       difficulty: 'medium',
@@ -167,6 +167,7 @@ describe('POST /api/trails', () => {
     expect(response.status).toBe(201);
     expect(body.trail.id).toBe('trail-2');
     expect(body.requiresApproval).toBe(false);
-    expect(sendEmailSafe).not.toHaveBeenCalled();
+    expect(notifyAdminsOfPendingTrail).not.toHaveBeenCalled();
+    expect(notifyNewPublicTrail).toHaveBeenCalledWith(body.trail);
   });
 });

@@ -6,7 +6,7 @@ import { normalizeSafetyLabels } from '@/lib/trail-safety';
 import { isTrailSuitability, normalizeTrailSuitability } from '@/lib/trail-suitability';
 import { parseGPX } from '@/lib/gpx-parser';
 import { DEFAULT_TRAIL_SPORT } from '@/services/constants/sports';
-import { buildBrandedEmail, getAppUrl } from '@/lib/email-templates';
+import { notifyAdminsOfPendingTrail, notifyNewPublicTrail } from '@/lib/new-trail-push';
 import { getUniqueTrailSlug } from '@/lib/trail-slug';
 import { rateLimit } from '@/lib/rate-limit';
 import { isAllowedImageUrl } from '@/lib/image-url';
@@ -700,7 +700,6 @@ export async function POST(request: NextRequest) {
     const elevation_gain_m =
       elevationOverride ?? routeData.elevationGain ?? null;
 
-    const submitterEmail = submitter.email;
     const submitterVerified = Boolean(submitter.is_verified_expert);
 
     // Auto-approve trails created by admins or experts (unverified experts are hidden first)
@@ -752,32 +751,10 @@ export async function POST(request: NextRequest) {
       ]
     );
 
-    // Send notification email for pending trails
     if (trailStatus === 'pending') {
-      const adminEmail =
-        (process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || '').trim();
-      const adminEmails = adminEmail ? [adminEmail] : [];
-      const { sendEmailSafe } = await import('@/lib/email');
-      const approvalEmail = buildBrandedEmail({
-        subject: 'Trail approval needed',
-        appUrl: getAppUrl(),
-        headline: 'Trail approval needed',
-        subhead: escapeHtml(name),
-        bodyHtml: `A new trail has been submitted for approval.<br/><br/><strong>Trail:</strong> ${escapeHtml(name)}<br/><strong>Sport:</strong> ${escapeHtml(sport_type)}<br/><strong>Submitted by:</strong> ${escapeHtml(submitter.name || 'Participant')} (${escapeHtml(submitterEmail || 'No email')})<br/><strong>Location:</strong> ${escapeHtml(location)}<br/>Please review in the admin console.`,
-        bodyText: `A new trail has been submitted for approval.\n\nTrail: ${name}\nSport: ${sport_type}\nSubmitted by: ${submitter.name || 'Participant'} (${submitterEmail || 'No email'})\nLocation: ${location}\nPlease review in admin console.`,
-      });
-      const dedupeKey = `trail-approval:${name}:${sport_type}:${submitterEmail || 'anonymous'}`;
-      if (adminEmails.length > 0) {
-        await Promise.all(
-          adminEmails.map((to: string) =>
-            sendEmailSafe({
-              to,
-              ...approvalEmail,
-              dedupeKey,
-            })
-          )
-        );
-      }
+      await notifyAdminsOfPendingTrail(name);
+    } else {
+      await notifyNewPublicTrail(result.rows[0]);
     }
 
     return NextResponse.json(
@@ -794,17 +771,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    };
-    return entities[character];
-  });
 }

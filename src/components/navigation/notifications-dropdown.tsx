@@ -176,6 +176,9 @@ export function MobileNotificationsPanel({
             <p className="mt-1 text-xs text-emerald-100/70">
               Recent updates based on your account role.
             </p>
+            <Link href="/settings/notifications" onClick={onNavigate} className="mt-2 inline-block text-xs font-semibold text-lime-300 underline">
+              Notification settings
+            </Link>
           </div>
 
           <div className="mt-2 flex flex-col gap-1.5">
@@ -268,6 +271,9 @@ export function NotificationsDropdown({
               ) : null}
             </div>
             <p className="mt-0.5 text-xs text-emerald-100/70">Recent updates based on your account role.</p>
+            <Link href="/settings/notifications" onClick={onNavigate} className="mt-2 inline-block text-xs font-semibold text-lime-300 underline">
+              Notification settings
+            </Link>
           </div>
           <div
             data-testid="notifications-scroll-area"
