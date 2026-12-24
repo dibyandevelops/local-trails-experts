@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import TrailPageClient from './trail-page-client';
 import { isUuidLike } from '@/lib/trail-slug';
 import {
@@ -27,7 +27,7 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
   const initialTrail = await fetchPublicTrailByIdentifier(identifier);
 
   if (initialTrail?.slug && isUuidLike(identifier) && initialTrail.matched_by === 'id') {
-    redirect(`/trails/${initialTrail.slug}`);
+    permanentRedirect(`/trails/${initialTrail.slug}`);
   }
 
   const rideNotes = initialTrail?.id

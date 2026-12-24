@@ -56,7 +56,12 @@ export function getTrailShareTitle(trail: TrailShareInput) {
 
 export function getTrailSearchTitle(trail: TrailShareInput) {
   const name = cleanText(trail.name) || 'Trail';
-  const location = cleanText(trail.location);
+  const fullLocation = cleanText(trail.location);
+  const parts = fullLocation.split(',').map((part) => part.trim()).filter(Boolean);
+  const provinceIndex = parts.findIndex((part) => /\bprovince\b/i.test(part));
+  const location = provinceIndex > 0 && parts.at(-1)?.toLowerCase() === 'nepal'
+    ? `${parts[provinceIndex - 1]}, Nepal`
+    : fullLocation;
   return location && !name.toLowerCase().includes(location.toLowerCase())
     ? `${name} | ${location}`
     : name;

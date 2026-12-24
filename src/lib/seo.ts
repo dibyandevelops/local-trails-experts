@@ -6,12 +6,18 @@ export const DEFAULT_DESCRIPTION =
   'Find Kathmandu and Nepal mountain bike trails, route guides, local experts, ride support, organizations, campaigns, and cycle hubs.';
 export const DEFAULT_OG_IMAGE_PATH = '/opengraph-image';
 
+function normalizePublicAppUrl(value: string) {
+  return value
+    .replace(/^https?:\/\/(?:www\.)?locoxperts\.com(?=\/|$)/i, 'https://www.locoxperts.com')
+    .replace(/\/+$/, '');
+}
+
 export function getPublicAppUrl() {
   const explicit = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || '').trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
+  if (explicit) return normalizePublicAppUrl(explicit);
 
   const vercel = (process.env.VERCEL_URL || '').trim();
-  if (vercel) return `https://${vercel}`.replace(/\/+$/, '');
+  if (vercel) return normalizePublicAppUrl(`https://${vercel}`);
 
   return DEFAULT_PROD_URL;
 }
