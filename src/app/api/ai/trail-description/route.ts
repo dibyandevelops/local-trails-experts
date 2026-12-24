@@ -26,9 +26,9 @@ function buildPrompt(data: TrailDescriptionInput) {
   ].filter(Boolean);
 
   return [
-    'Write a short, inviting trail description for an outdoor activity listing.',
-    'Keep it 2-3 sentences, avoid marketing fluff, and be specific where possible.',
-    'Do not invent details that are not provided.',
+    `Write one concise sentence summarizing ${data.name || 'this place'} as a trail.`,
+    'Use only the supplied trail details, including relevant location, activity, difficulty, distance, elevation, or estimated time.',
+    'Do not add unsupported terrain, scenery, facilities, hazards, or other facts. Return only the sentence.',
     '',
     parts.join('\n'),
   ].join('\n');
@@ -54,14 +54,11 @@ function buildLocalTrailDescription(data: TrailDescriptionInput) {
   const time = data.estimated_time_hours ? `about ${data.estimated_time_hours} hours` : null;
   const details = [difficulty, distance, elevation, time].filter(Boolean);
 
-  const firstSentence = location
-    ? `${name} is a ${sport || 'trail'} route around ${location}.`
-    : `${name} is a ${sport || 'trail'} route worth reviewing before you ride.`;
-  const secondSentence = details.length
-    ? `Expect ${details.join(', ')}, and check local trail conditions before heading out.`
-    : 'Check the route, local conditions, and your ride plan before heading out.';
+  const context = [sport || 'trail', location ? `around ${location}` : null, ...details]
+    .filter(Boolean)
+    .join(', ');
 
-  return `${firstSentence} ${secondSentence}`;
+  return `${name} is a ${context} route.`;
 }
 
 export async function POST(request: NextRequest) {
@@ -102,12 +99,12 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
         temperature: 0.85,
-        max_tokens: 220,
+        max_tokens: 100,
         messages: [
           {
             role: 'system',
             content:
-              'You write vivid but trustworthy trail copy for LocoXperts, a Nepal-focused cycling platform. Be creative with phrasing, but never invent terrain, views, facilities, hazards, or landmarks that were not provided. Keep safety claims cautious.',
+              'You write concise, trustworthy trail summaries for LocoXperts, a Nepal-focused cycling platform. Return exactly one sentence grounded only in the supplied trail details. Never invent terrain, views, facilities, hazards, landmarks, or safety claims.',
           },
           { role: 'user', content: prompt },
         ],
