@@ -423,6 +423,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const [allAssociatedExpertsOpen, setAllAssociatedExpertsOpen] = useState(false);
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+  const [routeGuideExpanded, setRouteGuideExpanded] = useState(false);
   const [youtubeVideoOpen, setYoutubeVideoOpen] = useState(false);
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const [requestDescription, setRequestDescription] = useState('');
@@ -1593,10 +1594,15 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
           } as ThemedDropdownItem,
         ]
       : []),
-    {
-      label: 'Jump to route guide',
-      onSelect: () => scrollToTrailSection('route-guide'),
-    },
+    ...(trail.description?.trim()
+      ? [{
+          label: 'Jump to route guide',
+          onSelect: () => {
+            setRouteGuideExpanded(true);
+            scrollToTrailSection('route-guide');
+          },
+        }]
+      : []),
     ...(canRequestTrail && !hasRequestedTrail
       ? [
           {
@@ -2130,6 +2136,25 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               {trail.name}
             </h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{trail.location}</p>
+            {trail.description?.trim() && (
+              <div id="route-guide" className="mt-3 scroll-mt-28">
+                <p className="whitespace-pre-line text-sm leading-6 text-slate-700 sm:text-base dark:text-slate-200">
+                  {routeGuideExpanded || trail.description.trim().length <= 200
+                    ? trail.description.trim()
+                    : `${trail.description.trim().slice(0, 200).replace(/\s+\S*$/, '')}…`}
+                </p>
+                {trail.description.trim().length > 200 && (
+                  <button
+                    type="button"
+                    aria-expanded={routeGuideExpanded}
+                    onClick={() => setRouteGuideExpanded((expanded) => !expanded)}
+                    className="mt-1 rounded text-sm font-semibold text-emerald-700 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-300 dark:hover:text-emerald-200"
+                  >
+                    {routeGuideExpanded ? 'Read less' : 'Read more'}
+                  </button>
+                )}
+              </div>
+            )}
             {otherActivityLabels.length > 0 && (
               <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">Also suitable for {otherActivityLabels.join(' · ')}</p>
             )}
@@ -2310,20 +2335,6 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
 
       {loadSecondaryDetails && (
         <TrailWeatherForecast latitude={trail.latitude} longitude={trail.longitude} />
-      )}
-
-      {trail.description?.trim() && (
-        <section
-          id="route-guide"
-          className="mt-4 scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            Route guide
-          </h2>
-          <p className="mt-2 text-sm leading-7 text-gray-700 dark:text-slate-200">
-            {trail.description.trim()}
-          </p>
-        </section>
       )}
 
       {trailFieldNotes.length > 0 && (
