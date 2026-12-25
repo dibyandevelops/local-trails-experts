@@ -1,5 +1,4 @@
 import pool from '@/lib/db';
-import { sendPushToUserIds } from '@/lib/push';
 import { getNewTrailRegion } from '@/lib/new-trail-push-preferences';
 
 type PublishedTrail = {
@@ -28,6 +27,7 @@ export async function notifyNewPublicTrail(trail: PublishedTrail) {
          AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = p.user_id)`,
       [region]
     );
+    const { sendPushToUserIds } = await import('@/lib/push');
     await sendPushToUserIds(recipients.rows.map((row: { user_id: string }) => row.user_id), {
       title: 'New trail on LocoXperts',
       body: trail.location ? `${trail.name} · ${trail.location}` : trail.name,
@@ -42,6 +42,7 @@ export async function notifyNewPublicTrail(trail: PublishedTrail) {
 export async function notifyAdminsOfPendingTrail(name: string) {
   try {
     const admins = await pool.query("SELECT id FROM users WHERE role = 'admin'");
+    const { sendPushToUserIds } = await import('@/lib/push');
     await sendPushToUserIds(admins.rows.map((row: { id: string }) => row.id), {
       title: 'Trail approval needed',
       body: `${name} is waiting for review.`,

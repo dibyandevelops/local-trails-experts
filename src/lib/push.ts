@@ -1,5 +1,5 @@
 import pool from '@/lib/db';
-import { firebaseAdminMessaging } from '@/lib/firebase-admin';
+import { firebaseAdminMessaging } from '@/lib/firebase-admin-messaging';
 import { absoluteUrl } from '@/lib/seo';
 import type { SendResponse } from 'firebase-admin/messaging';
 
