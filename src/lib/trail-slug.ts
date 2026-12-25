@@ -12,6 +12,12 @@ export function toTrailSlug(name: string) {
   return normalized || 'trail';
 }
 
+export function isValidTrailSlug(value: string) {
+  return value.length <= 120 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) &&
+    !isUuidLike(value);
+}
+
 export async function getUniqueTrailSlug(
   db: Queryable,
   name: string,
@@ -20,10 +26,13 @@ export async function getUniqueTrailSlug(
   const base = toTrailSlug(name);
   const existing = await db.query(
     `
-    SELECT slug
-    FROM trails
-    WHERE slug = $1 OR slug LIKE $2
-      ${excludeId ? 'AND id <> $3' : ''}
+    SELECT slug FROM (
+      SELECT slug, id AS trail_id FROM trails
+      UNION ALL
+      SELECT slug, trail_id FROM trail_slug_redirects
+    ) reserved
+    WHERE (slug = $1 OR slug LIKE $2)
+      ${excludeId ? 'AND trail_id <> $3' : ''}
     `,
     excludeId ? [base, `${base}-%`, excludeId] : [base, `${base}-%`]
   );

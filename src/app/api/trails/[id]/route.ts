@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { isValidTrailSlug } from '@/lib/trail-slug';
 import pool from '@/lib/db';
 import { Trail } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
@@ -223,6 +225,17 @@ export async function PATCH(
     const isAdmin = currentRole === 'admin';
     const isExpert = currentRole === 'expert';
     const isOwnerExpert = isExpert && trail.submitted_by_user_id === auth.sub;
+    const hasSlugField = Object.prototype.hasOwnProperty.call(body, 'slug');
+    if (hasSlugField && !isAdmin) {
+      return NextResponse.json({ error: 'Only admins can change trail URLs.' }, { status: 403 });
+    }
+    if (hasSlugField && (typeof body.slug !== 'string' || !isValidTrailSlug(body.slug))) {
+      return NextResponse.json(
+        { error: 'Use up to 120 lowercase letters, numbers and single hyphens for the trail URL.' },
+        { status: 400 }
+      );
+    }
+    const nextSlug = hasSlugField ? body.slug! : trail.slug;
 
     if (body.name && body.name.trim()) {
       const nameCheck = await pool.query(
@@ -442,7 +455,7 @@ export async function PATCH(
       `,
       [
         nextName,
-        trail.slug,
+        nextSlug,
         body.description ?? trail.description,
         body.difficulty ?? trail.difficulty,
         nextSportType,
@@ -471,8 +484,20 @@ export async function PATCH(
       ]
     );
 
+    if (nextSlug !== trail.slug) {
+      revalidatePath(`/trails/${trail.slug}`);
+      revalidatePath(`/trails/${nextSlug}`);
+      revalidatePath('/trails');
+      revalidatePath('/sitemap.xml');
+    }
     return NextResponse.json({ trail: result.rows[0] }, { status: 200 });
   } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
+      return NextResponse.json(
+        { error: 'This trail URL is already in use or reserved by an older trail URL.' },
+        { status: 409 }
+      );
+    }
     console.error('Error updating trail:', error);
     return NextResponse.json(
       { error: 'Failed to update trail' },

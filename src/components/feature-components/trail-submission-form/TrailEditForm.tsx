@@ -20,10 +20,13 @@ import { apiClient } from '@/services/api/client';
 import StoreLocationPicker from '@/components/feature-components/store-locator/store-location-picker';
 import { isYouTubeVideoUrlValid, normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 import { normalizeTrailVerificationDate } from '@/lib/trail-content';
+import { isValidTrailSlug } from '@/lib/trail-slug';
+import { useCurrentUser } from '@/hooks/use-current-user';
 import TrailContentFields, { type TrailContentValues } from './trail-content-fields';
 
 type FormValues = {
   name: string;
+  slug: string;
   description: string;
   difficulty: Difficulty;
   sport_type: SportType;
@@ -82,6 +85,7 @@ function isKomootEmbedUrl(url: string) {
 
 export default function TrailEditForm({ trailId }: { trailId: string }) {
   const router = useRouter();
+  const { data: currentUser } = useCurrentUser();
   const queryClient = useQueryClient();
   const gpxInputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +103,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
   const defaultValues = useMemo<FormValues>(() => {
     return {
       name: trail?.name ?? '',
+      slug: trail?.slug ?? '',
       description: trail?.description ?? '',
       difficulty: (normalizeDifficulty(trail?.difficulty) || 'easy') as Difficulty,
       sport_type: (trail?.sport_type as SportType) ?? DEFAULT_TRAIL_SPORT,
@@ -300,6 +305,7 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
 
     updateMutation.mutate({
       name: values.name.trim(),
+      ...(currentUser?.role === 'admin' && values.slug !== trail?.slug ? { slug: values.slug } : {}),
       description: (values.description || '').trim() || null,
       difficulty: values.difficulty,
       sport_type: values.sport_type,
@@ -390,6 +396,29 @@ export default function TrailEditForm({ trailId }: { trailId: string }) {
             placeholder="Trail name"
           />
         </div>
+
+        {currentUser?.role === 'admin' && (
+          <div>
+            <label htmlFor="trail-slug" className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200">
+              Trail URL slug
+            </label>
+            <input
+              id="trail-slug"
+              {...register('slug', {
+                validate: (value) => value === trail?.slug || isValidTrailSlug(value) ||
+                  'Use lowercase letters, numbers and single hyphens, up to 120 characters.',
+              })}
+              maxLength={120}
+              aria-invalid={Boolean(errors.slug)}
+              aria-describedby="trail-slug-help"
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 focus:ring-2 focus:ring-green-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+            <p id="trail-slug-help" className="mt-1 text-xs text-gray-600 dark:text-slate-400">
+              Used in /trails/your-slug. The previous URL will redirect to the new one.
+            </p>
+            {errors.slug && <p role="alert" className="mt-1 text-sm text-red-600">{errors.slug.message}</p>}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>

@@ -6,6 +6,18 @@ export type FetchedTrail = Trail & {
   matched_by: 'id' | 'slug';
 };
 
+export async function getPublicTrailRedirectSlug(slug: string): Promise<string | null> {
+  const result = await pool.query(
+    `SELECT t.slug
+     FROM trail_slug_redirects r
+     JOIN trails t ON t.id = r.trail_id
+     WHERE r.slug = $1 AND t.status = 'approved' AND t.is_hidden = FALSE
+     LIMIT 1`,
+    [slug]
+  );
+  return result.rows[0]?.slug ?? null;
+}
+
 export type TrailSeo = {
   id: string;
   slug: string | null;

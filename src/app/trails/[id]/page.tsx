@@ -3,6 +3,7 @@ import TrailPageClient from './trail-page-client';
 import { isUuidLike } from '@/lib/trail-slug';
 import {
   fetchPublicTrailByIdentifier,
+  getPublicTrailRedirectSlug,
   getPublicTrailStaticParams,
 } from '@/lib/data/public-trails';
 import { getPublicRideNotesForTrail } from '@/lib/data/public-ride-notes';
@@ -28,6 +29,11 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
 
   if (initialTrail?.slug && isUuidLike(identifier) && initialTrail.matched_by === 'id') {
     permanentRedirect(`/trails/${initialTrail.slug}`);
+  }
+
+  if (!initialTrail) {
+    const currentSlug = await getPublicTrailRedirectSlug(identifier);
+    if (currentSlug) permanentRedirect(`/trails/${encodeURIComponent(currentSlug)}`);
   }
 
   const rideNotes = initialTrail?.id
