@@ -10,7 +10,7 @@ export default function NavbarBrand() {
     >
       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/95 p-1.5 shadow-sm ring-1 ring-white/60 sm:h-12 sm:w-12">
         <Image
-          src="/icons/logo-transparent-source.png?v=20260604-lx"
+          src="/icons/icon-128x128.png"
           alt="LocoXperts logo"
           width={96}
           height={96}
