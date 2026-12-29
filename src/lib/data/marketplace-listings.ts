@@ -12,7 +12,7 @@ import {
   type MarketplaceReportReason,
   type MarketplaceReportStatus,
 } from '@/lib/marketplace';
-import { getRevenueOrganizationForUser } from '@/lib/organization-access';
+import { getMarketplaceOrganizationForUser } from '@/lib/organization-access';
 
 export class MarketplaceDataError extends Error {
   constructor(
@@ -152,7 +152,7 @@ export async function getMarketplacePageData(userId?: string | null): Promise<Ma
     selectListings("ml.owner_user_id = $1 AND ml.status <> 'deleted'", [userId], true),
   ]);
   const user = userResult.rows[0];
-  const revenueOrganization = user ? await getRevenueOrganizationForUser(userId) : null;
+  const partnerOrganization = user ? await getMarketplaceOrganizationForUser(userId) : null;
   return {
     listings,
     myListings,
@@ -163,7 +163,7 @@ export async function getMarketplacePageData(userId?: string | null): Promise<Ma
           isPhoneVerified: Boolean(user.is_phone_verified),
           phone: user.phone || null,
           email: user.email || null,
-          revenueOrganization,
+          partnerOrganization,
         }
       : null,
     listingLimit: MARKETPLACE_LISTING_LIMIT,
@@ -186,10 +186,10 @@ export async function createMarketplaceListing(userId: string, input: Marketplac
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`marketplace:${userId}`]);
-    const revenueOrganization = await getRevenueOrganizationForUser(userId);
-    if (!revenueOrganization?.canCreateRevenueFeatures) {
+    const partnerOrganization = await getMarketplaceOrganizationForUser(userId);
+    if (!partnerOrganization) {
       throw new MarketplaceDataError(
-        'A verified organization with an active subscription is required to publish marketplace listings.',
+        'An active, verified Local Partner owner or admin account is required to publish marketplace listings.',
         'forbidden'
       );
     }
@@ -220,7 +220,7 @@ export async function createMarketplaceListing(userId: string, input: Marketplac
       RETURNING id
       `,
       [
-        revenueOrganization.id,
+        partnerOrganization.id,
         userId,
         input.title,
         input.listingType,
@@ -315,10 +315,10 @@ export async function setMarketplaceListingStatus(
       throw new MarketplaceDataError('You cannot manage this listing.', 'forbidden');
     }
     if (status === 'active' && actor.role !== 'admin') {
-      const revenueOrganization = await getRevenueOrganizationForUser(actor.sub);
-      if (!revenueOrganization?.canCreateRevenueFeatures) {
+      const partnerOrganization = await getMarketplaceOrganizationForUser(actor.sub);
+      if (!partnerOrganization) {
         throw new MarketplaceDataError(
-          'A verified organization with an active subscription is required to activate marketplace listings.',
+          'An active, verified Local Partner owner or admin account is required to activate marketplace listings.',
           'forbidden'
         );
       }

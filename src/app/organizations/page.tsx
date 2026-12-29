@@ -31,10 +31,10 @@ export default async function OrganizationsPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/organizations/subscription" className="inline-flex rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950">
-            Partner plan
+            Partner benefits
           </Link>
           <Link href="/experts/join" className="inline-flex rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-            Create after guide verification
+            Apply as a guide to create a profile
           </Link>
         </div>
       </header>

@@ -63,10 +63,10 @@ export default function MarketplaceClient({ initialData }: { initialData: Market
   const liveListingCount = data.myListings.filter(
     (listing) => listing.status === 'active' || listing.status === 'hidden'
   ).length;
-  const revenueOrganization = data.viewer?.revenueOrganization || null;
+  const partnerOrganization = data.viewer?.partnerOrganization || null;
   const mayCreate = Boolean(
     data.viewer &&
-      revenueOrganization?.canCreateRevenueFeatures &&
+      partnerOrganization &&
       data.viewer.isPhoneVerified &&
       liveListingCount < data.listingLimit
   );
@@ -133,11 +133,11 @@ export default function MarketplaceClient({ initialData }: { initialData: Market
                 Find a cycle hub for inspection
               </Link>
             </div>
-            {data.viewer && !revenueOrganization?.canCreateRevenueFeatures ? (
+            {data.viewer && !partnerOrganization ? (
               <p className="mt-3 text-sm text-amber-800 dark:text-amber-300">
-                Marketplace posting is available to verified Local Partners with an active subscription.{' '}
+                Marketplace posting is included in the free pilot for active, verified Local Partner owners and admins.{' '}
                 <Link href="/organizations/subscription" className="font-bold underline underline-offset-2">
-                  View the Partner Plan
+                  See Local Partner benefits
                 </Link>
               </p>
             ) : data.viewer && !data.viewer.isPhoneVerified ? (

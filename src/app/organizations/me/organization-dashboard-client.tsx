@@ -28,6 +28,11 @@ type ManagedOrganization = {
   whatsapp_url: string | null;
   contact_email: string | null;
   contact_phone: string | null;
+  shop_location: string | null;
+  shop_latitude: number | null;
+  shop_longitude: number | null;
+  shop_services: string | null;
+  shop_hours: string | null;
   city: string | null;
   country: string | null;
   is_verified: boolean;
@@ -241,7 +246,7 @@ export default function OrganizationDashboardClient() {
         )}
         {selectedOrg && !selectedOrg.can_create_revenue_features && (
           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/35 dark:text-amber-100">
-            During the free pilot, verified Local Partners can publish services and one monthly promotion. Marketplace listings, campaigns, and Local Partner ride programs are outside the free package.
+            During the free pilot, verified Local Partners can publish services, one monthly promotion, and up to 5 marketplace listings. Campaigns and Local Partner ride programs require an active paid plan.
             <Link href="/organizations/me/subscription" className="ml-1 font-bold underline underline-offset-2">
               Free pilot details
             </Link>

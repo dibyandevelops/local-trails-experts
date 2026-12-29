@@ -15,6 +15,13 @@ export type OrganizationRevenueEntitlement = {
   canCreateRevenueFeatures: boolean;
 };
 
+export type MarketplacePartnerOrganization = {
+  id: string;
+  slug: string;
+  name: string;
+  isVerified: boolean;
+};
+
 export async function getOrganizationMembership(userId: string, organizationId: string) {
   const result = await pool.query(
     `
@@ -144,4 +151,36 @@ export async function getRevenueOrganizationForUser(
     [userId]
   );
   return result.rows[0] ? mapRevenueEntitlement(result.rows[0]) : null;
+}
+
+/** Marketplace listings are included in the free partner pilot and do not use paid revenue entitlements. */
+export async function getMarketplaceOrganizationForUser(
+  userId: string
+): Promise<MarketplacePartnerOrganization | null> {
+  const result = await pool.query(
+    `
+    SELECT o.id, o.slug, o.name, o.is_verified
+    FROM organization_members om
+    JOIN organizations o ON o.id = om.organization_id
+    JOIN users u ON u.id = om.user_id
+    WHERE om.user_id = $1
+      AND om.status = 'active'
+      AND om.role IN ('org_owner', 'org_admin')
+      AND o.is_active = TRUE
+      AND o.is_verified = TRUE
+      AND COALESCE(u.is_hidden, FALSE) = FALSE
+    ORDER BY (o.owner_user_id = $1) DESC, o.created_at ASC
+    LIMIT 1
+    `,
+    [userId]
+  );
+  const organization = result.rows[0];
+  return organization
+    ? {
+        id: organization.id,
+        slug: organization.slug,
+        name: organization.name,
+        isVerified: Boolean(organization.is_verified),
+      }
+    : null;
 }

@@ -114,15 +114,11 @@ export type MarketplaceViewer = {
   isPhoneVerified: boolean;
   phone: string | null;
   email: string | null;
-  revenueOrganization: {
+  partnerOrganization: {
     id: string;
     slug: string;
     name: string;
     isVerified: boolean;
-    subscriptionStatus: string;
-    subscriptionPlan: string;
-    subscriptionExpiresAt: string | null;
-    canCreateRevenueFeatures: boolean;
   } | null;
 };
 

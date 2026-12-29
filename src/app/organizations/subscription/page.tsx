@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BadgeCheck, CalendarDays, Wrench } from 'lucide-react';
+import { BadgeCheck, CalendarDays, Store, Wrench } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Free Local Partner Pilot | LocoXperts',
-  description: 'List your bike shop, riding community, guide service, or trail group and promote one monthly event for free during the LocoXperts pilot.',
+  description: 'Help riders discover your bike shop, riding community, guide service, or trail group through a free Local Partner profile, services, events, and marketplace listings.',
 };
 
 const pilotFeatures = [
@@ -23,6 +23,11 @@ const pilotFeatures = [
     title: 'One monthly promotion slot',
     description: 'Highlight an upcoming ride, event, or service with a link to its details or registration.',
   },
+  {
+    icon: Store,
+    title: 'Marketplace listings',
+    description: 'List up to 5 cycles, parts, or riding accessories at a time. Buyers contact you directly; LocoXperts does not process the sale or payment.',
+  },
 ];
 
 export default function OrganizationSubscriptionLandingPage() {
@@ -36,7 +41,7 @@ export default function OrganizationSubscriptionLandingPage() {
           Help local riders find your shop, community, or services
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-gray-600 dark:text-slate-300">
-          The local partner pilot is free. Verified, active profiles can publish up to three services and promote one ride, event, or service each month. No payment is required.
+          The Local Partner pilot is free. A verified, active profile can help riders find your business or community, see the services you offer, and discover your rides and events. No payment is required.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/organizations/create" className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950">
@@ -48,7 +53,7 @@ export default function OrganizationSubscriptionLandingPage() {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section aria-label="Local Partner pilot benefits" className="grid gap-4 sm:grid-cols-2">
         {pilotFeatures.map(({ icon: Icon, title, description }) => (
           <article key={title} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <Icon className="h-6 w-6 text-emerald-700 dark:text-emerald-300" />
@@ -56,6 +61,16 @@ export default function OrganizationSubscriptionLandingPage() {
             <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">{description}</p>
           </article>
         ))}
+      </section>
+
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="text-lg font-bold text-gray-950 dark:text-white">What your Local Partner profile can do</h2>
+        <ul className="mt-3 grid gap-2 text-sm leading-6 text-gray-600 sm:grid-cols-2 dark:text-slate-300">
+          <li>• Give riders one clear place to check your location, contact details, and cycling services.</li>
+          <li>• Help people looking for nearby shops, repair, rentals, guides, communities, and trail groups discover you.</li>
+          <li>• Show rides and events created by guides associated with your partner profile.</li>
+          <li>• Build trust through profile review and useful, up-to-date information. Verification is based on review, not payment.</li>
+        </ul>
       </section>
 
       <p className="text-center text-sm text-gray-500 dark:text-slate-400">
