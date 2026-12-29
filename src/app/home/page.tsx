@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Script from 'next/script';
 import HomeTrailSearch from '@/components/home/home-trail-search';
+import HomeRideNotesAccordion from '@/components/home/home-ride-notes-accordion';
 import RandomTrailPicker from '@/components/home/random-trail-picker';
 import ListTrailCta from '@/components/home/list-trail-cta';
 import { getHomeFeaturedTrails, getHomeSpotlight } from '@/lib/data/public-home';
-import { getPublicRideNotePreviews, type PublicRideNotePreview } from '@/lib/data/public-ride-notes';
 import { absoluteUrl, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE_PATH, SITE_NAME } from '@/lib/seo';
 import { jsonLdStringify } from '@/lib/jsonld';
 import { DEFAULT_LOCALE, localizePath, type Locale } from '@/i18n/config';
@@ -46,18 +46,11 @@ export const metadata: Metadata = {
   },
 };
 
-function getRideNoteDescription(note: PublicRideNotePreview) {
-  const source = note.summary.replace(/\s+/g, ' ').trim();
-  if (source.length <= 120) return source;
-  return `${source.slice(0, 117).replace(/\s+\S*$/, '')}...`;
-}
-
 export async function HomePage({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
   const copy = homeCopy[locale];
-  const [spotlight, featuredTrails, rideNotes] = await Promise.all([
+  const [spotlight, featuredTrails] = await Promise.all([
     getHomeSpotlight(),
     getHomeFeaturedTrails(4),
-    getPublicRideNotePreviews(4),
   ]);
   const websiteJsonLd = jsonLdStringify({
     '@context': 'https://schema.org',
@@ -144,82 +137,7 @@ export async function HomePage({ locale = DEFAULT_LOCALE }: { locale?: Locale })
         </div>
       </section>
 
-      {rideNotes.length > 0 && (
-        <section
-          className="mx-auto max-w-5xl px-4 pt-10 md:px-8 md:pt-12"
-          aria-labelledby="featured-ride-notes-heading"
-        >
-          <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-800 dark:text-lime-300">
-                Community Journal
-              </p>
-              <h2
-                id="featured-ride-notes-heading"
-                className="mt-1 text-2xl font-black tracking-[-0.03em] text-emerald-950 dark:text-white md:text-3xl"
-              >
-                Featured Ride Notes & Guides
-              </h2>
-            </div>
-            <Link
-              href="/ride-notes"
-              className="inline-flex items-center gap-1 text-sm font-black text-emerald-800 underline decoration-2 underline-offset-4 transition hover:text-emerald-600 dark:text-lime-200 dark:hover:text-lime-100"
-            >
-              Browse all ride notes &rarr;
-            </Link>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {rideNotes.map((note) => {
-              return (
-                <article key={note.id}>
-                  <Link
-                    href={`/ride-notes/${note.slug}`}
-                    className="group flex items-center gap-3 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 motion-reduce:transition-none dark:focus-visible:ring-lime-300 sm:gap-5 sm:py-4"
-                  >
-                    {note.cover_image_url && (
-                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-emerald-950/5 sm:h-24 sm:w-36">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={note.cover_image_url}
-                          alt=""
-                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none"
-                        />
-                      </div>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-lime-300">
-                        <span>
-                          {note.category === 'trail_guide'
-                            ? 'Trail guide'
-                            : note.category === 'safety'
-                              ? 'Safety'
-                              : note.category === 'expert_note'
-                                ? 'Guide note'
-                                : 'Ride note'}
-                        </span>
-                        {note.trail_name && <span className="text-gray-500 dark:text-slate-400">· {note.trail_name}</span>}
-                      </span>
-                      <span className="mt-1 block line-clamp-2 text-base font-bold leading-snug text-gray-950 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-lime-200 sm:text-lg">
-                        {note.title}
-                      </span>
-                      <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-gray-600 dark:text-slate-400">
-                        {getRideNoteDescription(note)}
-                      </span>
-                      <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-medium text-gray-500 dark:text-slate-500">
-                        <span>{note.expert_name ? `By ${note.expert_name}` : 'Local guide'}</span>
-                        <span className="shrink-0 font-bold text-emerald-800 transition group-hover:translate-x-0.5 group-hover:underline dark:text-lime-300 sm:translate-x-1 sm:opacity-0 sm:group-hover:translate-x-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-x-0 sm:group-focus-visible:opacity-100">
-                          Read more <span aria-hidden="true">&rarr;</span>
-                        </span>
-                      </span>
-                    </span>
-                  </Link>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <HomeRideNotesAccordion />
 
       <section
         className="mx-auto max-w-5xl px-4 pt-7 [contain-intrinsic-size:0_520px] [content-visibility:auto] md:px-8 md:pt-9"
