@@ -15,6 +15,8 @@
     "db:seed:organization-events": "node scripts/seed-organization-events.js",
     "db:seed:guided-ride-review": "node scripts/seed-guided-ride-review.js",
     "db:smoke": "node scripts/db-smoke.js",
+    "db:backup": "node scripts/database-backup.js backup",
+    "db:backup:decrypt": "node scripts/database-backup.js decrypt",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

@@ -46,3 +46,8 @@ TODO.md
 mobile/node_modules
 mobile/android
 .env.production
+
+# Database backups and decrypted exports
+*.lxbackup
+*.dump
+*.backup
