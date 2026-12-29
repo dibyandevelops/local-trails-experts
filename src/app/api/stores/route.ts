@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { Store } from '@/types';
 import { rateLimit } from '@/lib/rate-limit';
+import { createShopLocalPartner } from '@/lib/shop-local-partners';
 
 function toNumber(value: string | null) {
   if (!value) return null;
@@ -68,11 +69,55 @@ export async function GET(request: NextRequest) {
     }
 
     let query = `
+      WITH shops AS (
+        SELECT
+          o.id,
+          o.name,
+          o.city,
+          o.shop_location AS location,
+          o.shop_latitude AS latitude,
+          o.shop_longitude AS longitude,
+          o.shop_services AS services,
+          o.shop_hours AS hours,
+          o.contact_phone AS phone,
+          o.website_url AS website,
+          o.is_active,
+          o.created_at,
+          o.updated_at,
+          o.slug AS organization_slug
+        FROM organizations o
+        WHERE o.organization_type = 'bike_shop'
+          AND o.shop_latitude IS NOT NULL
+          AND o.shop_longitude IS NOT NULL
+
+        UNION ALL
+
+        SELECT
+          s.id,
+          s.name,
+          s.city,
+          s.location,
+          s.latitude,
+          s.longitude,
+          s.services,
+          s.hours,
+          s.phone,
+          s.website,
+          s.is_active,
+          s.created_at,
+          s.updated_at,
+          NULL::text AS organization_slug
+        FROM stores s
+        WHERE NOT EXISTS (
+          SELECT 1 FROM organizations o WHERE o.source_store_id = s.id
+        )
+      )
       SELECT
         id, name, city, location, latitude, longitude,
-        services, hours, phone, website, is_active, created_at, updated_at
+        services, hours, phone, website, is_active, created_at, updated_at,
+        organization_slug
         ${distanceSelect}
-      FROM stores
+      FROM shops
       ${where}
     `;
 
@@ -108,34 +153,36 @@ export async function POST(request: NextRequest) {
 
     const body = (await request.json()) as Partial<Store>;
 
-    if (!body.name || !body.city || !body.location || !body.latitude || !body.longitude) {
+    if (
+      !body.name?.trim() ||
+      !body.city?.trim() ||
+      !body.location?.trim() ||
+      typeof body.latitude !== 'number' || !Number.isFinite(body.latitude) ||
+      typeof body.longitude !== 'number' || !Number.isFinite(body.longitude) ||
+      body.latitude < -90 || body.latitude > 90 ||
+      body.longitude < -180 || body.longitude > 180
+    ) {
       return NextResponse.json(
         { error: 'Missing required fields: name, city, location, latitude, longitude' },
         { status: 400 }
       );
     }
 
-    const result = await pool.query(
-      `
-      INSERT INTO stores (name, city, location, latitude, longitude, services, hours, phone, website, is_active)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-      RETURNING *
-      `,
-      [
-        body.name,
-        body.city,
-        body.location,
-        body.latitude,
-        body.longitude,
-        body.services || null,
-        body.hours || null,
-        body.phone || null,
-        body.website || null,
-        body.is_active ?? true,
-      ]
-    );
+    const store = await createShopLocalPartner(pool, {
+      name: body.name.trim(),
+      city: body.city.trim(),
+      location: body.location.trim(),
+      latitude: body.latitude,
+      longitude: body.longitude,
+      services: body.services || null,
+      hours: body.hours || null,
+      phone: body.phone || null,
+      website: body.website || null,
+      is_active: body.is_active ?? true,
+      created_by_user_id: auth.sub,
+    });
 
-    return NextResponse.json({ store: result.rows[0] }, { status: 201 });
+    return NextResponse.json({ store }, { status: 201 });
   } catch (error) {
     console.error('Error creating store:', error);
     return NextResponse.json({ error: 'Failed to create store' }, { status: 500 });

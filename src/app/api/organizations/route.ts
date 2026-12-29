@@ -78,6 +78,11 @@ export async function GET(request: NextRequest) {
         o.whatsapp_url,
         o.contact_email,
         o.contact_phone,
+        o.shop_location,
+        o.shop_latitude,
+        o.shop_longitude,
+        o.shop_services,
+        o.shop_hours,
         o.city,
         o.country,
         o.is_verified,
@@ -126,6 +131,11 @@ export async function POST(request: NextRequest) {
       whatsapp_url?: string | null;
       contact_email?: string | null;
       contact_phone?: string | null;
+      shop_location?: string | null;
+      shop_latitude?: number | null;
+      shop_longitude?: number | null;
+      shop_services?: string | null;
+      shop_hours?: string | null;
       city?: string | null;
       country?: string | null;
       is_verified?: boolean;
@@ -139,12 +149,31 @@ export async function POST(request: NextRequest) {
     const name = (body.name || '').trim();
     const organizationType = body.organization_type?.trim() || null;
     const logoUrl = body.logo_url?.trim() || null;
+    const shopLocation = body.shop_location?.trim() || null;
+    const shopLatitude = body.shop_latitude ?? null;
+    const shopLongitude = body.shop_longitude ?? null;
 
     if (!slug || !name) {
       return NextResponse.json({ error: 'slug and name are required' }, { status: 400 });
     }
     if (organizationType && !isOrganizationType(organizationType)) {
       return NextResponse.json({ error: 'Invalid organization type.' }, { status: 400 });
+    }
+    if (
+      organizationType === 'bike_shop' &&
+      (!body.city?.trim() || !shopLocation || shopLatitude === null || shopLongitude === null)
+    ) {
+      return NextResponse.json(
+        { error: 'Bike shops need a city, address, and map coordinates for the Cycle Hubs listing.' },
+        { status: 400 }
+      );
+    }
+    if (
+      (shopLatitude !== null && (!Number.isFinite(shopLatitude) || shopLatitude < -90 || shopLatitude > 90)) ||
+      (shopLongitude !== null && (!Number.isFinite(shopLongitude) || shopLongitude < -180 || shopLongitude > 180)) ||
+      ((shopLatitude === null) !== (shopLongitude === null))
+    ) {
+      return NextResponse.json({ error: 'Enter valid shop map coordinates.' }, { status: 400 });
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
       return NextResponse.json(
@@ -175,12 +204,13 @@ export async function POST(request: NextRequest) {
         INSERT INTO organizations (
           slug, name, organization_type, tagline, description, logo_url, website_url, instagram_url, facebook_url,
           whatsapp_url, contact_email, contact_phone, city, country, is_verified, is_active,
+          shop_location, shop_latitude, shop_longitude, shop_services, shop_hours,
           subscription_status, subscription_plan, subscription_expires_at,
           created_by_user_id, owner_user_id
         )
         VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9,
-          $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+          $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
         )
         RETURNING *
         `,
@@ -201,6 +231,11 @@ export async function POST(request: NextRequest) {
           body.country?.trim() || 'Nepal',
           Boolean(body.is_verified),
           body.is_active ?? true,
+          shopLocation,
+          shopLatitude,
+          shopLongitude,
+          body.shop_services?.trim() || null,
+          body.shop_hours?.trim() || null,
           subscriptionStatus,
           subscriptionPlan,
           body.subscription_expires_at || null,

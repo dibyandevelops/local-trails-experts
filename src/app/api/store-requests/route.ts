@@ -3,6 +3,7 @@ import { z } from 'zod';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
+import { createShopLocalPartner } from '@/lib/shop-local-partners';
 
 const schema = z.object({
   store_name: z.string().trim().min(1).max(180),
@@ -90,24 +91,18 @@ export async function POST(request: NextRequest) {
     const requestRow = result.rows[0];
 
     if (auth?.role === 'admin') {
-      const storeResult = await pool.query(
-        `
-        INSERT INTO stores (name, city, location, latitude, longitude, services, hours, phone, website, is_active)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,TRUE)
-        RETURNING *
-        `,
-        [
-          requestRow.store_name,
-          requestRow.city,
-          requestRow.location,
-          requestRow.latitude,
-          requestRow.longitude,
-          requestRow.services || null,
-          null,
-          requestRow.phone || null,
-          requestRow.website || null,
-        ]
-      );
+      const store = await createShopLocalPartner(pool, {
+        name: requestRow.store_name,
+        city: requestRow.city,
+        location: requestRow.location,
+        latitude: requestRow.latitude,
+        longitude: requestRow.longitude,
+        services: requestRow.services || null,
+        phone: requestRow.phone || null,
+        contact_email: requestRow.contact_email || null,
+        website: requestRow.website || null,
+        created_by_user_id: auth.sub,
+      });
 
       await pool.query(
         `
@@ -121,7 +116,7 @@ export async function POST(request: NextRequest) {
         [auth.sub, requestRow.id]
       );
 
-      return NextResponse.json({ store: storeResult.rows[0], request: requestRow }, { status: 201 });
+      return NextResponse.json({ store, request: requestRow }, { status: 201 });
     }
 
     return NextResponse.json({ request: requestRow }, { status: 201 });

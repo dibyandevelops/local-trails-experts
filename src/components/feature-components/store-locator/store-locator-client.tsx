@@ -102,6 +102,15 @@ function StoreCard({
             Website
           </a>
         )}
+        {store.organization_slug && (
+          <a
+            href={`/organizations/${store.organization_slug}`}
+            className="inline-flex items-center justify-center rounded-full border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            onClick={(event) => event.stopPropagation()}
+          >
+            Local Partner profile
+          </a>
+        )}
       </div>
     </article>
   );

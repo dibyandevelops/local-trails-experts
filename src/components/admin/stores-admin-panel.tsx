@@ -182,7 +182,15 @@ export default function StoresAdminPanel() {
                         <button
                           type="button"
                           onClick={async () => {
-                            if (await confirm({ title: `Delete ${store.name}?`, description: 'This permanently removes the shop and cannot be undone.', confirmLabel: 'Delete shop', destructive: true })) {
+                            const isLocalPartnerShop = Boolean(store.organization_slug);
+                            if (await confirm({
+                              title: `${isLocalPartnerShop ? 'Hide' : 'Delete'} ${store.name}?`,
+                              description: isLocalPartnerShop
+                                ? 'This hides the shop from Cycle Hubs. Its Local Partner profile and data remain available to admins.'
+                                : 'This permanently removes the legacy shop entry and cannot be undone.',
+                              confirmLabel: isLocalPartnerShop ? 'Hide shop' : 'Delete shop',
+                              destructive: !isLocalPartnerShop,
+                            })) {
                               deleteMutation.mutate(store.id);
                             }
                           }}

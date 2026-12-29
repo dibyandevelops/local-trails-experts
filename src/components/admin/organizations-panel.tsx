@@ -10,10 +10,12 @@ import {
 } from '@/services/admin/admin.service';
 import AppDialog from '@/components/ui/app-dialog';
 import { resizeImageToDataUrl } from '@/lib/image';
+import { ORGANIZATION_TYPE_LABELS, ORGANIZATION_TYPES, type OrganizationType } from '@/lib/organization-types';
 
 type OrganizationForm = {
   slug: string;
   name: string;
+  organization_type: OrganizationType | null | '';
   tagline: string;
   city: string;
   country: string;
@@ -21,6 +23,11 @@ type OrganizationForm = {
   website_url: string;
   contact_email: string;
   contact_phone: string;
+  shop_location: string;
+  shop_latitude: string;
+  shop_longitude: string;
+  shop_services: string;
+  shop_hours: string;
   is_verified: boolean;
   is_active: boolean;
   subscription_status: 'inactive' | 'trialing' | 'active' | 'past_due' | 'cancelled';
@@ -31,6 +38,7 @@ type OrganizationForm = {
 const emptyForm: OrganizationForm = {
   slug: '',
   name: '',
+  organization_type: '',
   tagline: '',
   city: '',
   country: 'Nepal',
@@ -38,6 +46,11 @@ const emptyForm: OrganizationForm = {
   website_url: '',
   contact_email: '',
   contact_phone: '',
+  shop_location: '',
+  shop_latitude: '',
+  shop_longitude: '',
+  shop_services: '',
+  shop_hours: '',
   is_verified: false,
   is_active: true,
   subscription_status: 'inactive',
@@ -117,7 +130,12 @@ export default function OrganizationsPanel() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (values: OrganizationForm) => createAdminOrganization(values),
+    mutationFn: (values: OrganizationForm) => createAdminOrganization({
+      ...values,
+      organization_type: values.organization_type || null,
+      shop_latitude: values.shop_latitude.trim() ? Number(values.shop_latitude) : null,
+      shop_longitude: values.shop_longitude.trim() ? Number(values.shop_longitude) : null,
+    }),
     onSuccess: async () => {
       await invalidateOrganizations();
       setFormError(null);
@@ -133,7 +151,12 @@ export default function OrganizationsPanel() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (values: OrganizationForm) => updateAdminOrganization(selectedOrganizationId, values),
+    mutationFn: (values: OrganizationForm) => updateAdminOrganization(selectedOrganizationId, {
+      ...values,
+      organization_type: values.organization_type || null,
+      shop_latitude: values.shop_latitude.trim() ? Number(values.shop_latitude) : null,
+      shop_longitude: values.shop_longitude.trim() ? Number(values.shop_longitude) : null,
+    }),
     onSuccess: async () => {
       await invalidateOrganizations();
       setFormError(null);
@@ -183,6 +206,7 @@ export default function OrganizationsPanel() {
     reset({
       slug: org.slug || '',
       name: org.name || '',
+      organization_type: org.organization_type || '',
       tagline: org.tagline || '',
       city: org.city || '',
       country: org.country || 'Nepal',
@@ -190,6 +214,11 @@ export default function OrganizationsPanel() {
       website_url: org.website_url || '',
       contact_email: org.contact_email || '',
       contact_phone: org.contact_phone || '',
+      shop_location: org.shop_location || '',
+      shop_latitude: org.shop_latitude == null ? '' : String(org.shop_latitude),
+      shop_longitude: org.shop_longitude == null ? '' : String(org.shop_longitude),
+      shop_services: org.shop_services || '',
+      shop_hours: org.shop_hours || '',
       is_verified: org.is_verified,
       is_active: org.is_active,
       subscription_status: org.subscription_status || 'inactive',
@@ -296,6 +325,18 @@ export default function OrganizationsPanel() {
           <FieldMessage error={errors.name} />
         </label>
         <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
+          Local Partner type
+          <select
+            {...register('organization_type')}
+            className={`mt-1 ${getInputClass(errors.organization_type)}`}
+          >
+            <option value="">Select a type</option>
+            {ORGANIZATION_TYPES.map((type) => (
+              <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
           Tagline
           <input
             {...register('tagline')}
@@ -306,10 +347,12 @@ export default function OrganizationsPanel() {
         <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
           City
           <input
-            {...register('city')}
+            {...register('city', { required: form.organization_type === 'bike_shop' ? 'City is required for the Cycle Hubs listing.' : false })}
             placeholder="City"
+            aria-invalid={Boolean(errors.city)}
             className={`mt-1 ${getInputClass(errors.city)}`}
           />
+          <FieldMessage error={errors.city} />
         </label>
         <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
           Country
@@ -360,6 +403,38 @@ export default function OrganizationsPanel() {
           />
         </label>
       </div>
+
+      {form.organization_type === 'bike_shop' && (
+        <div className="grid gap-3 rounded-xl border border-sky-200 bg-sky-50/60 p-4 md:grid-cols-2 dark:border-sky-900/60 dark:bg-sky-950/20">
+          <div className="md:col-span-2">
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">Cycle Hubs listing details</h3>
+            <p className="mt-1 text-xs leading-5 text-gray-600 dark:text-slate-300">Add the address and coordinates to show this bike shop on the Cycle Hubs map.</p>
+          </div>
+          <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
+            Shop address
+            <input {...register('shop_location', { required: form.organization_type === 'bike_shop' ? 'Shop address is required for the Cycle Hubs listing.' : false })} placeholder="Street, neighborhood, or landmark" className={`mt-1 ${getInputClass(errors.shop_location)}`} />
+            <FieldMessage error={errors.shop_location} />
+          </label>
+          <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
+            Opening hours
+            <input {...register('shop_hours')} placeholder="e.g. Sun–Fri, 9 AM–6 PM" className={`mt-1 ${getInputClass(errors.shop_hours)}`} />
+          </label>
+          <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
+            Latitude
+            <input type="number" step="any" min="-90" max="90" {...register('shop_latitude', { required: form.organization_type === 'bike_shop' ? 'Latitude is required for the Cycle Hubs map.' : false, validate: (value) => !value.trim() || (Number.isFinite(Number(value)) && Number(value) >= -90 && Number(value) <= 90) || 'Enter a valid latitude.' })} placeholder="27.7172" className={`mt-1 ${getInputClass(errors.shop_latitude)}`} />
+            <FieldMessage error={errors.shop_latitude} />
+          </label>
+          <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600">
+            Longitude
+            <input type="number" step="any" min="-180" max="180" {...register('shop_longitude', { required: form.organization_type === 'bike_shop' ? 'Longitude is required for the Cycle Hubs map.' : false, validate: (value) => !value.trim() || (Number.isFinite(Number(value)) && Number(value) >= -180 && Number(value) <= 180) || 'Enter a valid longitude.' })} placeholder="85.3240" className={`mt-1 ${getInputClass(errors.shop_longitude)}`} />
+            <FieldMessage error={errors.shop_longitude} />
+          </label>
+          <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600 md:col-span-2">
+            Services
+            <textarea {...register('shop_services')} rows={3} placeholder="Repairs, rentals, parts, suspension service..." className={`mt-1 ${getInputClass(errors.shop_services)}`} />
+          </label>
+        </div>
+      )}
 
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -550,6 +625,11 @@ export default function OrganizationsPanel() {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-semibold text-gray-900 dark:text-slate-100">{organization.name}</p>
+                            {organization.organization_type && (
+                              <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/50 dark:text-sky-200">
+                                {ORGANIZATION_TYPE_LABELS[organization.organization_type]}
+                              </span>
+                            )}
                             <OrganizationVisibilityBadge isActive={organization.is_active} />
                             {organization.is_verified && (
                               <span className="inline-flex rounded-full bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold uppercase text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-200">

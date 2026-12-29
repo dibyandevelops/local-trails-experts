@@ -361,7 +361,7 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
         <div className="flex min-h-[58px] items-center justify-between gap-3">
           <NavbarBrand />
           <div className="flex items-center gap-2 lg:hidden">
-            {!loadingUser && user && (
+            {!displayLoadingUser && displayUser && (
               <NotificationIconButton
                 data={notificationsData}
                 expanded={mobileNotificationsOpen}
@@ -426,7 +426,7 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
           handleViewProfile={handleViewProfile}
           handleLogout={handleLogout}
         />
-        {!loadingUser && user ? (
+        {!displayLoadingUser && displayUser ? (
           <MobileNotificationsPanel
             open={mobileNotificationsOpen}
             data={notificationsData}

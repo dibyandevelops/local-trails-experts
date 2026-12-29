@@ -281,6 +281,11 @@ export async function PATCH(
       'whatsapp_url',
       'contact_email',
       'contact_phone',
+      'shop_location',
+      'shop_latitude',
+      'shop_longitude',
+      'shop_services',
+      'shop_hours',
       'city',
       'country',
       'is_verified',
@@ -342,6 +347,18 @@ export async function PATCH(
           const expiresAt = typeof raw === 'string' ? raw.trim() : '';
           updates.push(`${field} = $${idx}`);
           values.push(expiresAt || null);
+        } else if (field === 'shop_latitude' && (typeof raw === 'number' || raw === null)) {
+          if (raw !== null && (!Number.isFinite(raw) || raw < -90 || raw > 90)) {
+            return NextResponse.json({ error: 'Enter a valid shop latitude.' }, { status: 400 });
+          }
+          updates.push(`${field} = $${idx}`);
+          values.push(raw);
+        } else if (field === 'shop_longitude' && (typeof raw === 'number' || raw === null)) {
+          if (raw !== null && (!Number.isFinite(raw) || raw < -180 || raw > 180)) {
+            return NextResponse.json({ error: 'Enter a valid shop longitude.' }, { status: 400 });
+          }
+          updates.push(`${field} = $${idx}`);
+          values.push(raw);
         } else if (
           typeof raw === 'string' &&
           [
@@ -354,6 +371,9 @@ export async function PATCH(
             'whatsapp_url',
             'contact_email',
             'contact_phone',
+            'shop_location',
+            'shop_services',
+            'shop_hours',
             'city',
           ].includes(field)
         ) {

@@ -53,6 +53,9 @@ export async function POST(request: NextRequest) {
     const websiteRaw = String(body?.website_url || '').trim();
     const websiteUrl = normalizeHttpUrl(websiteRaw);
     const contactEmail = String(expert.email || '').trim().toLowerCase();
+    const shopLocation = String(body?.shop_location || '').trim() || null;
+    const shopLatitude = body?.shop_latitude == null ? null : Number(body.shop_latitude);
+    const shopLongitude = body?.shop_longitude == null ? null : Number(body.shop_longitude);
 
     if (!organizationName || !slug || !description || !isOrganizationType(organizationType)) {
       return NextResponse.json(
@@ -68,6 +71,22 @@ export async function POST(request: NextRequest) {
     }
     if (!/^\S+@\S+\.\S+$/.test(contactEmail)) {
       return NextResponse.json({ error: 'Enter a valid contact email.' }, { status: 400 });
+    }
+    if (
+      organizationType === 'bike_shop' &&
+      (!String(body?.city || '').trim() || !shopLocation || shopLatitude === null || shopLongitude === null)
+    ) {
+      return NextResponse.json(
+        { error: 'Bike shops need a city, address, and map coordinates for the Cycle Hubs listing.' },
+        { status: 400 }
+      );
+    }
+    if (
+      (shopLatitude !== null && (!Number.isFinite(shopLatitude) || shopLatitude < -90 || shopLatitude > 90)) ||
+      (shopLongitude !== null && (!Number.isFinite(shopLongitude) || shopLongitude < -180 || shopLongitude > 180)) ||
+      ((shopLatitude === null) !== (shopLongitude === null))
+    ) {
+      return NextResponse.json({ error: 'Enter valid shop map coordinates.' }, { status: 400 });
     }
     if (logoUrl && !isAllowedImageUrl(logoUrl, 650_000)) {
       return NextResponse.json(
@@ -101,9 +120,10 @@ export async function POST(request: NextRequest) {
         `INSERT INTO organizations (
            slug, name, organization_type, tagline, description, logo_url, website_url,
            contact_email, contact_phone, city, country,
+           shop_location, shop_latitude, shop_longitude, shop_services, shop_hours,
            is_verified, is_active, created_by_user_id, owner_user_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, TRUE, TRUE, $12, $12)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, TRUE, TRUE, $17, $17)
          RETURNING *`,
         [
           slug,
@@ -117,6 +137,11 @@ export async function POST(request: NextRequest) {
           String(body?.contact_phone || '').trim() || null,
           String(body?.city || '').trim() || null,
           String(body?.country || '').trim() || 'Nepal',
+          shopLocation,
+          shopLatitude,
+          shopLongitude,
+          String(body?.shop_services || '').trim() || null,
+          String(body?.shop_hours || '').trim() || null,
           auth.sub,
         ]
       );

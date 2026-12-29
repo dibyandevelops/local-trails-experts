@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
+import { createShopLocalPartner } from '@/lib/shop-local-partners';
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,24 +50,18 @@ export async function PATCH(request: NextRequest) {
       }
       const req = requestResult.rows[0];
 
-      const storeResult = await pool.query(
-        `
-        INSERT INTO stores (name, city, location, latitude, longitude, services, hours, phone, website, is_active)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,TRUE)
-        RETURNING *
-        `,
-        [
-          req.store_name,
-          req.city,
-          req.location,
-          req.latitude,
-          req.longitude,
-          req.services || null,
-          null,
-          req.phone || null,
-          req.website || null,
-        ]
-      );
+      const store = await createShopLocalPartner(pool, {
+        name: req.store_name,
+        city: req.city,
+        location: req.location,
+        latitude: req.latitude,
+        longitude: req.longitude,
+        services: req.services || null,
+        phone: req.phone || null,
+        contact_email: req.contact_email || null,
+        website: req.website || null,
+        created_by_user_id: auth.sub,
+      });
 
       await pool.query(
         `
@@ -80,7 +75,7 @@ export async function PATCH(request: NextRequest) {
         [auth.sub, id]
       );
 
-      return NextResponse.json({ store: storeResult.rows[0] }, { status: 200 });
+      return NextResponse.json({ store }, { status: 200 });
     }
 
     if (action === 'reject') {

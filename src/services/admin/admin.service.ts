@@ -223,6 +223,7 @@ export type OrganizationOption = {
   id: string;
   slug: string;
   name: string;
+  organization_type?: OrganizationType | null;
   tagline?: string | null;
   description?: string | null;
   logo_url?: string | null;
@@ -232,6 +233,11 @@ export type OrganizationOption = {
   whatsapp_url?: string | null;
   contact_email?: string | null;
   contact_phone?: string | null;
+  shop_location?: string | null;
+  shop_latitude?: number | null;
+  shop_longitude?: number | null;
+  shop_services?: string | null;
+  shop_hours?: string | null;
   city?: string | null;
   country?: string | null;
   is_verified: boolean;
@@ -597,6 +603,7 @@ export async function fetchAdminOrganizations() {
 export async function createAdminOrganization(input: {
   slug: string;
   name: string;
+  organization_type?: OrganizationType | null;
   tagline?: string;
   description?: string;
   city?: string;
@@ -604,6 +611,11 @@ export async function createAdminOrganization(input: {
   website_url?: string;
   contact_email?: string;
   contact_phone?: string;
+  shop_location?: string | null;
+  shop_latitude?: number | null;
+  shop_longitude?: number | null;
+  shop_services?: string | null;
+  shop_hours?: string | null;
   whatsapp_url?: string;
   instagram_url?: string;
   facebook_url?: string;
@@ -630,6 +642,7 @@ export async function updateAdminOrganization(
   input: Partial<{
     slug: string;
     name: string;
+    organization_type: OrganizationType | null;
     tagline: string;
     description: string;
     city: string;
@@ -637,6 +650,11 @@ export async function updateAdminOrganization(
     website_url: string;
     contact_email: string;
     contact_phone: string;
+    shop_location: string | null;
+    shop_latitude: number | null;
+    shop_longitude: number | null;
+    shop_services: string | null;
+    shop_hours: string | null;
     whatsapp_url: string;
     instagram_url: string;
     facebook_url: string;

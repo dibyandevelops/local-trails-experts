@@ -75,7 +75,7 @@ function AdminSection({
   );
 }
 
-type AdminSectionId = 'requests' | 'content' | 'operations' | 'accounts';
+type AdminSectionId = 'requests' | 'content' | 'local-partners' | 'operations' | 'accounts';
 
 const adminNavItems: Array<{
   id: AdminSectionId;
@@ -96,10 +96,16 @@ const adminNavItems: Array<{
     description: 'Ride notes, ride programs, and events.',
   },
   {
+    id: 'local-partners',
+    href: '#local-partners',
+    label: 'Local Partners',
+    description: 'Profiles, shops, memberships, subscriptions, and partner activity.',
+  },
+  {
     id: 'operations',
     href: '#operations',
     label: 'Operations',
-    description: 'Stores, Local Partners, campaigns, and trail ops.',
+    description: 'Platform surveys, ride payments, moderation, and trail operations.',
   },
   {
     id: 'accounts',
@@ -124,7 +130,7 @@ function AdminQuickNav({
         </p>
         <h2 className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">Jump to what needs work</h2>
       </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         {adminNavItems.map((item) => (
           <a
             key={item.href}
@@ -198,25 +204,35 @@ export default function AdminPage() {
       </AdminSection>
 
       <AdminSection
+        id="local-partners"
+        open={activeSection === 'local-partners'}
+        onOpenChange={(open) => handleSectionToggle('local-partners', open)}
+        eyebrow="Partner management"
+        title="Local Partners"
+        description="Manage partner profiles, shop listings, memberships, subscription settings and payment records, campaigns, and trail partnerships."
+      >
+        <StoresAdminPanel />
+        <OrganizationsPanel />
+        <OrganizationMembersPanel />
+        <OrganizationSubscriptionSettingsPanel />
+        <OrganizationSubscriptionPaymentsPanel />
+        <FundraisingCampaignsPanel />
+        <OrganizationOpsPanel />
+      </AdminSection>
+
+      <AdminSection
         id="operations"
         open={activeSection === 'operations'}
         onOpenChange={(open) => handleSectionToggle('operations', open)}
         eyebrow="Operations area"
         title="Operations"
-        description="Manage stores, Local Partners, campaigns, trail operations, moderation, and guide payout records."
+        description="Manage platform feedback, guided ride payments, resources, marketplace moderation, and trail review queues."
       >
         <PlatformSurveyPanel />
         <GuidedRidePayoutsPanel />
         <GuidedRidePaymentSettingsPanel />
-        <StoresAdminPanel />
         <ResourcesAdminPanel />
         <MarketplaceModerationPanel />
-        <OrganizationSubscriptionSettingsPanel />
-        <OrganizationSubscriptionPaymentsPanel />
-        <OrganizationsPanel />
-        <OrganizationMembersPanel />
-        <FundraisingCampaignsPanel />
-        <OrganizationOpsPanel />
         <TrailFeedbackPanel />
         <HazardousTrailsPanel />
         <PendingTrailsPanel />

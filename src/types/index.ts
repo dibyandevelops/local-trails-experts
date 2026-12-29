@@ -138,6 +138,7 @@ export interface TrailReview {
 
 export interface Store {
   id: string;
+  organization_slug?: string | null;
   name: string;
   city: string;
   location: string;

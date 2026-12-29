@@ -24,32 +24,56 @@ export type ManagedOrganizationProfile = {
   whatsapp_url: string | null;
   contact_email: string | null;
   contact_phone: string | null;
+  shop_location: string | null;
+  shop_latitude: number | null;
+  shop_longitude: number | null;
+  shop_services: string | null;
+  shop_hours: string | null;
   city: string | null;
   country: string | null;
 };
 
-type ProfileForm = Omit<ManagedOrganizationProfile, 'id' | 'organization_type'> & { organization_type: OrganizationType | '' };
+type ProfileForm = Omit<ManagedOrganizationProfile, 'id' | 'organization_type' | 'shop_latitude' | 'shop_longitude'> & {
+  organization_type: OrganizationType | '';
+  shop_latitude: string;
+  shop_longitude: string;
+};
 const inputClass = 'mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 const MAX_LOGO_LENGTH = 650_000;
 
 async function updateProfile(id: string, values: ProfileForm) {
+  const payload = {
+    ...values,
+    shop_latitude: values.shop_latitude.trim() ? Number(values.shop_latitude) : null,
+    shop_longitude: values.shop_longitude.trim() ? Number(values.shop_longitude) : null,
+  };
   const response = await fetch(`/api/organizations/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(values),
+    body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || 'Failed to update Local Partner profile.');
   return data.organization as ManagedOrganizationProfile;
 }
 
+function toProfileFormValues(profile: ManagedOrganizationProfile): ProfileForm {
+  return {
+    ...profile,
+    organization_type: profile.organization_type || '',
+    shop_latitude: profile.shop_latitude == null ? '' : String(profile.shop_latitude),
+    shop_longitude: profile.shop_longitude == null ? '' : String(profile.shop_longitude),
+  };
+}
+
 export default function OrganizationProfileManagementPanel({ organization }: { organization: ManagedOrganizationProfile }) {
   const [open, setOpen] = useState(false);
   const [logoMessage, setLogoMessage] = useState('');
   const queryClient = useQueryClient();
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileForm>({ defaultValues: { ...organization, organization_type: organization.organization_type || '' } });
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileForm>({ defaultValues: toProfileFormValues(organization) });
   const logoUrl = watch('logo_url');
-  useEffect(() => reset({ ...organization, organization_type: organization.organization_type || '' }), [organization, reset]);
+  const selectedOrganizationType = watch('organization_type');
+  useEffect(() => reset(toProfileFormValues(organization)), [organization, reset]);
   const mutation = useMutation({
     mutationFn: (values: ProfileForm) => updateProfile(organization.id, values),
     onSuccess: async () => {
@@ -125,6 +149,16 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
         <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Name<input {...register('name', { required: 'Name is required.' })} className={inputClass} />{errors.name && <span className="mt-1 block text-xs text-red-600">{errors.name.message}</span>}</label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Local Partner type<select {...register('organization_type')} className={inputClass}><option value="">Select Local Partner type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select></label>
+          {selectedOrganizationType === 'bike_shop' && (
+            <div className="md:col-span-2 grid gap-3 rounded-2xl border border-sky-200 bg-sky-50/60 p-4 md:grid-cols-2 dark:border-sky-900/60 dark:bg-sky-950/20">
+              <div className="md:col-span-2"><h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">Cycle Hubs listing details</h3><p className="mt-1 text-xs text-gray-600 dark:text-slate-300">Add a physical address and coordinates to appear on the Cycle Hubs map.</p></div>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Shop address<input {...register('shop_location', { required: 'Shop address is required.' })} className={inputClass} />{errors.shop_location && <span className="mt-1 block text-xs text-red-600">{errors.shop_location.message}</span>}</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Opening hours<input {...register('shop_hours')} className={inputClass} /></label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Latitude<input type="number" step="any" min="-90" max="90" {...register('shop_latitude', { required: 'Latitude is required.', validate: (value) => (value.trim() && Number.isFinite(Number(value)) && Number(value) >= -90 && Number(value) <= 90) || 'Enter a valid latitude.' })} className={inputClass} />{errors.shop_latitude && <span className="mt-1 block text-xs text-red-600">{errors.shop_latitude.message}</span>}</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Longitude<input type="number" step="any" min="-180" max="180" {...register('shop_longitude', { required: 'Longitude is required.', validate: (value) => (value.trim() && Number.isFinite(Number(value)) && Number(value) >= -180 && Number(value) <= 180) || 'Enter a valid longitude.' })} className={inputClass} />{errors.shop_longitude && <span className="mt-1 block text-xs text-red-600">{errors.shop_longitude.message}</span>}</label>
+              <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Services<textarea rows={3} {...register('shop_services')} className={inputClass} /></label>
+            </div>
+          )}
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Tagline<input {...register('tagline')} className={inputClass} /></label>
           <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Description<textarea rows={4} {...register('description')} className={inputClass} /></label>
           <div className="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
@@ -176,7 +210,7 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
           </div>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Contact email<input type="email" {...register('contact_email')} className={inputClass} /></label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Contact phone<input {...register('contact_phone')} className={inputClass} /></label>
-          <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">City<input {...register('city')} className={inputClass} /></label>
+          <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">City<input {...register('city', { required: selectedOrganizationType === 'bike_shop' ? 'City is required for Cycle Hubs.' : false })} className={inputClass} />{errors.city && <span className="mt-1 block text-xs text-red-600">{errors.city.message}</span>}</label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Country<input {...register('country')} className={inputClass} /></label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Website<input type="url" {...register('website_url')} className={inputClass} /></label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Instagram URL<input type="url" {...register('instagram_url')} className={inputClass} /></label>

@@ -23,6 +23,11 @@ type OrganizationForm = {
   contact_phone: string;
   city: string;
   country: string;
+  shop_location: string;
+  shop_latitude: string;
+  shop_longitude: string;
+  shop_services: string;
+  shop_hours: string;
 };
 
 type CreatedOrganization = { id: string; slug: string; name: string };
@@ -62,10 +67,15 @@ function toSlug(value: string) {
 }
 
 async function createOrganization(values: OrganizationForm) {
+  const payload = {
+    ...values,
+    shop_latitude: values.shop_latitude.trim() ? Number(values.shop_latitude) : null,
+    shop_longitude: values.shop_longitude.trim() ? Number(values.shop_longitude) : null,
+  };
   const response = await fetch('/api/organizations/apply', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(values),
+    body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || 'Failed to create Local Partner.');
@@ -113,10 +123,16 @@ export default function CreateOrganizationForm() {
       contact_phone: '',
       city: 'Kathmandu',
       country: 'Nepal',
+      shop_location: '',
+      shop_latitude: '',
+      shop_longitude: '',
+      shop_services: '',
+      shop_hours: '',
     },
   });
   const name = watch('name');
   const logoUrl = watch('logo_url');
+  const organizationType = watch('organization_type');
   const managedOrganizationsQuery = useQuery({
     queryKey: ['managed-organizations-create-gate'],
     queryFn: fetchManagedOrganizations,
@@ -245,6 +261,16 @@ export default function CreateOrganizationForm() {
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Public URL slug<input {...register('slug', { required: 'Slug is required.', pattern: { value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/, message: 'Use lowercase letters, numbers, and hyphens.' } })} className={inputClass} />{errors.slug && <span className="mt-1 block text-xs text-red-600">{errors.slug.message}</span>}</label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Tagline<input {...register('tagline')} className={inputClass} placeholder="Local rides, trail care, and skills development" /></label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">What does your business or group do?<textarea rows={5} {...register('description', { required: 'Describe your business or group.' })} className={inputClass} />{errors.description && <span className="mt-1 block text-xs text-red-600">{errors.description.message}</span>}</label>
+        {organizationType === 'bike_shop' && (
+          <div className="md:col-span-2 grid gap-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-4 md:grid-cols-2 dark:border-sky-900/60 dark:bg-sky-950/20">
+            <div className="md:col-span-2"><h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">Shop details for Cycle Hubs</h2><p className="mt-1 text-xs text-gray-600 dark:text-slate-300">A physical address and map coordinates are required to show your shop in the Cycle Hubs locator.</p></div>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Shop address<input {...register('shop_location', { required: 'Shop address is required.' })} className={inputClass} placeholder="Street, neighborhood, or landmark" />{errors.shop_location && <span className="mt-1 block text-xs text-red-600">{errors.shop_location.message}</span>}</label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Opening hours<input {...register('shop_hours')} className={inputClass} placeholder="e.g. Sun–Fri, 9 AM–6 PM" /></label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Latitude<input type="number" step="any" min="-90" max="90" {...register('shop_latitude', { required: 'Latitude is required.' })} className={inputClass} placeholder="27.7172" />{errors.shop_latitude && <span className="mt-1 block text-xs text-red-600">{errors.shop_latitude.message}</span>}</label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Longitude<input type="number" step="any" min="-180" max="180" {...register('shop_longitude', { required: 'Longitude is required.' })} className={inputClass} placeholder="85.3240" />{errors.shop_longitude && <span className="mt-1 block text-xs text-red-600">{errors.shop_longitude.message}</span>}</label>
+            <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Services<textarea rows={3} {...register('shop_services')} className={inputClass} placeholder="Repairs, rentals, parts, suspension service..." /></label>
+          </div>
+        )}
         <div className="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950/40">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -274,7 +300,7 @@ export default function CreateOrganizationForm() {
           </p>
         </div>
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Contact phone<input {...register('contact_phone')} className={inputClass} /></label>
-        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">City<input {...register('city')} className={inputClass} /></label>
+        <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">City<input {...register('city', { required: organizationType === 'bike_shop' ? 'City is required for Cycle Hubs.' : false })} className={inputClass} />{errors.city && <span className="mt-1 block text-xs text-red-600">{errors.city.message}</span>}</label>
         <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Country<input {...register('country')} className={inputClass} /></label>
         <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Website<input type="url" {...register('website_url')} className={inputClass} /></label>
         {mutation.error && <p className="md:col-span-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{mutation.error.message}</p>}
