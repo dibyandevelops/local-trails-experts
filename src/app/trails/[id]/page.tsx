@@ -4,24 +4,16 @@ import { isUuidLike } from '@/lib/trail-slug';
 import {
   fetchPublicTrailByIdentifier,
   getPublicTrailRedirectSlug,
-  getPublicTrailStaticParams,
 } from '@/lib/data/public-trails';
 import { getPublicRideNotesForTrail } from '@/lib/data/public-ride-notes';
 
-export const revalidate = 300;
+// The root layout reads the session cookie, so this route must render per request.
+export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 
 type Params = {
   id: string;
 };
-
-export async function generateStaticParams() {
-  try {
-    return await getPublicTrailStaticParams();
-  } catch {
-    return [];
-  }
-}
 
 export default async function TrailPage({ params }: { params: Promise<Params> }) {
   const { id: identifier } = await params;
