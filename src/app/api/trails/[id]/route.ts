@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { revalidateHomeFeaturedTrails } from '@/lib/revalidate-public-trails';
+import { revalidatePublicTrailPages } from '@/lib/revalidate-public-trail-pages';
 import { isValidTrailSlug } from '@/lib/trail-slug';
 import pool from '@/lib/db';
 import { Trail } from '@/types';
@@ -302,6 +303,7 @@ export async function PATCH(
         await notifyNewPublicTrail(result.rows[0]);
       }
       revalidateHomeFeaturedTrails();
+      revalidatePublicTrailPages();
       return NextResponse.json({ trail: result.rows[0], success: true }, { status: 200 });
     }
 
@@ -327,6 +329,7 @@ export async function PATCH(
         return NextResponse.json({ error: 'Trail not found' }, { status: 404 });
       }
 
+      revalidatePublicTrailPages();
       return NextResponse.json({ trail: result.rows[0], success: true }, { status: 200 });
     }
 
@@ -345,6 +348,7 @@ export async function PATCH(
       }
 
       revalidateHomeFeaturedTrails();
+      revalidatePublicTrailPages();
       return NextResponse.json({ success: true }, { status: 200 });
     }
 
@@ -488,6 +492,7 @@ export async function PATCH(
     );
 
     revalidateHomeFeaturedTrails();
+    revalidatePublicTrailPages();
     if (nextSlug !== trail.slug) {
       revalidatePath(`/trails/${trail.slug}`);
       revalidatePath(`/trails/${nextSlug}`);

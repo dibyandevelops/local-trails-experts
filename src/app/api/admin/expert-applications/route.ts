@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePublicTrailPages } from '@/lib/revalidate-public-trail-pages';
 import bcrypt from 'bcryptjs';
 import pool from '@/lib/db';
 import { createTempPassword, getAuthFromRequest } from '@/lib/auth';
@@ -230,6 +231,7 @@ export async function PATCH(request: NextRequest) {
       }
 
       await client.query('COMMIT');
+      revalidatePublicTrailPages();
 
       if (status === 'approved') {
         const passwordNote = tempPassword

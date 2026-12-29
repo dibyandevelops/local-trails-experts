@@ -1,11 +1,12 @@
+import { Suspense } from 'react';
 import { permanentRedirect } from 'next/navigation';
 import TrailPageClient from './trail-page-client';
+import TrailRideNotes from './trail-ride-notes';
 import { isUuidLike } from '@/lib/trail-slug';
 import {
   fetchPublicTrailByIdentifier,
   getPublicTrailRedirectSlug,
 } from '@/lib/data/public-trails';
-import { getPublicRideNotesForTrail } from '@/lib/data/public-ride-notes';
 
 // The root layout reads the session cookie, so this route must render per request.
 export const dynamic = 'force-dynamic';
@@ -28,15 +29,17 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
     if (currentSlug) permanentRedirect(`/trails/${encodeURIComponent(currentSlug)}`);
   }
 
-  const rideNotes = initialTrail?.id
-    ? await getPublicRideNotesForTrail(initialTrail.id, 3)
-    : [];
-
   return (
     <TrailPageClient
       trailId={initialTrail?.id || identifier}
       initialTrail={initialTrail}
-      rideNotes={rideNotes}
+      rideNotesSlot={
+        initialTrail?.id ? (
+          <Suspense fallback={null}>
+            <TrailRideNotes trailId={initialTrail.id} />
+          </Suspense>
+        ) : null
+      }
     />
   );
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateHomeFeaturedTrails } from '@/lib/revalidate-public-trails';
+import { revalidatePublicTrailPages } from '@/lib/revalidate-public-trail-pages';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { notifyNewPublicTrail } from '@/lib/new-trail-push';
@@ -86,6 +87,7 @@ export async function PATCH(request: NextRequest) {
       await notifyNewPublicTrail(result.rows[0]);
     }
     revalidateHomeFeaturedTrails();
+    revalidatePublicTrailPages();
     return NextResponse.json({ trail: result.rows[0] }, { status: 200 });
   } catch (error) {
     console.error('Error approving/rejecting trail:', error);

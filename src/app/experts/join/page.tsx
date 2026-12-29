@@ -208,6 +208,28 @@ export function GuideJoinPage({ locale = DEFAULT_LOCALE }: { locale?: Locale }) 
         </div>
       </header>
 
+      <section
+        aria-labelledby="guide-merits-title"
+        className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900/70 dark:bg-emerald-950/20"
+      >
+        <h2 id="guide-merits-title" className="text-lg font-bold text-gray-950 dark:text-slate-50">
+          {copy.merits.title}
+        </h2>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {copy.merits.items.map((item) => (
+            <li key={item} className="flex items-start gap-2 text-sm leading-6 text-gray-700 dark:text-slate-200">
+              <span aria-hidden="true" className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white dark:bg-emerald-400 dark:text-slate-950">
+                ✓
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 border-t border-emerald-200 pt-3 text-xs leading-5 text-gray-600 dark:border-emerald-900/70 dark:text-slate-300">
+          {copy.merits.note}
+        </p>
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <form
           onSubmit={handleSubmit}

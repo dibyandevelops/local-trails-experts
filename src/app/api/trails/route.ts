@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateHomeFeaturedTrails } from '@/lib/revalidate-public-trails';
+import { revalidatePublicTrailPages } from '@/lib/revalidate-public-trail-pages';
 import pool from '@/lib/db';
 import { Trail } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
@@ -759,6 +760,7 @@ export async function POST(request: NextRequest) {
     }
 
     revalidateHomeFeaturedTrails();
+    revalidatePublicTrailPages();
     return NextResponse.json(
       {
         trail: result.rows[0],

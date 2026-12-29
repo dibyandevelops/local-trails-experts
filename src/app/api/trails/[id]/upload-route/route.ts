@@ -3,6 +3,7 @@ import pool from '@/lib/db';
 import { parseGPX } from '@/lib/gpx-parser';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
+import { revalidatePublicTrailPages } from '@/lib/revalidate-public-trail-pages';
 
 const MAX_GPX_BYTES = 2 * 1024 * 1024;
 
@@ -110,6 +111,7 @@ export async function POST(
     }
 
     const trailRow = result.rows[0];
+    revalidatePublicTrailPages();
     // Parse route_data for response
     if (trailRow.route_data && typeof trailRow.route_data === 'string') {
       try {

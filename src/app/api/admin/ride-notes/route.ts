@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { revalidatePublicTrailNotes } from '@/lib/revalidate-public-trail-pages';
 import { getAuthFromRequest } from '@/lib/auth';
 import { isAllowedImageUrl } from '@/lib/image-url';
 
@@ -235,6 +236,7 @@ export async function POST(request: NextRequest) {
       ]
     );
 
+    revalidatePublicTrailNotes();
     return NextResponse.json({ note: result.rows[0] }, { status: 201 });
   } catch (error) {
     console.error('Error creating ride note:', error);
@@ -274,6 +276,7 @@ export async function PATCH(request: NextRequest) {
       if (result.rows.length === 0) {
         return NextResponse.json({ error: 'Ride note not found.' }, { status: 404 });
       }
+      revalidatePublicTrailNotes();
       return NextResponse.json({ note: result.rows[0] }, { status: 200 });
     }
 
@@ -338,6 +341,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Ride note not found.' }, { status: 404 });
     }
 
+    revalidatePublicTrailNotes();
     return NextResponse.json({ note: result.rows[0] }, { status: 200 });
   } catch (error) {
     console.error('Error updating ride note:', error);
@@ -370,6 +374,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Ride note not found.' }, { status: 404 });
     }
 
+    revalidatePublicTrailNotes();
     return NextResponse.json({ note: result.rows[0] }, { status: 200 });
   } catch (error) {
     console.error('Error deleting ride note:', error);

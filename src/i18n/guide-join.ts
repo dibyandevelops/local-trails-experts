@@ -6,6 +6,7 @@ type GuideJoinCopy = {
   verified: { title: string; body: string; action: string };
   admin: { title: string; body: string; action: string };
   hero: { eyebrow: string; title: string; description: string; opportunity: string };
+  merits: { title: string; items: string[]; note: string };
   form: {
     existingTitle: string;
     newTitle: string;
@@ -73,6 +74,17 @@ export const guideJoinCopy: Record<Locale, GuideJoinCopy> = {
       title: 'Become a local guide',
       description: 'Share trail knowledge, guide riders, coach skills, or host local rides around Nepal.',
       opportunity: 'Once verified, you can upload trails you know, host free or paid events, or create a Local Partner profile for campaigns, services, and ride programs.',
+    },
+    merits: {
+      title: 'After approval, you can use LocoXperts to',
+      items: [
+        'Be discovered by riders browsing Nepal trails and looking for local knowledge.',
+        'Show your experience, activities, verification status, and associated trails on one profile.',
+        'Receive guided-ride requests and discuss dates, availability, and your quote with riders.',
+        'Host events and build a public record through participant feedback.',
+        'Share trail knowledge through trail contributions and condition updates.',
+      ],
+      note: 'A guide profile does not guarantee bookings or income. Riders choose which guides to contact.',
     },
     form: {
       existingTitle: 'Apply with this account',
@@ -147,6 +159,17 @@ export const guideJoinCopy: Record<Locale, GuideJoinCopy> = {
       title: 'स्थानीय गाइड बन्नुहोस्',
       description: 'नेपालका ट्रेलबारे ज्ञान बाँड्नुहोस्, राइडरलाई गाइड गर्नुहोस्, सीप सिकाउनुहोस् वा स्थानीय राइड आयोजना गर्नुहोस्।',
       opportunity: 'प्रमाणित भएपछि आफूले चिनेका ट्रेल अपलोड गर्न, निःशुल्क वा सशुल्क इभेन्ट आयोजना गर्न, वा अभियान, सेवा र राइड कार्यक्रमका लागि संस्था बनाउन सक्नुहुन्छ।',
+    },
+    merits: {
+      title: 'स्वीकृत भएपछि तपाईं LocoXperts प्रयोग गरेर',
+      items: [
+        'नेपालका ट्रेल हेर्ने र स्थानीय जानकारी खोज्ने राइडरमाझ आफ्नो परिचय दिनुहोस्।',
+        'एउटै प्रोफाइलमा आफ्नो अनुभव, गतिविधि, प्रमाणीकरण अवस्था र सम्बन्धित ट्रेल देखाउनुहोस्।',
+        'गाइडेड राइडका अनुरोध प्राप्त गरी मिति, उपलब्धता र शुल्कबारे राइडरसँग कुरा गर्नुहोस्।',
+        'इभेन्ट आयोजना गर्नुहोस् र सहभागीको प्रतिक्रियाबाट आफ्नो सार्वजनिक अनुभव बढाउनुहोस्।',
+        'ट्रेल योगदान र अवस्था अद्यावधिकमार्फत स्थानीय ज्ञान बाँड्नुहोस्।',
+      ],
+      note: 'गाइड प्रोफाइलले बुकिङ वा आम्दानीको ग्यारेन्टी गर्दैन। कुन गाइडलाई सम्पर्क गर्ने भन्ने निर्णय राइडरले गर्छन्।',
     },
     form: {
       existingTitle: 'यही खाताबाट आवेदन दिनुहोस्',

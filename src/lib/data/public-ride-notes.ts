@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { unstable_cache } from 'next/cache';
 import pool from '@/lib/db';
 
 export type RideNoteCategory =
@@ -131,40 +132,51 @@ export async function getPublicRideNotes(limit = 24): Promise<PublicRideNote[]> 
   }
 }
 
-export async function getPublicRideNotesForTrail(
+async function queryPublicRideNotesForTrail(
   trailId: string,
   limit = 3
 ): Promise<PublicRideNote[]> {
-  try {
-    const result = await pool.query(
-      `
-      SELECT ${rideNoteSelect}
-      FROM ride_notes rn
-      LEFT JOIN users author ON author.id = rn.author_user_id
-      LEFT JOIN trails t
-        ON t.id = rn.trail_id
-        AND t.status = 'approved'
-        AND COALESCE(t.is_hidden, FALSE) = FALSE
-      LEFT JOIN users expert
-        ON expert.id = rn.expert_user_id
-        AND expert.role = 'expert'
-        AND COALESCE(expert.is_hidden, FALSE) = FALSE
-      LEFT JOIN organizations org
-        ON org.id = rn.organization_id
-        AND org.is_active = TRUE
-      WHERE rn.status = 'published'
-        AND rn.trail_id = $1
-      ORDER BY COALESCE(rn.published_at, rn.created_at) DESC
-      LIMIT $2
-      `,
-      [trailId, limit]
-    );
+  const result = await pool.query(
+    `
+    SELECT ${rideNoteSelect}
+    FROM ride_notes rn
+    LEFT JOIN users author ON author.id = rn.author_user_id
+    LEFT JOIN trails t
+      ON t.id = rn.trail_id
+      AND t.status = 'approved'
+      AND COALESCE(t.is_hidden, FALSE) = FALSE
+    LEFT JOIN users expert
+      ON expert.id = rn.expert_user_id
+      AND expert.role = 'expert'
+      AND COALESCE(expert.is_hidden, FALSE) = FALSE
+    LEFT JOIN organizations org
+      ON org.id = rn.organization_id
+      AND org.is_active = TRUE
+    WHERE rn.status = 'published'
+      AND rn.trail_id = $1
+    ORDER BY COALESCE(rn.published_at, rn.created_at) DESC
+    LIMIT $2
+    `,
+    [trailId, limit]
+  );
 
-    return result.rows.map(mapRideNote);
-  } catch (error) {
+  return result.rows.map(mapRideNote);
+}
+
+const getCachedPublicRideNotesForTrail = unstable_cache(
+  queryPublicRideNotesForTrail,
+  ['public-ride-notes-for-trail'],
+  { revalidate: 60, tags: ['public-trail-ride-notes'] }
+);
+
+export function getPublicRideNotesForTrail(
+  trailId: string,
+  limit = 3
+): Promise<PublicRideNote[]> {
+  return getCachedPublicRideNotesForTrail(trailId, limit).catch((error) => {
     console.warn('ride-notes: failed to fetch trail notes', error);
     return [];
-  }
+  });
 }
 
 export async function getPublicRideNoteBySlug(slug: string): Promise<PublicRideNote | null> {

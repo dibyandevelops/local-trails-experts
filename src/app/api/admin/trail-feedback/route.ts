@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
+import { revalidatePublicTrailPages } from '@/lib/revalidate-public-trail-pages';
 
 async function requireAdmin(request: NextRequest) {
   const auth = getAuthFromRequest(request);
@@ -126,6 +127,7 @@ export async function PATCH(request: NextRequest) {
       [status, admin.sub, moderatorNote, id]
     );
     await client.query('COMMIT');
+    revalidatePublicTrailPages();
     return NextResponse.json({ status });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);

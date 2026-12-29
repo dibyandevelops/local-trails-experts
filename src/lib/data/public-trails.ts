@@ -1,5 +1,7 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import pool from '@/lib/db';
+import { isUuidLike } from '@/lib/trail-slug';
 import type { RouteData, Trail } from '@/types';
 
 export type FetchedTrail = Trail & {
@@ -36,7 +38,8 @@ export type TrailSeo = {
   updated_at: Date | string | null;
 };
 
-export async function getTrailSeo(identifier: string): Promise<TrailSeo | null> {
+async function queryTrailSeo(identifier: string): Promise<TrailSeo | null> {
+  const lookup = isUuidLike(identifier) ? 'id = $1::uuid' : 'slug = $1';
   const result = await pool.query(
     `
     SELECT
@@ -56,10 +59,9 @@ export async function getTrailSeo(identifier: string): Promise<TrailSeo | null> 
       trail_images,
       updated_at
     FROM trails
-    WHERE (slug = $1 OR id::text = $1)
+    WHERE ${lookup}
       AND status = 'approved'
       AND is_hidden = FALSE
-    ORDER BY CASE WHEN slug = $1 THEN 0 ELSE 1 END
     LIMIT 1
     `,
     [identifier]
@@ -68,9 +70,21 @@ export async function getTrailSeo(identifier: string): Promise<TrailSeo | null> 
   return (result.rows[0] as TrailSeo | undefined) ?? null;
 }
 
-export async function fetchPublicTrailByIdentifier(
+const getCachedTrailSeo = unstable_cache(
+  queryTrailSeo,
+  ['public-trail-seo'],
+  { revalidate: 60, tags: ['public-trails'] }
+);
+
+export function getTrailSeo(identifier: string): Promise<TrailSeo | null> {
+  return getCachedTrailSeo(identifier);
+}
+
+async function queryPublicTrailByIdentifier(
   identifier: string
 ): Promise<FetchedTrail | null> {
+  const isIdLookup = isUuidLike(identifier);
+  const lookup = isIdLookup ? 't.id = $1::uuid' : 't.slug = $1';
   const result = await pool.query(
     `
     SELECT
@@ -117,7 +131,7 @@ export async function fetchPublicTrailByIdentifier(
       COALESCE(associated_experts.experts, '[]'::json) AS associated_experts,
       COALESCE(active_campaigns.campaign_count, 0)::int AS campaign_count,
       COALESCE(active_campaigns.campaigns, '[]'::json) AS active_campaigns,
-      CASE WHEN t.slug = $1 THEN 'slug' ELSE 'id' END AS matched_by
+      '${isIdLookup ? 'id' : 'slug'}' AS matched_by
     FROM trails t
     LEFT JOIN users u ON t.submitted_by_user_id = u.id
     LEFT JOIN LATERAL (
@@ -195,10 +209,9 @@ export async function fetchPublicTrailByIdentifier(
         AND COALESCE(org.subscription_status, 'inactive') IN ('trialing', 'active')
         AND (org.subscription_expires_at IS NULL OR org.subscription_expires_at > NOW())
     ) active_campaigns ON TRUE
-    WHERE (t.slug = $1 OR t.id::text = $1)
+    WHERE ${lookup}
       AND t.status = 'approved'
       AND t.is_hidden = FALSE
-    ORDER BY CASE WHEN t.slug = $1 THEN 0 ELSE 1 END
     LIMIT 1
     `,
     [identifier]
@@ -231,6 +244,16 @@ export async function fetchPublicTrailByIdentifier(
   }
 
   return trail;
+}
+
+const getCachedPublicTrailByIdentifier = unstable_cache(
+  queryPublicTrailByIdentifier,
+  ['public-trail-by-identifier'],
+  { revalidate: 60, tags: ['public-trails'] }
+);
+
+export function fetchPublicTrailByIdentifier(identifier: string): Promise<FetchedTrail | null> {
+  return getCachedPublicTrailByIdentifier(identifier);
 }
 
 export async function getPublicTrailStaticParams(limit = 1000): Promise<Array<{ id: string }>> {
