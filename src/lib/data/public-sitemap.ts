@@ -6,7 +6,6 @@ export type SitemapTrailRow = {
   slug: string | null;
   updated_at: Date | string | null;
   image_url: string | null;
-  trail_images: unknown;
 };
 
 export type SitemapEntityRow = {
@@ -34,7 +33,7 @@ export async function getPublicSitemapRows() {
     await Promise.all([
       querySitemapRows('trails',
         `
-        SELECT id, slug, updated_at, image_url, trail_images
+        SELECT id, slug, updated_at, trail_thumbnail_url AS image_url
         FROM trails
         WHERE status = 'approved' AND COALESCE(is_hidden, FALSE) = FALSE
         ORDER BY updated_at DESC

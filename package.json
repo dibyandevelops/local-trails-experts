@@ -11,6 +11,7 @@
     "architecture:report": "node scripts/check-architecture.mjs --report",
     "db:migrate": "node scripts/migrate.js",
     "db:migrate:revert": "node scripts/revert-migration.js",
+    "db:backfill:trail-thumbnails": "node scripts/backfill-trail-image-thumbnails.js",
     "db:seed": "node scripts/seed.js",
     "db:seed:organization-events": "node scripts/seed-organization-events.js",
     "db:seed:guided-ride-review": "node scripts/seed-guided-ride-review.js",

@@ -67,6 +67,7 @@ export interface Trail {
   estimated_time_hours: number | null;
   image_url: string | null;
   trail_images?: string[] | null;
+  trail_image_count?: number | null;
   komoot_embed_url?: string | null;
   youtube_video_url?: string | null;
   how_to_get_there?: string | null;

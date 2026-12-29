@@ -17,7 +17,7 @@ export async function GET(
       `
       SELECT id, slug, name, location, difficulty, sport_type,
              latitude, longitude, distance_km, elevation_gain_m,
-             estimated_time_hours, image_url, route_data, komoot_embed_url,
+             estimated_time_hours, trail_thumbnail_url AS image_url, route_data, komoot_embed_url,
              updated_at
       FROM trails
       WHERE (id::text = $1 OR slug = $1)

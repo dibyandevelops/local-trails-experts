@@ -97,6 +97,7 @@ export const TrailCard: React.FunctionComponent<TrailCardProps> = (trail) => {
   }, [trail.trail_images, trail.image_url]);
 
   const primaryImage = images[0] || null;
+  const imageCount = Math.max(0, Number(trail.trail_image_count ?? images.length));
   const distanceKmRaw = toFiniteNumber(trail.distance_km);
   const distanceKm = distanceKmRaw != null && distanceKmRaw > 0 ? distanceKmRaw : null;
 
@@ -267,7 +268,7 @@ export const TrailCard: React.FunctionComponent<TrailCardProps> = (trail) => {
           ) : null}
           {(trail.associated_expert_count || 0) > 0 && <span>Guide</span>}
           {(trail.campaign_count || 0) > 0 && <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3.5 w-3.5" aria-hidden="true" /> Campaign</span>}
-          {images.length > 1 && <span>{images.length} photos</span>}
+          {imageCount > 1 && <span>{imageCount} photos</span>}
         </div>
 
         <div className="flex items-center justify-between gap-2">

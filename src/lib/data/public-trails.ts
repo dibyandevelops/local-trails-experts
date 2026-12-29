@@ -34,7 +34,6 @@ export type TrailSeo = {
   difficulty: string;
   sport_type: string | null;
   image_url: string | null;
-  trail_images: string[] | null;
   updated_at: Date | string | null;
 };
 
@@ -55,8 +54,7 @@ async function queryTrailSeo(identifier: string): Promise<TrailSeo | null> {
       estimated_time_hours,
       difficulty,
       sport_type,
-      image_url,
-      trail_images,
+      trail_thumbnail_url AS image_url,
       updated_at
     FROM trails
     WHERE ${lookup}
@@ -106,8 +104,13 @@ async function queryPublicTrailByIdentifier(
       t.distance_km,
       t.elevation_gain_m,
       t.estimated_time_hours,
-      t.image_url,
-      t.trail_images,
+      t.trail_thumbnail_url AS image_url,
+      COALESCE(cardinality(t.trail_images), 0) + CASE
+        WHEN NULLIF(t.image_url, '') IS NOT NULL
+          AND (t.trail_images IS NULL OR NOT (t.image_url = ANY(t.trail_images)))
+        THEN 1 ELSE 0
+      END AS trail_image_count,
+      '{}'::text[] AS trail_images,
       t.komoot_embed_url,
       t.youtube_video_url,
       t.how_to_get_there,
@@ -231,9 +234,7 @@ async function queryPublicTrailByIdentifier(
     }
   }
 
-  if (!Array.isArray(trail.trail_images)) {
-    trail.trail_images = [];
-  }
+  trail.trail_images = [];
 
   if (!Array.isArray(trail.associated_experts)) {
     trail.associated_experts = [];

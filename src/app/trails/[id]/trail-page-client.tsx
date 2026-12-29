@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -413,6 +413,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const [allAssociatedExpertsOpen, setAllAssociatedExpertsOpen] = useState(false);
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+  const [loadedTrailImages, setLoadedTrailImages] = useState<string[] | null>(null);
   const [routeGuideExpanded, setRouteGuideExpanded] = useState(false);
   const [youtubeVideoOpen, setYoutubeVideoOpen] = useState(false);
   const [createEventOpen, setCreateEventOpen] = useState(false);
@@ -432,7 +433,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
   const [toastAction, setToastAction] = useState<{ label: string; onClick: () => void } | null>(null);
 
-  const showToast = (
+  const showToast = useCallback((
     title: string,
     description = '',
     type: 'success' | 'error' | 'info' = 'info',
@@ -443,7 +444,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     setToastType(type);
     setToastAction(action);
     setToastOpen(true);
-  };
+  }, []);
   const [safetyDraft, setSafetyDraft] = useState<TrailSafetyLabel[]>([]);
   const [hazardousDraft, setHazardousDraft] = useState(false);
   const [hazardNoteDraft, setHazardNoteDraft] = useState('');
@@ -701,12 +702,31 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     [hasRoute, routeData]
   );
   const trailImages = useMemo(
-    () =>
-      [trail?.image_url, ...(trail?.trail_images || [])]
-        .filter((image): image is string => Boolean(image))
-        .filter((image, index, arr) => arr.indexOf(image) === index),
-    [trail?.image_url, trail?.trail_images]
+    () => loadedTrailImages ?? [trail?.image_url].filter((image): image is string => Boolean(image)),
+    [loadedTrailImages, trail?.image_url]
   );
+  const trailImageCount = Math.max(0, Number(trail?.trail_image_count ?? trailImages.length));
+
+  const loadFullTrailImages = useCallback(async () => {
+    if (loadedTrailImages !== null) return loadedTrailImages;
+    if (!trail?.id) return [];
+    const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}/images`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Failed to load trail photos.');
+    const images: string[] = Array.isArray(data?.images)
+      ? Array.from(new Set<string>(data.images.filter((image: unknown): image is string => typeof image === 'string' && Boolean(image.trim()))))
+      : [];
+    setLoadedTrailImages(images);
+    return images;
+  }, [loadedTrailImages, trail?.id]);
+
+  const openTrailGallery = useCallback((initialIndex = 0) => {
+    setGalleryInitialIndex(initialIndex);
+    setGalleryModalOpen(true);
+    void loadFullTrailImages().catch((error) => {
+      showToast('Gallery unavailable', error instanceof Error ? error.message : 'Failed to load trail photos.', 'error');
+    });
+  }, [loadFullTrailImages, showToast]);
   const komootNavigateUrl = useMemo(
     () => getKomootNavigateUrl(trail?.komoot_embed_url),
     [trail?.komoot_embed_url]
@@ -814,6 +834,14 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const updateTrailMutation = useMutation({
     mutationFn: (payload: Partial<Trail>) => updateTrail(trailId, payload),
     onSuccess: (updatedTrail) => {
+      setLoadedTrailImages(
+        Array.from(
+          new Set(
+            [updatedTrail?.image_url, ...(updatedTrail?.trail_images || [])]
+              .filter((image): image is string => Boolean(image))
+          )
+        )
+      );
       queryClient.setQueryData([...QUERY_KEYS.trails.byId(trailId), 'summary'], updatedTrail);
       queryClient.setQueryData(QUERY_KEYS.trails.byId(trailId), updatedTrail);
       if (updatedTrail?.id && updatedTrail.id !== trailId) {
@@ -1132,14 +1160,16 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
     setPhotoUploadingCount(count);
     setPhotoUploading(true);
     try {
+      const currentImages = await loadFullTrailImages();
       const newImages = await Promise.all(files.map((file) => resizeImageToDataUrl(file)));
-      const merged = [...trailImages, ...newImages].filter(Boolean);
+      const merged = [...currentImages, ...newImages].filter(Boolean);
       const unique = merged.filter((image, index, arr) => arr.indexOf(image) === index);
       const updated = await updateTrailMutation.mutateAsync({
         image_url: unique[0] || null,
         trail_images: unique,
       });
       if (updated) {
+        setLoadedTrailImages(unique);
         queryClient.setQueryData([...QUERY_KEYS.trails.byId(trailId), 'summary'], updated);
         queryClient.setQueryData(QUERY_KEYS.trails.byId(trailId), updated);
       }
@@ -1149,10 +1179,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
         'success',
         {
           label: 'View in gallery',
-          onClick: () => {
-            setGalleryInitialIndex(0);
-            setGalleryModalOpen(true);
-          },
+          onClick: () => openTrailGallery(0),
         }
       );
       if (event.target) {
@@ -1173,12 +1200,14 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
   const applyTrailCoverImage = async (nextImageUrl: string) => {
     if (!trail || !nextImageUrl.trim()) return;
     const cleaned = nextImageUrl.trim();
-    const merged = [cleaned, ...trailImages].filter(Boolean);
+    const currentImages = await loadFullTrailImages();
+    const merged = [cleaned, ...currentImages].filter(Boolean);
     const unique = merged.filter((image, index, arr) => arr.indexOf(image) === index);
     await updateTrailMutation.mutateAsync({
       image_url: cleaned,
       trail_images: unique,
     });
+    setLoadedTrailImages(unique);
   };
 
   const handleCoverUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2022,22 +2051,19 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
                 />
               </svg>
             </button>
-            {trailImages.length > 0 && (
+            {trailImageCount > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  setGalleryInitialIndex(0);
-                  setGalleryModalOpen(true);
-                }}
+                onClick={() => openTrailGallery(0)}
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
-                aria-label={`${trailImages.length} trail photo${trailImages.length === 1 ? '' : 's'}`}
-                title={`${trailImages.length} trail photo${trailImages.length === 1 ? '' : 's'}`}
+                aria-label={`${trailImageCount} trail photo${trailImageCount === 1 ? '' : 's'}`}
+                title={`${trailImageCount} trail photo${trailImageCount === 1 ? '' : 's'}`}
               >
                 <svg viewBox="0 0 20 20" className="h-5 w-5 fill-current" aria-hidden="true">
                   <path d="M4.5 4A2.5 2.5 0 0 0 2 6.5v7A2.5 2.5 0 0 0 4.5 16h11a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 15.5 4h-11Zm0 2h11a.5.5 0 0 1 .5.5v5.1l-2.2-2.2a1.5 1.5 0 0 0-2.1 0L9.9 11.2l-.7-.7a1.5 1.5 0 0 0-2.1 0L4 13.6V6.5a.5.5 0 0 1 .5-.5Zm9.25 1.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z" />
                 </svg>
                 <span className="absolute -right-1 -top-1 min-w-5 rounded-full border border-white bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white dark:border-slate-900 dark:bg-slate-500">
-                  {trailImages.length}
+                  {trailImageCount}
                 </span>
               </button>
             )}
@@ -2111,7 +2137,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
       )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className={`grid gap-5 ${trailImages.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(260px,36%)] lg:items-center' : ''}`}>
+        <div className={`grid gap-5 ${trailImageCount ? 'lg:grid-cols-[minmax(0,1fr)_minmax(260px,36%)] lg:items-center' : ''}`}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {trail.sport_type && (
@@ -2169,14 +2195,14 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
               </button>
             </div>
           </div>
-          {trailImages.length > 0 && (
-            <button type="button" onClick={() => { setGalleryInitialIndex(0); setGalleryModalOpen(true); }}
-              aria-label={`View ${trailImages.length} trail photo${trailImages.length === 1 ? '' : 's'}`}
+          {trailImageCount > 0 && (
+            <button type="button" onClick={() => openTrailGallery(0)}
+              aria-label={`View ${trailImageCount} trail photo${trailImageCount === 1 ? '' : 's'}`}
               className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-slate-950">
               <Image src={trailImages[0]} alt="" fill priority sizes="(max-width: 1024px) 100vw, 36vw"
                 className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]" />
               <span className="absolute bottom-3 right-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-semibold text-white">
-                {trailImages.length} photo{trailImages.length === 1 ? '' : 's'}
+                {trailImageCount} photo{trailImageCount === 1 ? '' : 's'}
               </span>
             </button>
           )}

@@ -50,7 +50,7 @@ async function getPrograms(expertUserId: string) {
       t.location AS trail_location,
       t.sport_type AS trail_sport_type,
       t.difficulty AS trail_difficulty,
-      t.image_url AS trail_image_url
+      t.trail_thumbnail_url AS trail_image_url
     FROM expert_ride_programs p
     JOIN trails t ON t.id = p.trail_id
     WHERE p.expert_user_id = $1

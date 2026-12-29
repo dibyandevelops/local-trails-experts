@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
         t.location,
         t.difficulty,
         t.sport_type,
-        t.image_url,
+        t.trail_thumbnail_url AS image_url,
         st.created_at AS saved_at
       FROM saved_trails st
       JOIN trails t ON t.id = st.trail_id

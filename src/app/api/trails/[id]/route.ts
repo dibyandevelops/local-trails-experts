@@ -13,6 +13,7 @@ import { COMMUNITY_NAME } from '@/lib/branding';
 import { rateLimit } from '@/lib/rate-limit';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 import { isValidTrailVerificationDate, normalizeTrailContentText } from '@/lib/trail-content';
+import { createTrailThumbnailUrl } from '@/lib/trail-image-thumbnail';
 
 function normalizeKomootEmbedInput(raw: string) {
   const value = raw.trim();
@@ -55,8 +56,13 @@ export async function GET(
           t.distance_km,
           t.elevation_gain_m,
           t.estimated_time_hours,
-          t.image_url,
-          t.trail_images,
+          t.trail_thumbnail_url AS image_url,
+          COALESCE(cardinality(t.trail_images), 0) + CASE
+            WHEN NULLIF(t.image_url, '') IS NOT NULL
+              AND (t.trail_images IS NULL OR NOT (t.image_url = ANY(t.trail_images)))
+            THEN 1 ELSE 0
+          END AS trail_image_count,
+          '{}'::text[] AS trail_images,
           t.komoot_embed_url,
           t.youtube_video_url,
           t.how_to_get_there,
@@ -429,6 +435,18 @@ export async function PATCH(
         Object.prototype.hasOwnProperty.call(body, field) ? result.value : trail[field] ?? null,
       ])
     );
+    const hasImageUpdate =
+      Object.prototype.hasOwnProperty.call(body, 'image_url') ||
+      Object.prototype.hasOwnProperty.call(body, 'trail_images');
+    const nextImageUrl = Object.prototype.hasOwnProperty.call(body, 'image_url')
+      ? body.image_url ?? null
+      : trail.image_url;
+    const nextTrailImages = Array.isArray(body.trail_images)
+      ? body.trail_images
+      : trail.trail_images ?? [];
+    const trailThumbnailUrl = hasImageUpdate
+      ? await createTrailThumbnailUrl(nextImageUrl || nextTrailImages[0])
+      : trail.trail_thumbnail_url ?? await createTrailThumbnailUrl(nextImageUrl || nextTrailImages[0]);
 
     const result = await pool.query(
       `
@@ -456,8 +474,9 @@ export async function PATCH(
         repair_stops = $20,
         best_season = $21,
         last_verified_at = $22::date,
+        trail_thumbnail_url = $23,
         updated_at = NOW()
-      WHERE id = $23
+      WHERE id = $24
       RETURNING *
       `,
       [
@@ -487,6 +506,7 @@ export async function PATCH(
         trailContentValues.repair_stops,
         trailContentValues.best_season,
         lastVerifiedAt,
+        trailThumbnailUrl,
         id,
       ]
     );

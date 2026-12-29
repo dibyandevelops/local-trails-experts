@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
               'difficulty', t.difficulty,
               'distance_km', t.distance_km,
               'elevation_gain_m', t.elevation_gain_m,
-              'image_url', t.image_url
+              'image_url', t.trail_thumbnail_url
             )
             ORDER BY et.sort_order ASC, et.created_at DESC
           ) AS associated_trails

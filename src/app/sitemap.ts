@@ -83,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: isoDate(row.updated_at),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
-      images: normalizeImageUrls(row.image_url, row.trail_images),
+      images: normalizeImageUrls(row.image_url),
     }));
 
     const rideNotes = rideNoteRows.map((row) => ({

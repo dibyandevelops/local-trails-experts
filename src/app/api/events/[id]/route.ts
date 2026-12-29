@@ -63,7 +63,7 @@ export async function GET(
         t.distance_km as trail_distance_km,
         t.elevation_gain_m as trail_elevation_gain_m,
         t.estimated_time_hours as trail_estimated_time_hours,
-        t.image_url as trail_image_url
+        t.trail_thumbnail_url as trail_image_url
       FROM events e
       LEFT JOIN trails t ON e.trail_id = t.id
       WHERE e.id = $1

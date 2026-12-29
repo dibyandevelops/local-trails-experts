@@ -30,14 +30,6 @@ function compactLocation(location?: string | null) {
     .join(', ');
 }
 
-function getTrailPhotoUrl(trail: Awaited<ReturnType<typeof getTrailSeo>>) {
-  const firstGalleryImage = Array.isArray(trail?.trail_images)
-    ? trail.trail_images.find((image) => typeof image === 'string' && image.trim())
-    : null;
-  const image = trail?.image_url || firstGalleryImage || null;
-  return image ? absoluteUrl(image) : null;
-}
-
 export default async function TrailOpenGraphImage({ params }: { params: Promise<Params> }) {
   const { id } = await params;
   const trail = await getTrailSeo(id);
@@ -49,7 +41,7 @@ export default async function TrailOpenGraphImage({ params }: { params: Promise<
   const stats = trail ? getTrailShareStats(trail).slice(0, 3) : [];
   const location = compactLocation(trail?.location) || 'Nepal';
   const sport = getTrailSportLabel(trail?.sport_type);
-  const photoUrl = getTrailPhotoUrl(trail);
+  const photoUrl = trail?.image_url ? absoluteUrl(trail.image_url) : null;
   const previewPhotoUrl = photoUrl || absoluteUrl('/images/trail-og-fallback.jpg');
 
   return new ImageResponse(

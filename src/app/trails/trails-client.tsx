@@ -173,15 +173,6 @@ function TrailsPageContent() {
 
   const initialPageSize = TRAILS_PAGE_SIZE;
 
-  const getTrailImages = (trail: Trail) =>
-    Array.from(
-      new Set(
-        [trail.image_url, ...(Array.isArray(trail.trail_images) ? trail.trail_images : [])].filter(
-          (value): value is string => Boolean(value)
-        )
-      )
-    );
-
   const resetTransientUi = useCallback(() => {
     setRequestOpen(false);
     setMapOpen(false);
@@ -430,12 +421,23 @@ function TrailsPageContent() {
     setMapOpen(true);
   };
 
-  const openTrailGallery = (trail: Trail) => {
-    const images = getTrailImages(trail);
-    if (!images.length) return;
-    setGalleryTrailName(trail.name || 'Trail');
-    setGalleryImages(images);
-    setGalleryOpen(true);
+  const openTrailGallery = async (trail: Trail) => {
+    try {
+      const response = await fetch(`/api/trails/${encodeURIComponent(trail.id)}/images`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || 'Failed to load trail photos.');
+      const images: string[] = Array.isArray(data?.images)
+        ? Array.from(new Set<string>(data.images.filter((image: unknown): image is string => typeof image === 'string' && Boolean(image.trim()))))
+        : [];
+      if (!images.length) return;
+      setGalleryTrailName(trail.name || 'Trail');
+      setGalleryImages(images);
+      setGalleryOpen(true);
+    } catch (error) {
+      setToastTitle('Gallery unavailable');
+      setToastDescription(error instanceof Error ? error.message : 'Failed to load trail photos.');
+      setToastOpen(true);
+    }
   };
 
   const openCreateEvent = (trail: Trail) => {

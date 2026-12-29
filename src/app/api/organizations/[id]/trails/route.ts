@@ -29,7 +29,7 @@ async function getOrganizationTrails(organizationId: string) {
       t.location,
       t.difficulty,
       t.sport_type,
-      t.image_url
+      t.trail_thumbnail_url AS image_url
     FROM trail_organizations to2
     JOIN trails t ON t.id = to2.trail_id
     WHERE to2.organization_id = $1

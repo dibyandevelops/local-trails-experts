@@ -85,8 +85,7 @@ export default async function TrailLayout(props: {
 
   const trailPath = `/trails/${trail?.slug || trail?.id || id}`;
   const trailUrl = absoluteUrl(trailPath);
-  const image =
-    trail?.image_url || (Array.isArray(trail?.trail_images) ? trail?.trail_images[0] : null);
+  const image = trail?.image_url || null;
   const jsonLdTrail =
     trail &&
     jsonLdStringify({

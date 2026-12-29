@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
         t.location AS trail_location,
         t.sport_type AS trail_sport_type,
         t.difficulty AS trail_difficulty,
-        t.image_url AS trail_image_url
+        t.trail_thumbnail_url AS trail_image_url
       FROM expert_ride_programs p
       JOIN users u ON u.id = p.expert_user_id
       JOIN trails t ON t.id = p.trail_id

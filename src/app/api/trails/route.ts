@@ -14,6 +14,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { isAllowedImageUrl } from '@/lib/image-url';
 import { normalizeYouTubeVideoUrl } from '@/lib/youtube-video';
 import { isValidTrailVerificationDate, normalizeTrailContentText } from '@/lib/trail-content';
+import { createTrailThumbnailUrl } from '@/lib/trail-image-thumbnail';
 
 const MAX_TRAIL_UPLOAD_BYTES = 2 * 1024 * 1024;
 const MAX_TRAIL_IMAGES = 12;
@@ -352,8 +353,12 @@ export async function GET(request: NextRequest) {
         t.distance_km,
         t.elevation_gain_m,
         t.estimated_time_hours,
-        t.image_url,
-        t.trail_images,
+        t.trail_thumbnail_url AS image_url,
+        COALESCE(cardinality(t.trail_images), 0) + CASE
+          WHEN NULLIF(t.image_url, '') IS NOT NULL
+            AND (t.trail_images IS NULL OR NOT (t.image_url = ANY(t.trail_images)))
+          THEN 1 ELSE 0
+        END AS trail_image_count,
         t.komoot_embed_url,
         t.is_hidden,
         built_org.organization_name AS built_by_org_name,
@@ -670,6 +675,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    const trailThumbnailUrl = await createTrailThumbnailUrl(image_url || trailImagesInput[0]);
 
     const nameCheck = await pool.query(
       'SELECT id FROM trails WHERE LOWER(name) = LOWER($1) LIMIT 1',
@@ -713,11 +719,11 @@ export async function POST(request: NextRequest) {
       `
       INSERT INTO trails (
         name, slug, description, difficulty, location, latitude, longitude,
-        distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_images, komoot_embed_url, youtube_video_url, safety_labels, route_data, sport_type, suitable_activities,
+        distance_km, elevation_gain_m, estimated_time_hours, image_url, trail_thumbnail_url, trail_images, komoot_embed_url, youtube_video_url, safety_labels, route_data, sport_type, suitable_activities,
         status, submitted_by_user_id, approved_by_admin_id, approved_at, is_hidden,
         how_to_get_there, water_stops, repair_stops, best_season, last_verified_at
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::date)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::date)
       RETURNING *
       `,
       [
@@ -732,6 +738,7 @@ export async function POST(request: NextRequest) {
         elevation_gain_m,
         estimated_time_hours ?? null,
         image_url || trailImagesInput[0] || null,
+        trailThumbnailUrl,
         trailImagesInput,
         komoot_embed_url || null,
         youtube_video_url,
