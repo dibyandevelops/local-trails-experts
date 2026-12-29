@@ -44,7 +44,7 @@ function formatDate(value: Date | string | null) {
   return date.toLocaleDateString('en-NP', { month: 'short', day: 'numeric' });
 }
 
-export async function getHomeSpotlight(): Promise<HomeSpotlight | null> {
+async function queryHomeSpotlight(): Promise<HomeSpotlight | null> {
   try {
     const [eventResult, programResult] = await Promise.all([
       pool.query(
@@ -146,6 +146,16 @@ export async function getHomeSpotlight(): Promise<HomeSpotlight | null> {
     href: '/trails',
     meta: 'Find a route and request help from the trail page.',
   };
+}
+
+const getCachedHomeSpotlight = unstable_cache(
+  queryHomeSpotlight,
+  ['home-spotlight'],
+  { revalidate: 60, tags: ['home-spotlight'] }
+);
+
+export function getHomeSpotlight(): Promise<HomeSpotlight | null> {
+  return getCachedHomeSpotlight();
 }
 
 const getCachedHomeFeaturedTrails = unstable_cache(

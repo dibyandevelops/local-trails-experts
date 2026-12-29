@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Script from 'next/script';
 import HomeTrailSearch from '@/components/home/home-trail-search';
 import RandomTrailPicker from '@/components/home/random-trail-picker';
 import ListTrailCta from '@/components/home/list-trail-cta';
 import { getHomeFeaturedTrails, getHomeSpotlight } from '@/lib/data/public-home';
-import { getPublicRideNotes, type PublicRideNote } from '@/lib/data/public-ride-notes';
+import { getPublicRideNotePreviews, type PublicRideNotePreview } from '@/lib/data/public-ride-notes';
 import { absoluteUrl, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE_PATH, SITE_NAME } from '@/lib/seo';
 import { jsonLdStringify } from '@/lib/jsonld';
 import { DEFAULT_LOCALE, localizePath, type Locale } from '@/i18n/config';
@@ -45,14 +46,8 @@ export const metadata: Metadata = {
   },
 };
 
-function getRideNoteMeta(note: PublicRideNote) {
-  return [note.trail_name, note.expert_name ? `By ${note.expert_name}` : '']
-    .filter(Boolean)
-    .join(' / ');
-}
-
-function getRideNoteDescription(note: PublicRideNote) {
-  const source = (note.excerpt || note.content).replace(/\s+/g, ' ').trim();
+function getRideNoteDescription(note: PublicRideNotePreview) {
+  const source = note.summary.replace(/\s+/g, ' ').trim();
   if (source.length <= 120) return source;
   return `${source.slice(0, 117).replace(/\s+\S*$/, '')}...`;
 }
@@ -62,7 +57,7 @@ export async function HomePage({ locale = DEFAULT_LOCALE }: { locale?: Locale })
   const [spotlight, featuredTrails, rideNotes] = await Promise.all([
     getHomeSpotlight(),
     getHomeFeaturedTrails(4),
-    getPublicRideNotes(4),
+    getPublicRideNotePreviews(4),
   ]);
   const websiteJsonLd = jsonLdStringify({
     '@context': 'https://schema.org',
@@ -79,7 +74,8 @@ export async function HomePage({ locale = DEFAULT_LOCALE }: { locale?: Locale })
 
   return (
     <div className="pb-6">
-      <script
+      <Script
+        id="home-website-jsonld"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: websiteJsonLd }}
       />

@@ -35,6 +35,17 @@ export type PublicRideNote = {
   organization_slug: string | null;
 };
 
+export type PublicRideNotePreview = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  cover_image_url: string | null;
+  category: RideNoteCategory;
+  trail_name: string | null;
+  expert_name: string | null;
+};
+
 function normalizeDate(value: Date | string | null) {
   if (!value) return null;
   return value instanceof Date ? value.toISOString() : value;
@@ -130,6 +141,49 @@ export async function getPublicRideNotes(limit = 24): Promise<PublicRideNote[]> 
     console.warn('ride-notes: failed to fetch notes', error);
     return [];
   }
+}
+
+async function queryPublicRideNotePreviews(limit: number): Promise<PublicRideNotePreview[]> {
+  const result = await pool.query(
+    `
+    SELECT
+      rn.id,
+      rn.slug,
+      rn.title,
+      COALESCE(NULLIF(rn.excerpt, ''), LEFT(REGEXP_REPLACE(rn.content, '\\s+', ' ', 'g'), 180), '') AS summary,
+      rn.cover_image_url,
+      rn.category,
+      t.name AS trail_name,
+      expert.name AS expert_name
+    FROM ride_notes rn
+    LEFT JOIN trails t
+      ON t.id = rn.trail_id
+      AND t.status = 'approved'
+      AND COALESCE(t.is_hidden, FALSE) = FALSE
+    LEFT JOIN users expert
+      ON expert.id = rn.expert_user_id
+      AND expert.role = 'expert'
+      AND COALESCE(expert.is_hidden, FALSE) = FALSE
+    WHERE rn.status = 'published'
+    ORDER BY COALESCE(rn.published_at, rn.created_at) DESC
+    LIMIT $1
+    `,
+    [limit]
+  );
+  return result.rows as PublicRideNotePreview[];
+}
+
+const getCachedPublicRideNotePreviews = unstable_cache(
+  queryPublicRideNotePreviews,
+  ['public-home-ride-note-previews'],
+  { revalidate: 60, tags: ['public-ride-notes', 'home-featured-ride-notes'] }
+);
+
+export function getPublicRideNotePreviews(limit = 4): Promise<PublicRideNotePreview[]> {
+  return getCachedPublicRideNotePreviews(limit).catch((error) => {
+    console.warn('ride-notes: failed to fetch public previews', error);
+    return [];
+  });
 }
 
 async function queryPublicRideNotesForTrail(
