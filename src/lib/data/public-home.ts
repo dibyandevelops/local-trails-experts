@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { unstable_cache } from 'next/cache';
 import pool from '@/lib/db';
 
 const eventRouteFilterSql = `
@@ -147,8 +148,8 @@ export async function getHomeSpotlight(): Promise<HomeSpotlight | null> {
   };
 }
 
-export async function getHomeFeaturedTrails(limit = 5): Promise<HomeFeaturedTrail[]> {
-  try {
+const getCachedHomeFeaturedTrails = unstable_cache(
+  async (limit: number): Promise<HomeFeaturedTrail[]> => {
     const result = await pool.query(
       `
       SELECT
@@ -172,6 +173,14 @@ export async function getHomeFeaturedTrails(limit = 5): Promise<HomeFeaturedTrai
     );
 
     return result.rows as HomeFeaturedTrail[];
+  },
+  ['home-featured-trails'],
+  { revalidate: 60, tags: ['home-featured-trails'] }
+);
+
+export async function getHomeFeaturedTrails(limit = 5): Promise<HomeFeaturedTrail[]> {
+  try {
+    return await getCachedHomeFeaturedTrails(limit);
   } catch (error) {
     console.warn('home: failed to fetch featured trails', error);
     return [];

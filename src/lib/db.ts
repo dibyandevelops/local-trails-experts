@@ -1,56 +1,9 @@
 import { Pool } from 'pg';
 import { getServerEnv } from '@/lib/env.server';
+import { isRetryableDatabaseError, isRetryableReadSql } from '@/lib/database-retry-policy';
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function isReadOnlySql(sql: string) {
-  const trimmed = sql.trim().toLowerCase();
-  return (
-    trimmed.startsWith('select') ||
-    trimmed.startsWith('with') ||
-    trimmed.startsWith('show') ||
-    trimmed.startsWith('explain')
-  );
-}
-
-function isRetryablePgError(error: unknown) {
-  const err = error as any;
-  const code = typeof err?.code === 'string' ? err.code : '';
-  const message = typeof err?.message === 'string' ? err.message : '';
-
-  // Network/connection-level issues (Node).
-  if (
-    code === 'ECONNRESET' ||
-    code === 'ETIMEDOUT' ||
-    code === 'EPIPE' ||
-    code === 'ENOTFOUND'
-  ) {
-    return true;
-  }
-
-  // Postgres transient/server issues.
-  // 57P01: admin_shutdown, 57P02: crash_shutdown, 57P03: cannot_connect_now
-  // 08006/08003: connection failure/not exist, 53300: too_many_connections
-  if (['57P01', '57P02', '57P03', '08006', '08003', '53300'].includes(code)) {
-    return true;
-  }
-
-  // Message-based fallbacks seen in serverless/Neon hiccups.
-  if (
-    /terminating connection/i.test(message) ||
-    /connection terminated unexpectedly/i.test(message) ||
-    /connection terminated due to connection timeout/i.test(message) ||
-    /connection timeout/i.test(message) ||
-    /timed out/i.test(message) ||
-    /server closed the connection unexpectedly/i.test(message) ||
-    /socket hang up/i.test(message)
-  ) {
-    return true;
-  }
-
-  return false;
 }
 
 // Create a connection pool for PostgreSQL
@@ -77,10 +30,11 @@ const pool = new Pool({
             env('DB_SSL_REJECT_UNAUTHORIZED') === 'false' ? false : true,
         }
       : undefined,
-  max: 20,
-  idleTimeoutMillis: 30000,
+  max: 4,
+  idleTimeoutMillis: 10000,
   connectionTimeoutMillis: 10000,
   keepAlive: true,
+  allowExitOnIdle: true,
 });
 
 // Best-effort retry for read-only queries (safe to repeat) when the DB hiccups.
@@ -95,17 +49,21 @@ const originalQuery: any = pool.query.bind(pool);
         : '';
 
   // Avoid retries for writes to prevent duplicate side-effects.
-  const shouldRetry = sql ? isReadOnlySql(sql) : false;
+  const shouldRetry = sql ? isRetryableReadSql(sql) : false;
   if (!shouldRetry) {
     return originalQuery(...args);
   }
 
-  const maxAttempts = 4;
+  const maxAttempts = 2;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await originalQuery(...args);
     } catch (error) {
-      if (attempt === maxAttempts || !isRetryablePgError(error)) {
+      if (attempt === maxAttempts || !isRetryableDatabaseError(error)) {
+        if (isRetryableDatabaseError(error) || ['53300', '53400', '53100'].includes((error as { code?: string })?.code || '') ||
+            /quota|limit exceeded|connection timeout|timeout exceeded when trying to connect/i.test(String((error as Error)?.message))) {
+          reportDatabasePressure(error);
+        }
         throw error;
       }
       const base = 120 * attempt;
@@ -115,14 +73,21 @@ const originalQuery: any = pool.query.bind(pool);
   }
 };
 
-// Test the connection
-pool.on('connect', () => {
-  console.log('Connected to PostgreSQL database');
-});
+let lastPressureReport = 0;
+function reportDatabasePressure(error: unknown) {
+  if (Date.now() - lastPressureReport < 60000) return;
+  lastPressureReport = Date.now();
+  const code = (error as { code?: unknown })?.code;
+  console.warn('Database connection pressure', {
+    code: typeof code === 'string' && /^[A-Z0-9_]{1,32}$/.test(code) ? code : 'unknown',
+    total: pool.totalCount,
+    idle: pool.idleCount,
+    waiting: pool.waitingCount,
+  });
+}
 
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
-  // Don't crash the process; serverless runtimes will restart on demand.
+  reportDatabasePressure(err);
 });
 
 export default pool;

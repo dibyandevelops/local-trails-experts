@@ -309,8 +309,8 @@ export default function EventForm({
     },
     enabled: !lockTrailAndSport,
     placeholderData: (previousData) => previousData,
-    refetchInterval: 30000,
-    refetchIntervalInBackground: true,
+    staleTime: 120000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: experts = [] } = useQuery<User[]>({

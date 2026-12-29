@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateHomeFeaturedTrails } from '@/lib/revalidate-public-trails';
 import pool from '@/lib/db';
 import { Trail } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
@@ -757,6 +758,7 @@ export async function POST(request: NextRequest) {
       await notifyNewPublicTrail(result.rows[0]);
     }
 
+    revalidateHomeFeaturedTrails();
     return NextResponse.json(
       {
         trail: result.rows[0],

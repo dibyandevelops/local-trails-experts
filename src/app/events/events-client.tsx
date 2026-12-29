@@ -172,13 +172,15 @@ export default function EventsPageClient() {
   const { data: experts = [] } = useQuery<User[]>({
     queryKey: QUERY_KEYS.experts.verified,
     queryFn: ({ signal }) => fetchVerifiedExperts(signal),
-    refetchInterval: 30000,
+    staleTime: 120000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: catalogEvents = [] } = useQuery<Event[]>({
     queryKey: QUERY_KEYS.events.list({ upcoming: showOnlyUpcoming }),
     queryFn: ({ signal }) => fetchEvents({ upcoming: showOnlyUpcoming }, signal),
-    refetchInterval: 30000,
+    staleTime: 120000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: joinedEventsData } = useQuery<Event[]>({

@@ -17,6 +17,10 @@ import { PATCH as mutateTrail } from '@/app/api/trails/[id]/route';
 import { POST as cancelEvent } from '@/app/api/events/[id]/cancel/route';
 import { DELETE as deleteParticipantTrailRequest } from '@/app/api/participants/me/trail-requests/[requestId]/route';
 
+vi.mock('@/lib/revalidate-public-events', () => ({
+  revalidatePublicEventCount: vi.fn(),
+}));
+
 vi.mock('@/lib/db', () => ({
   default: {
     query: vi.fn(),

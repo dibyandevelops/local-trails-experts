@@ -76,12 +76,12 @@ export default function Navbar({ initialUser = null }: NavbarProps) {
   const { data: eventsCount = 0 } = useQuery<number>({
     queryKey: ['navbar-events-count'],
     queryFn: async () => {
-      const response = await fetch('/api/events?upcoming=true', { cache: 'no-store' });
+      const response = await fetch('/api/events/count');
       if (!response.ok) return 0;
       const data = await response.json().catch(() => ({}));
-      return Array.isArray(data?.events) ? data.events.length : 0;
+      return typeof data?.count === 'number' ? data.count : 0;
     },
-    refetchInterval: 60000,
+    staleTime: 300000,
     retry: false,
   });
   const { data: builderAccess } = useQuery<{

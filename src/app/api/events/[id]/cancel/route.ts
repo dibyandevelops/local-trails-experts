@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePublicEventCount } from '@/lib/revalidate-public-events';
 import pool from '@/lib/db';
 import { getAuthFromRequest } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
@@ -131,6 +132,7 @@ export async function POST(
       }).catch((error) => console.error('Failed to send event cancellation push:', error));
     }
 
+    if (didCancel) revalidatePublicEventCount();
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error('Error cancelling event:', error);

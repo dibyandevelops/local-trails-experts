@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePublicEventCount } from '@/lib/revalidate-public-events';
 import pool from '@/lib/db';
 import { Event, CreateEventInput } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
@@ -347,6 +348,7 @@ export async function PATCH(
       updateParams
     );
 
+    revalidatePublicEventCount();
     return NextResponse.json(
       {
         event: {

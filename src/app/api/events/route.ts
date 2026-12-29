@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePublicEventCount } from '@/lib/revalidate-public-events';
 import pool from '@/lib/db';
 import { Event, CreateEventInput, SportType } from '@/types';
 import { getAuthFromRequest } from '@/lib/auth';
@@ -550,6 +551,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    revalidatePublicEventCount();
     return NextResponse.json({ event }, { status: 201 });
   } catch (error) {
     console.error('Error creating event:', error);
