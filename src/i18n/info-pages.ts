@@ -23,16 +23,16 @@ export const infoPageCopy: Record<string, Record<Locale, LocalizedInfoPage>> = {
       hero: {
         eyebrow: 'Help center',
         title: 'Quick answers before you ride, book, or contribute.',
-        description: 'A compact guide to common questions about trails, ride support, events, guides, organizations, safety, and privacy.',
+        description: 'A compact guide to common questions about trails, ride support, events, guides, Local Partners, safety, and privacy.',
         actions: [
           { label: 'Browse trails', href: '/trails' },
           { label: 'Read safety policy', href: '/safety', variant: 'secondary' },
         ],
       },
       sections: [
-        { title: 'Trails and ride support', items: ['Trail pages can include route maps, sport type, distance, elevation, difficulty, route guide, services, trail updates, campaigns, and associated guides.', 'You can request a custom trail ride from a trail page with preferred date, timing, nearest point, and support details.', 'Admins and authorized organization users can publish active trail alerts and updates.'] },
+        { title: 'Trails and ride support', items: ['Trail pages can include route maps, sport type, distance, elevation, difficulty, route guide, services, trail updates, campaigns, and associated guides.', 'You can request a custom trail ride from a trail page with preferred date, timing, nearest point, and support details.', 'Admins and authorized Local Partner users can publish active trail alerts and updates.'] },
         { title: 'Events and bookings', items: ['Open the event page, review details, and use the join action.', 'Paid bookings are confirmed after payment proof or payment status is verified.', 'Some events may be full, past, or unavailable for booking.'] },
-        { title: 'Guides and organizations', items: ['Guides submit profile and application details for admin review.', 'An organization is optional and can be created after guide verification.', 'Each verified guide may own one organization and invite other verified guides to help manage it.', 'Organizations can manage members, linked trails, ride programs, services, campaigns, updates, and trail work.', 'Verified guides can set fees for hosted events, while organizations can publish priced programs and services.', 'Cycle hubs and partners can be listed after review.'] },
+        { title: 'Guides and Local Partners', items: ['Guides submit profile and application details for admin review.', 'A Local Partner profile is optional and can be created after guide verification.', 'Each verified guide may own one Local Partner profile and invite other verified guides to help manage it.', 'Local Partners can manage members, linked trails, ride programs, services, campaigns, updates, and trail work.', 'Verified guides can set fees for hosted events, while Local Partners can publish priced programs and services.', 'Cycle hubs and partners can be listed after review.'] },
         { title: 'Privacy, safety, and accounts', items: ['LocoXperts does not sell personal data.', 'Read the privacy, terms, and safety pages for platform policies.', 'Account deletion requests are reviewed manually for safety and compliance.'] },
       ],
     },
@@ -60,8 +60,8 @@ export const infoPageCopy: Record<string, Record<Locale, LocalizedInfoPage>> = {
       metadata: { title: 'Privacy Policy', description: 'How LocoXperts collects, uses, and protects user data.' },
       hero: { eyebrow: 'Privacy', title: 'Your data should be useful, limited, and protected.', description: 'LocoXperts collects only the information needed to run accounts, trail requests, events, guide workflows, and community support. We do not sell personal data.', updated: 'March 12, 2026', actions: [{ label: 'Read terms', href: '/terms' }] },
       sections: [
-        { title: 'What we collect', items: ['Account details such as name, email, phone, role, and profile information.', 'Trail, event, booking, campaign, and request activity needed to operate the platform.', 'Uploaded content such as profile details, trail images, payment proof, or organization information.'] },
-        { title: 'How we use it', items: ['To help participants discover trails, join events, and request ride support.', 'To let guides and organizations manage relevant operations.', 'To review safety, moderation, verification, payment, and compliance requests.'] },
+        { title: 'What we collect', items: ['Account details such as name, email, phone, role, and profile information.', 'Trail, event, booking, campaign, and request activity needed to operate the platform.', 'Uploaded content such as profile details, trail images, payment proof, or Local Partner information.'] },
+        { title: 'How we use it', items: ['To help participants discover trails, join events, and request ride support.', 'To let guides and Local Partners manage relevant operations.', 'To review safety, moderation, verification, payment, and compliance requests.'] },
         { title: 'Data sharing', body: ['We do not sell personal data. We only share information when needed to deliver a feature, comply with legal or safety obligations, process operations, or communicate between participants, guides, organizers, and administrators.', 'The platform currently focuses on Nepal trail communities. If the region or data practices materially change, this policy should be updated before that expansion.'] },
         { title: 'Account deletion', items: ['Submit a deletion request with an optional reason.', 'We review pending obligations and compliance requirements.', 'You receive email updates when the request is approved, rejected, or completed.'] },
         { title: 'Contact', body: ['Questions about privacy can be sent to the LocoXperts team through the footer support or feedback flow.'] },
@@ -72,7 +72,7 @@ export const infoPageCopy: Record<string, Record<Locale, LocalizedInfoPage>> = {
       hero: { eyebrow: 'गोपनीयता', title: 'तपाईंको डेटा उपयोगी, सीमित र सुरक्षित हुनुपर्छ।', description: 'LocoXperts ले खाता, ट्रेल अनुरोध, इभेन्ट, एक्सपर्ट workflow र community support चलाउन चाहिने जानकारी मात्र संकलन गर्छ। हामी व्यक्तिगत डेटा बेच्दैनौं।', updated: 'March 12, 2026', actions: [{ label: 'सर्तहरू पढ्नुहोस्', href: '/ne/terms' }] },
       sections: [
         { title: 'हामी के संकलन गर्छौं', items: ['नाम, इमेल, फोन, भूमिका र प्रोफाइल जानकारी जस्ता खाता विवरण।', 'प्लेटफर्म चलाउन चाहिने ट्रेल, इभेन्ट, बुकिङ, अभियान र अनुरोध गतिविधि।', 'प्रोफाइल विवरण, ट्रेल फोटो, payment proof वा संस्था जानकारी जस्ता uploaded content।'] },
-        { title: 'हामी कसरी प्रयोग गर्छौं', items: ['Participant लाई ट्रेल खोज्न, इभेन्ट join गर्न र ride support माग्न सहयोग गर्न।', 'Guide र organization लाई सम्बन्धित operation व्यवस्थापन गर्न दिन।', 'Safety, moderation, verification, payment र compliance request समीक्षा गर्न।'] },
+        { title: 'हामी कसरी प्रयोग गर्छौं', items: ['Participant लाई ट्रेल खोज्न, इभेन्ट join गर्न र ride support माग्न सहयोग गर्न।', 'Guide र Local Partner लाई सम्बन्धित operation व्यवस्थापन गर्न दिन।', 'Safety, moderation, verification, payment र compliance request समीक्षा गर्न।'] },
         { title: 'डेटा साझेदारी', body: ['हामी व्यक्तिगत डेटा बेच्दैनौं। Feature चलाउन, कानुनी वा सुरक्षा दायित्व पूरा गर्न, platform operation गर्न, वा participant, guide, organizer र admin बीच आवश्यक communication गर्नुपर्दा मात्र जानकारी प्रयोग/साझा गरिन्छ।', 'Platform अहिले Nepal trail communities मा केन्द्रित छ। Region वा data practice materially change भएमा विस्तार अघि policy update गर्नुपर्छ।'] },
         { title: 'खाता हटाउने', items: ['वैकल्पिक कारणसहित deletion request पठाउनुहोस्।', 'हामी pending obligation र compliance requirement समीक्षा गर्छौं।', 'Request approved, rejected वा completed हुँदा email update आउँछ।'] },
         { title: 'सम्पर्क', body: ['Privacy सम्बन्धी प्रश्न footer support वा feedback flow मार्फत LocoXperts team लाई पठाउन सकिन्छ।'] },
@@ -137,7 +137,7 @@ export const infoPageCopy: Record<string, Record<Locale, LocalizedInfoPage>> = {
       hero: { eyebrow: 'Keep it running', title: 'Help keep LocoXperts alive.', description: 'If LocoXperts helps you find trails, guides, events, or nearby ride support, you can support the developer behind it.' },
       sections: [
         { title: 'Scan to support', body: ['Use the eSewa QR to support LocoXperts platform upkeep.'] },
-        { title: 'What this supports', body: ['This is for platform upkeep: hosting, fixes, maintenance, and developer time to keep improving LocoXperts.', 'Trail-building donations are separate. Use campaign pages when you want to support a specific trail or organization.'] },
+        { title: 'What this supports', body: ['This is for platform upkeep: hosting, fixes, maintenance, and developer time to keep improving LocoXperts.', 'Trail-building donations are separate. Use campaign pages when you want to support a specific trail or Local Partner.'] },
       ],
     },
     ne: {
@@ -145,7 +145,7 @@ export const infoPageCopy: Record<string, Record<Locale, LocalizedInfoPage>> = {
       hero: { eyebrow: 'चलिरहन सहयोग', title: 'LocoXperts लाई चलिरहन सहयोग गर्नुहोस्।', description: 'LocoXperts ले तपाईंलाई trail, guide, event वा ride support भेट्न मद्दत गर्छ भने, यसलाई बनाउने developer लाई support गर्न सक्नुहुन्छ।' },
       sections: [
         { title: 'सपोर्ट गर्न scan गर्नुहोस्', body: ['LocoXperts platform upkeep का लागि eSewa QR प्रयोग गर्नुहोस्।'] },
-        { title: 'यसले के support गर्छ', body: ['यो platform upkeep का लागि हो: hosting, fixes, maintenance र LocoXperts सुधार्न developer time।', 'Trail-building donation अलग हो। कुनै specific trail वा organization support गर्न campaign page प्रयोग गर्नुहोस्।'] },
+        { title: 'यसले के support गर्छ', body: ['यो platform upkeep का लागि हो: hosting, fixes, maintenance र LocoXperts सुधार्न developer time।', 'Trail-building donation अलग हो। कुनै specific trail वा Local Partner support गर्न campaign page प्रयोग गर्नुहोस्।'] },
       ],
     },
   },

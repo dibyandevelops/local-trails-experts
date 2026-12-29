@@ -131,12 +131,12 @@ export default function ServicesDirectory({
           ))}
         </select>
         <select
-          aria-label="Organization type"
+          aria-label="Local Partner type"
           value={organizationType}
           onChange={(event) => setOrganizationType(event.target.value)}
           className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
         >
-          <option value="">All organization types</option>
+          <option value="">All Local Partner types</option>
           {ORGANIZATION_TYPES.map((type) => (
             <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>
           ))}

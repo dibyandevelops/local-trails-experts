@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
             items={[
               'Account details such as name, email, phone, role, and profile information.',
               'Trail, event, booking, campaign, and request activity needed to operate the platform.',
-              'Uploaded content such as profile details, trail images, payment proof, or organization information.',
+              'Uploaded content such as profile details, trail images, payment proof, or Local Partner information.',
             ]}
           />
         </InfoCard>
@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
           <InfoList
             items={[
               'To help participants discover trails, join events, and request ride support.',
-              'To let guides and organizations manage relevant operations.',
+              'To let guides and Local Partners manage relevant operations.',
               'To review safety, moderation, verification, payment, and compliance requests.',
             ]}
           />

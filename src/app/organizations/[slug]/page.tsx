@@ -23,14 +23,14 @@ export async function generateMetadata({
     const organization = await getOrganizationSeo(slug);
     if (!organization) {
       return {
-        title: 'Organization not found',
+        title: 'Local Partner not found',
         robots: { index: false, follow: false },
       };
     }
 
     const typeLabel = organization.organization_type
       ? ORGANIZATION_TYPE_LABELS[organization.organization_type]
-      : 'Cycling organization';
+      : 'Local Partner';
     const location = [organization.city, organization.country].filter(Boolean).join(', ');
     const title = `${organization.name}${location ? ` in ${location}` : ''} | ${SITE_NAME}`;
     const fallback = `${typeLabel}${location ? ` in ${location}` : ' in Nepal'}. Explore its cycling profile, trails, events, services, and community on LocoXperts.`;
@@ -62,7 +62,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: 'Organization profile',
+      title: 'Local Partner profile',
       description: DEFAULT_DESCRIPTION,
       alternates: { canonical: `/organizations/${encodeURIComponent(slug)}` },
     };

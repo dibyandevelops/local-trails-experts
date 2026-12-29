@@ -717,7 +717,7 @@ export default function ParticipantProfilePage() {
               Service Booking Requests
             </h2>
             <p className="text-sm text-gray-600 dark:text-slate-300">
-              Track service requests and organization confirmations.
+              Track service requests and Local Partner confirmations.
             </p>
           </div>
           <Link href="/services" className="inline-flex items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
@@ -726,7 +726,7 @@ export default function ParticipantProfilePage() {
         </div>
         {serviceBookings.length === 0 ? (
           <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-slate-950/40 dark:text-slate-300">
-            You have not requested any organization services yet.
+            You have not requested any Local Partner services yet.
           </p>
         ) : (
           <div className="space-y-3">
@@ -748,7 +748,7 @@ export default function ParticipantProfilePage() {
                     </p>
                     {booking.organization_response_note && (
                       <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
-                        <strong>Organization response:</strong> {booking.organization_response_note}
+                        <strong>Local Partner response:</strong> {booking.organization_response_note}
                       </p>
                     )}
                   </div>

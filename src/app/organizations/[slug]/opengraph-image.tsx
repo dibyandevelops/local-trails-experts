@@ -5,7 +5,7 @@ import { SITE_NAME } from '@/lib/seo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const alt = 'Organization profile on LocoXperts';
+export const alt = 'Local Partner profile on LocoXperts';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -21,10 +21,10 @@ export default async function OrganizationOpenGraphImage({
 }) {
   const { slug } = await params;
   const organization = await getOrganizationSeo(slug).catch(() => null);
-  const name = shorten(organization?.name || 'Local cycling organization', 48);
+  const name = shorten(organization?.name || 'Local cycling network', 48);
   const type = organization?.organization_type
     ? ORGANIZATION_TYPE_LABELS[organization.organization_type]
-    : 'Cycling organization';
+    : 'Local Partner';
   const location = [organization?.city, organization?.country].filter(Boolean).join(', ');
   const tagline = shorten(
     organization?.tagline || organization?.description || 'Connecting riders, trails, and local cycling communities.',

@@ -152,7 +152,7 @@ export default function OrganizationGalleryManagementPanel({ organizationId }: {
         <div className="mt-5 grid max-h-[440px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
           {items.map((item) => (
             <article key={item.id} className="overflow-hidden rounded-xl border border-gray-200 dark:border-slate-700">
-              <img src={item.image_url} alt={item.caption || 'Organization gallery image'} className="h-36 w-full bg-gray-100 object-cover dark:bg-slate-800" />
+              <img src={item.image_url} alt={item.caption || 'Local Partner gallery image'} className="h-36 w-full bg-gray-100 object-cover dark:bg-slate-800" />
               <div className="flex items-center justify-between gap-2 p-3">
                 <p className="truncate text-sm font-medium text-gray-900 dark:text-white">{item.caption || 'Gallery image'}</p>
                 <button type="button" onClick={() => setDeleteTarget(item)} className="rounded-lg border border-red-200 p-2 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300" aria-label={`Delete ${item.caption || 'gallery image'}`}><Trash2 className="h-4 w-4" /></button>
@@ -162,7 +162,7 @@ export default function OrganizationGalleryManagementPanel({ organizationId }: {
         </div>
       )}
 
-      <AppDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)} title="Remove gallery image" description="This image will be removed from the organization gallery.">
+      <AppDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)} title="Remove gallery image" description="This image will be removed from the Local Partner gallery.">
         <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setDeleteTarget(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold dark:border-slate-700 dark:text-slate-200">Cancel</button><button type="button" disabled={remove.isPending} onClick={() => deleteTarget && remove.mutate(deleteTarget)} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{remove.isPending ? 'Removing...' : 'Remove image'}</button></div>
       </AppDialog>
     </section>

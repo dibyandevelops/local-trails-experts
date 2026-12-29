@@ -157,9 +157,9 @@ export default function OrganizationServicesManagementPanel({
     <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Organization services</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Local Partner services</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            Publish services your organization offers. These appear in the public services directory.
+            Publish services your Local Partner offers. These appear in the public services directory.
           </p>
         </div>
         <button
@@ -184,7 +184,7 @@ export default function OrganizationServicesManagementPanel({
       )}
       {!canManageFreePartnerFeatures && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/35 dark:text-amber-100">
-          Service publishing is available to verified, active organizations in the free pilot.
+          Service publishing is available to verified, active Local Partners in the free pilot.
         </p>
       )}
 
@@ -192,7 +192,7 @@ export default function OrganizationServicesManagementPanel({
         <p className="mt-5 text-sm text-gray-500 dark:text-slate-400">Loading services...</p>
       ) : services.length === 0 ? (
         <p className="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-slate-800 dark:text-slate-300">
-          No organization services yet.
+          No Local Partner services yet.
         </p>
       ) : (
         <div className="mt-5 overflow-x-auto">
@@ -236,7 +236,7 @@ export default function OrganizationServicesManagementPanel({
           <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl dark:border dark:border-slate-700 dark:bg-slate-950">
             <div className="flex justify-between gap-4">
               <div>
-                <Dialog.Title className="text-xl font-bold text-gray-950 dark:text-white">Add organization service</Dialog.Title>
+                <Dialog.Title className="text-xl font-bold text-gray-950 dark:text-white">Add Local Partner service</Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                   Describe the service, use a suggested title if helpful, and add a cover image.
                 </Dialog.Description>

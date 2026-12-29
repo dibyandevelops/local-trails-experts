@@ -375,7 +375,7 @@ export default function RideNotesPanel() {
                       {note.expert_name
                         ? `Expert: ${note.expert_name}`
                         : note.organization_name
-                          ? `Organization: ${note.organization_name}`
+                          ? `Local Partner: ${note.organization_name}`
                           : 'No owner linked'}
                     </p>
                   </td>
@@ -582,10 +582,10 @@ export default function RideNotesPanel() {
               {usesOrganizationContext ? (
                 <>
                   <label htmlFor="ride-note-organization" className="text-xs font-semibold text-gray-600 dark:text-slate-300">
-                    Related organization
+                    Related Local Partner
                   </label>
                   <select id="ride-note-organization" {...register('organization_id')} className={inputClass}>
-                    <option value="">No organization</option>
+                    <option value="">No Local Partner</option>
                     {organizations.map((organization) => (
                       <option key={organization.id} value={organization.id}>
                         {organization.name} {organization.city ? `- ${organization.city}` : ''}
@@ -608,7 +608,7 @@ export default function RideNotesPanel() {
                   </select>
                   {!usesExpertContext && (
                     <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-                      This category does not need a guide or organization.
+                      This category does not need a guide or Local Partner.
                     </p>
                   )}
                 </>

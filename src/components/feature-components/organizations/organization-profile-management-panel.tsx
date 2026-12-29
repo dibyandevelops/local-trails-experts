@@ -39,7 +39,7 @@ async function updateProfile(id: string, values: ProfileForm) {
     body: JSON.stringify(values),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error || 'Failed to update organization profile.');
+  if (!response.ok) throw new Error(data?.error || 'Failed to update Local Partner profile.');
   return data.organization as ManagedOrganizationProfile;
 }
 
@@ -98,7 +98,7 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
   return (
     <>
       <DashboardProfileCard
-        eyebrow={<p className="text-xs font-bold uppercase tracking-[0.18em] text-green-700 dark:text-emerald-300">Organization profile</p>}
+        eyebrow={<p className="text-xs font-bold uppercase tracking-[0.18em] text-green-700 dark:text-emerald-300">Local Partner profile</p>}
         avatarUrl={organization.logo_url}
         avatarAlt={`${organization.name} logo`}
         avatarFallback={<span className="px-3 text-xs font-semibold text-gray-500 dark:text-slate-400">No logo</span>}
@@ -107,7 +107,7 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
         title={organization.name}
         subtitle={organization.tagline}
         description={organization.description}
-        emptyDescription="Add a description so riders understand the organization, trail work, and how to contact the team."
+        emptyDescription="Add a description so riders understand the Local Partner, trail work, and how to contact the team."
         infoItems={infoItems}
         footerActions={
           <>
@@ -121,20 +121,20 @@ export default function OrganizationProfileManagementPanel({ organization }: { o
         }
       />
       <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm" /><Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl dark:border dark:border-slate-700 dark:bg-slate-950">
-        <div className="flex items-start justify-between gap-4"><div><Dialog.Title className="text-xl font-bold text-gray-950 dark:text-white">Edit organization profile</Dialog.Title><Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-slate-300">Verification and visibility remain controlled by platform administration.</Dialog.Description></div><Dialog.Close className="rounded-full border border-gray-200 p-2 text-gray-600 dark:border-slate-700 dark:text-slate-300"><X className="h-4 w-4" /></Dialog.Close></div>
+        <div className="flex items-start justify-between gap-4"><div><Dialog.Title className="text-xl font-bold text-gray-950 dark:text-white">Edit Local Partner profile</Dialog.Title><Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-slate-300">Verification and visibility remain controlled by platform administration.</Dialog.Description></div><Dialog.Close className="rounded-full border border-gray-200 p-2 text-gray-600 dark:border-slate-700 dark:text-slate-300"><X className="h-4 w-4" /></Dialog.Close></div>
         <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Name<input {...register('name', { required: 'Name is required.' })} className={inputClass} />{errors.name && <span className="mt-1 block text-xs text-red-600">{errors.name.message}</span>}</label>
-          <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization type<select {...register('organization_type')} className={inputClass}><option value="">Select organization type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select></label>
+          <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Local Partner type<select {...register('organization_type')} className={inputClass}><option value="">Select Local Partner type</option>{ORGANIZATION_TYPES.map((type) => <option key={type} value={type}>{ORGANIZATION_TYPE_LABELS[type]}</option>)}</select></label>
           <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Tagline<input {...register('tagline')} className={inputClass} /></label>
           <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Description<textarea rows={4} {...register('description')} className={inputClass} /></label>
           <div className="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
-            <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization logo</label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Local Partner logo</label>
             <input type="hidden" {...register('logo_url')} />
             <div className="mt-3 flex flex-col gap-4 md:flex-row">
               <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-950">
                 {logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logoUrl} alt="Organization logo preview" className="h-full w-full object-contain p-2" />
+                  <img src={logoUrl} alt="Local Partner logo preview" className="h-full w-full object-contain p-2" />
                 ) : (
                   <span className="px-3 text-center text-xs font-semibold text-gray-500 dark:text-slate-400">No logo</span>
                 )}

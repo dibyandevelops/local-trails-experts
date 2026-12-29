@@ -104,7 +104,7 @@ export default function OrganizationSubscriptionSettingsPanel() {
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Subscription payment settings</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            New subscription payments are paused during the free organization pilot. Stored settings are retained for historical administration.
+            New subscription payments are paused during the free Local Partner pilot. Stored settings are retained for historical administration.
           </p>
         </div>
         <span
@@ -145,7 +145,7 @@ export default function OrganizationSubscriptionSettingsPanel() {
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-slate-400">Payment access</p>
           <p className="mt-2 text-sm font-semibold text-gray-950 dark:text-slate-100">
-            {savedPaymentEnabled && hasSavedQr ? 'Organizations can submit' : 'Submissions paused'}
+            {savedPaymentEnabled && hasSavedQr ? 'Local Partners can submit' : 'Submissions paused'}
           </p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -212,9 +212,9 @@ export default function OrganizationSubscriptionSettingsPanel() {
               className="mt-1 h-4 w-4 rounded border-gray-300 text-emerald-700"
             />
             <span>
-              <span className="block font-semibold text-gray-900 dark:text-slate-100">Allow organizations to submit subscription payments</span>
+              <span className="block font-semibold text-gray-900 dark:text-slate-100">Allow Local Partners to submit subscription payments</span>
               <span className="mt-1 block text-xs leading-5 text-gray-600 dark:text-slate-300">
-                Payment collection is disabled during the free organization pilot.
+                Payment collection is disabled during the free Local Partner pilot.
               </span>
             </span>
           </label>
@@ -232,7 +232,7 @@ export default function OrganizationSubscriptionSettingsPanel() {
                   Confirm payment pause
                 </span>
                 <span className="mt-1 block text-xs leading-5">
-                  Organizations will not be able to submit new subscription payment proofs until payments are enabled again.
+                  Local Partners will not be able to submit new subscription payment proofs until payments are enabled again.
                 </span>
               </span>
             </label>

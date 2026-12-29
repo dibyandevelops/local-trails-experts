@@ -107,7 +107,7 @@ export default function OrganizationProgramsPanel({
         <p className="mt-5 text-sm text-red-700 dark:text-red-300">Failed to load programs.</p>
       ) : programs.length === 0 ? (
         <p className="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-slate-800 dark:text-slate-300">
-          No organization programs yet.
+          No Local Partner programs yet.
         </p>
       ) : (
         <div className="mt-5 overflow-x-auto">
@@ -141,7 +141,7 @@ export default function OrganizationProgramsPanel({
             <form onSubmit={submit} className="mt-5 grid gap-4 md:grid-cols-2">
               {experts.length === 0 && (
                 <p className="md:col-span-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                  Add a verified guide to this organization before creating a program.
+                  Add a verified guide to this Local Partner before creating a program.
                 </p>
               )}
               <label className="md:col-span-2 text-sm font-semibold text-gray-700 dark:text-slate-200">Program title<input {...register('title', { required: 'Program title is required.', maxLength: 180 })} placeholder="15 days MTB training with Nirav Shrestha" className={inputClass} />{errors.title && <span className="mt-1 block text-xs text-red-600">{errors.title.message}</span>}</label>
@@ -149,7 +149,7 @@ export default function OrganizationProgramsPanel({
               <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Trail<select {...register('trail_id', { required: 'Select a trail.' })} disabled={!selectedExpertId} className={inputClass}><option value="">{selectedExpertId ? 'Select shared trail' : 'Select guide first'}</option>{eligibleTrails.map((trail) => <option key={trail.id} value={trail.id}>{trail.name}</option>)}</select>{errors.trail_id && <span className="mt-1 block text-xs text-red-600">{errors.trail_id.message}</span>}</label>
               {selectedExpertId && eligibleTrails.length === 0 && (
                 <p className="md:col-span-2 -mt-2 text-xs text-amber-700 dark:text-amber-300">
-                  This guide has no trail association in common with the organization.
+                  This guide has no trail association in common with the Local Partner.
                 </p>
               )}
               <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Program type<select {...register('program_type')} className={inputClass}><option value="guided_ride">Guided ride</option><option value="training">Training</option><option value="skills_clinic">Skills clinic</option><option value="tour">Tour</option></select></label>

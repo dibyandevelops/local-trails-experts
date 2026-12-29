@@ -246,7 +246,7 @@ export default function OrganizationOpsPanel() {
       const response = await fetch(`/api/admin/trail-organizations?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to fetch organization assignments');
+        throw new Error(data?.error || 'Failed to fetch Local Partner assignments');
       }
       return data?.assignments || [];
     },
@@ -284,7 +284,7 @@ export default function OrganizationOpsPanel() {
   const addGalleryMutation = useMutation({
     mutationFn: async () => {
       if (!selectedOrgId) {
-        throw new Error('Please select an organization.');
+        throw new Error('Please select a Local Partner.');
       }
       const responses = [];
       for (const draft of galleryDrafts) {
@@ -387,7 +387,7 @@ export default function OrganizationOpsPanel() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to assign organization');
+        throw new Error(data?.error || 'Failed to assign Local Partner');
       }
       return data;
     },
@@ -401,7 +401,7 @@ export default function OrganizationOpsPanel() {
       setMessage('Trail builder assigned.');
     },
     onError: (error) => {
-      setMessage(error instanceof Error ? error.message : 'Failed to assign organization.');
+      setMessage(error instanceof Error ? error.message : 'Failed to assign Local Partner.');
     },
   });
 
@@ -420,7 +420,7 @@ export default function OrganizationOpsPanel() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to update organization assignment');
+        throw new Error(data?.error || 'Failed to update Local Partner assignment');
       }
       return data;
     },
@@ -430,7 +430,7 @@ export default function OrganizationOpsPanel() {
     },
     onError: (error) => {
       setMessage(
-        error instanceof Error ? error.message : 'Failed to update organization assignment.'
+        error instanceof Error ? error.message : 'Failed to update Local Partner assignment.'
       );
     },
   });
@@ -442,7 +442,7 @@ export default function OrganizationOpsPanel() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to delete organization assignment');
+        throw new Error(data?.error || 'Failed to delete Local Partner assignment');
       }
       return data;
     },
@@ -453,7 +453,7 @@ export default function OrganizationOpsPanel() {
     },
     onError: (error) => {
       setMessage(
-        error instanceof Error ? error.message : 'Failed to delete organization assignment.'
+        error instanceof Error ? error.message : 'Failed to delete Local Partner assignment.'
       );
     },
   });
@@ -800,7 +800,7 @@ export default function OrganizationOpsPanel() {
           onChange={(event) => setAssignmentOrgId(event.target.value)}
           className={fieldClass}
         >
-          <option value="">Select organization</option>
+          <option value="">Select Local Partner</option>
           {orgOptions.map((org) => (
             <option key={org.value} value={org.value}>
               {org.label}
@@ -844,7 +844,7 @@ export default function OrganizationOpsPanel() {
           className={primarySlateButtonClass}
         >
           {createAssignmentMutation.isPending && <LoadingSpinner />}
-          {createAssignmentMutation.isPending ? 'Assigning...' : 'Assign organization'}
+          {createAssignmentMutation.isPending ? 'Assigning...' : 'Assign Local Partner'}
         </button>
       </div>
     </div>
@@ -857,7 +857,7 @@ export default function OrganizationOpsPanel() {
         onChange={(event) => setSelectedOrgId(event.target.value)}
         className={fullFieldClass}
       >
-        <option value="">Select organization</option>
+        <option value="">Select Local Partner</option>
         {orgOptions.map((org) => (
           <option key={org.value} value={org.value}>
             {org.label}
@@ -999,7 +999,7 @@ export default function OrganizationOpsPanel() {
           onChange={(event) => setServiceOrganizationId(event.target.value)}
           className={fieldClass}
         >
-          <option value="">No organization</option>
+          <option value="">No Local Partner</option>
           {orgOptions.map((org) => (
             <option key={org.value} value={org.value}>
               {org.label}
@@ -1106,7 +1106,7 @@ export default function OrganizationOpsPanel() {
         onChange={(event) => setSelectedUpdateOrgId(event.target.value)}
         className={fullFieldClass}
       >
-        <option value="">No organization (optional)</option>
+        <option value="">No Local Partner (optional)</option>
         {orgOptions.map((org) => (
           <option key={org.value} value={org.value}>
             {org.label}
@@ -1223,9 +1223,9 @@ export default function OrganizationOpsPanel() {
 
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-6">
-      <h2 className="mb-2 text-xl font-semibold text-gray-900 dark:text-slate-100">Organization Operations</h2>
+      <h2 className="mb-2 text-xl font-semibold text-gray-900 dark:text-slate-100">Local Partner Operations</h2>
       <p className="mb-5 text-sm text-gray-600 dark:text-slate-300">
-        Manage organization gallery assets and publish trail update logs.
+        Manage Local Partner gallery assets and publish trail update logs.
       </p>
       {message && (
         <p className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
@@ -1238,10 +1238,10 @@ export default function OrganizationOpsPanel() {
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">
-                Organization Assignments
+                Local Partner Assignments
               </h3>
               <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">
-                Link active organizations to trails for builder, maintainer, and verifier roles.
+                Link active Local Partners to trails for builder, maintainer, and verifier roles.
               </p>
             </div>
             <button
@@ -1249,7 +1249,7 @@ export default function OrganizationOpsPanel() {
               onClick={() => setAssignmentOpen(true)}
               className={smallSlateButtonClass}
             >
-              Assign organization
+              Assign Local Partner
             </button>
           </div>
           <div className="mb-3 grid gap-3 md:grid-cols-2">
@@ -1270,7 +1270,7 @@ export default function OrganizationOpsPanel() {
               onChange={(event) => setAssignmentOrgFilterId(event.target.value)}
               className={fieldClass}
             >
-              <option value="">All organizations</option>
+              <option value="">All Local Partners</option>
               {orgOptions.map((org) => (
                 <option key={org.value} value={org.value}>
                   {org.label}
@@ -1280,7 +1280,7 @@ export default function OrganizationOpsPanel() {
           </div>
           {trailOrganizationAssignments.length === 0 ? (
             <p className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-              No organization assignments found.
+              No Local Partner assignments found.
             </p>
           ) : (
             <div className="max-h-[320px] overflow-auto rounded-xl border border-gray-200 dark:border-slate-800">
@@ -1288,7 +1288,7 @@ export default function OrganizationOpsPanel() {
                 <thead className="sticky top-0 z-10 bg-gray-50 text-xs uppercase text-gray-500 dark:bg-slate-900 dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Trail</th>
-                    <th className="px-4 py-3">Organization</th>
+                    <th className="px-4 py-3">Local Partner</th>
                     <th className="px-4 py-3">Relation</th>
                     <th className="px-4 py-3">Primary</th>
                     <th className="px-4 py-3">Created</th>
@@ -1303,7 +1303,7 @@ export default function OrganizationOpsPanel() {
                       </td>
                       <td className="px-4 py-3 align-top">
                         <p className="font-semibold text-gray-900 dark:text-slate-100">
-                          {assignment.organization_name || 'Unknown organization'}
+                          {assignment.organization_name || 'Unknown Local Partner'}
                         </p>
                         {assignment.organization_slug && (
                           <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
@@ -1370,8 +1370,8 @@ export default function OrganizationOpsPanel() {
         <section className="rounded-xl border border-gray-200 p-4 dark:border-slate-800">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">Organization Gallery</h3>
-              <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">Gallery assets grouped by organization.</p>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">Local Partner Gallery</h3>
+              <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">Gallery assets grouped by Local Partner.</p>
             </div>
             <button
               type="button"
@@ -1387,7 +1387,7 @@ export default function OrganizationOpsPanel() {
               onChange={(event) => setSelectedOrgId(event.target.value)}
               className={fullFieldClass}
             >
-              <option value="">All organizations</option>
+              <option value="">All Local Partners</option>
               {orgOptions.map((org) => (
                 <option key={org.value} value={org.value}>
                   {org.label}
@@ -1405,7 +1405,7 @@ export default function OrganizationOpsPanel() {
                 <thead className="sticky top-0 z-10 bg-gray-50 text-xs uppercase text-gray-500 dark:bg-slate-900 dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Item</th>
-                    <th className="px-4 py-3">Organization</th>
+                    <th className="px-4 py-3">Local Partner</th>
                     <th className="px-4 py-3">Created</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -1438,7 +1438,7 @@ export default function OrganizationOpsPanel() {
                         </div>
                       </td>
                       <td className="px-4 py-3 align-top text-xs text-gray-600 dark:text-slate-300">
-                        {item.organization_name || 'Unknown organization'}
+                        {item.organization_name || 'Unknown Local Partner'}
                       </td>
                       <td className="px-4 py-3 align-top text-xs text-gray-600 dark:text-slate-300">
                         {new Date(item.created_at).toLocaleDateString()}
@@ -1529,7 +1529,7 @@ export default function OrganizationOpsPanel() {
                   <tr>
                     <th className="px-4 py-3">Service</th>
                     <th className="px-4 py-3">Trail</th>
-                    <th className="px-4 py-3">Organization</th>
+                    <th className="px-4 py-3">Local Partner</th>
                     <th className="px-4 py-3">Contact</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
@@ -1550,7 +1550,7 @@ export default function OrganizationOpsPanel() {
                         {service.trail_name || 'Unknown trail'}
                       </td>
                       <td className="px-4 py-3 align-top text-xs text-gray-600 dark:text-slate-300">
-                        {service.organization_name || 'No organization'}
+                        {service.organization_name || 'No Local Partner'}
                       </td>
                       <td className="px-4 py-3 align-top text-xs text-gray-600 dark:text-slate-300">
                         <p>{service.contact_phone || 'No phone'}</p>
@@ -1632,7 +1632,7 @@ export default function OrganizationOpsPanel() {
                   <tr>
                     <th className="px-4 py-3">Update</th>
                     <th className="px-4 py-3">Trail</th>
-                    <th className="px-4 py-3">Organization</th>
+                    <th className="px-4 py-3">Local Partner</th>
                     <th className="px-4 py-3">Actor</th>
                     <th className="px-4 py-3">Created</th>
                     <th className="px-4 py-3 text-right">Actions</th>
@@ -1660,7 +1660,7 @@ export default function OrganizationOpsPanel() {
                         {update.trail_name || 'Unknown trail'}
                       </td>
                       <td className="px-4 py-3 align-top text-xs text-gray-600 dark:text-slate-300">
-                        {update.organization_name || 'No organization'}
+                        {update.organization_name || 'No Local Partner'}
                       </td>
                       <td className="px-4 py-3 align-top text-xs text-gray-600 dark:text-slate-300">
                         {update.actor_name || 'System'}
@@ -1700,8 +1700,8 @@ export default function OrganizationOpsPanel() {
       <AppDialog
         open={assignmentOpen}
         onOpenChange={setAssignmentOpen}
-        title="Assign organization"
-        description="Connect an organization to a trail."
+        title="Assign Local Partner"
+        description="Connect a Local Partner to a trail."
         maxWidthClassName="max-w-2xl"
       >
         {assignmentForm}
@@ -1715,7 +1715,7 @@ export default function OrganizationOpsPanel() {
           }
         }}
         title="Add gallery item"
-        description="Add a public organization gallery image."
+        description="Add a public Local Partner gallery image."
         maxWidthClassName="max-w-xl"
       >
         {galleryForm}
@@ -1805,7 +1805,7 @@ export default function OrganizationOpsPanel() {
         description={
           editUpdateTarget
             ? 'Update the trail update details.'
-            : 'Publish an organization or admin trail update.'
+            : 'Publish a Local Partner or admin trail update.'
         }
         maxWidthClassName="max-w-xl"
       >
@@ -1816,7 +1816,7 @@ export default function OrganizationOpsPanel() {
         onOpenChange={(open) => {
           if (!open) setDeleteAssignmentTarget(null);
         }}
-        title="Delete organization assignment"
+        title="Delete Local Partner assignment"
         description="This action cannot be undone."
         maxWidthClassName="max-w-lg"
       >
@@ -1824,11 +1824,11 @@ export default function OrganizationOpsPanel() {
           <div className="mt-5 space-y-4">
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
               <p className="font-semibold">
-                Remove {deleteAssignmentTarget.organization_name || 'this organization'} from{' '}
+                Remove {deleteAssignmentTarget.organization_name || 'this Local Partner'} from{' '}
                 {deleteAssignmentTarget.trail_name || 'this trail'}?
               </p>
               <p className="mt-2 text-xs leading-5">
-                This removes the builder relation used by trail detail pages and organization
+                This removes the builder relation used by trail detail pages and Local Partner
                 operations access.
               </p>
             </div>

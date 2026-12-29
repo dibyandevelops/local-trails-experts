@@ -68,14 +68,14 @@ async function createOrganization(values: OrganizationForm) {
     body: JSON.stringify(values),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error || 'Failed to create organization.');
+  if (!response.ok) throw new Error(data?.error || 'Failed to create Local Partner.');
   return data as { success: true; organization: CreatedOrganization };
 }
 
 async function fetchManagedOrganizations() {
   const response = await fetch('/api/organizations/me', { cache: 'no-store' });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error || 'Failed to check organization ownership.');
+  if (!response.ok) throw new Error(data?.error || 'Failed to check Local Partner ownership.');
   return data as { organizations: ManagedOrganization[] };
 }
 
@@ -248,7 +248,7 @@ export default function CreateOrganizationForm() {
         <div className="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950/40">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Organization logo</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-200">Local Partner logo</label>
               <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                 Upload a logo during registration, or paste a hosted image URL. Square PNG/JPG works best.
               </p>
@@ -262,7 +262,7 @@ export default function CreateOrganizationForm() {
             <input {...register('logo_url')} className={inputClass} placeholder="Optional: https://example.com/logo.png" />
           </div>
           {logoMessage && <p className="mt-1 text-xs text-gray-600 dark:text-slate-400">{logoMessage}</p>}
-          {logoUrl && <div className="mt-3 flex items-center gap-3 rounded-2xl border border-gray-200 p-3 dark:border-slate-700"><img src={logoUrl} alt="Organization logo preview" className="h-20 w-20 rounded-2xl bg-gray-100 object-contain dark:bg-slate-800" /><button type="button" onClick={() => { setValue('logo_url', '', { shouldDirty: true }); setLogoMessage(''); }} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 dark:border-slate-700 dark:text-slate-200">Remove logo</button></div>}
+          {logoUrl && <div className="mt-3 flex items-center gap-3 rounded-2xl border border-gray-200 p-3 dark:border-slate-700"><img src={logoUrl} alt="Local Partner logo preview" className="h-20 w-20 rounded-2xl bg-gray-100 object-contain dark:bg-slate-800" /><button type="button" onClick={() => { setValue('logo_url', '', { shouldDirty: true }); setLogoMessage(''); }} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 dark:border-slate-700 dark:text-slate-200">Remove logo</button></div>}
         </div>
         <div className="text-sm font-semibold text-gray-700 dark:text-slate-200">
           Owner email
@@ -330,7 +330,7 @@ function ExpertApplicationGate({ user }: { user: User }) {
     return (
       <AccessMessage
         title="Guide application submitted"
-        body="This account is now pending admin verification. Once approved, return here to create and own your organization."
+        body="This account is now pending admin verification. Once approved, return here to create and own your Local Partner."
         href="/experts/me"
         action="View guide dashboard"
       />
@@ -341,11 +341,11 @@ function ExpertApplicationGate({ user }: { user: User }) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <section className="rounded-3xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-900 dark:bg-amber-950/30">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-800 dark:text-amber-200">
-          Organization access
+          Local Partner access
         </p>
         <h1 className="mt-2 text-2xl font-bold text-gray-950 dark:text-white">Verify this account as a guide first</h1>
         <p className="mt-2 text-sm leading-6 text-gray-700 dark:text-slate-300">
-          You are signed in as {user.email}. Use this account for expert verification now; after admin approval, the same account can create and own an organization.
+          You are signed in as {user.email}. Use this account for expert verification now; after admin approval, the same account can create and own a Local Partner profile.
         </p>
         <ProcessSteps />
       </section>
@@ -406,7 +406,7 @@ function ExpertApplicationGate({ user }: { user: User }) {
         </label>
         <label className="md:col-span-2 flex items-start gap-2 text-xs text-gray-600 dark:text-slate-300">
           <input type="checkbox" {...register('acceptTerms', { required: 'Please accept the terms before submitting.' })} className="mt-0.5" />
-          <span>I agree to the platform terms and understand organization creation is available only after admin verification.</span>
+          <span>I agree to the platform terms and understand Local Partner creation is available only after admin verification.</span>
         </label>
         {errors.acceptTerms && <span className="md:col-span-2 text-xs text-red-600">{errors.acceptTerms.message}</span>}
         {mutation.error && <p className="md:col-span-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{mutation.error.message}</p>}

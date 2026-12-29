@@ -6,7 +6,7 @@ import BetaBadge from '@/components/ui/beta-badge';
 export const metadata: Metadata = {
   title: 'Trail Campaigns',
   description:
-    'Support active Nepal trail campaigns from trusted organizations. Track goals, progress, and where your contribution helps.',
+    'Support active Nepal trail campaigns from trusted Local Partners. Track goals, progress, and where your contribution helps.',
   alternates: { canonical: '/campaigns' },
 };
 
@@ -43,7 +43,7 @@ export default async function CampaignsPage() {
         </h1>
         <p className="mt-3 max-w-3xl text-sm text-gray-600 dark:text-slate-300">
           Support real trail maintenance, signage, and route access. Campaigns are run by
-          community organizations, with visible targets and progress.
+          community Local Partners, with visible targets and progress.
         </p>
       </header>
 

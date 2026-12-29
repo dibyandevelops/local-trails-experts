@@ -54,7 +54,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     metadata: {
       title: 'Kathmandu MTB Trails, Local Guides & Ride Support',
       description:
-        'Find Kathmandu and Nepal MTB trails, local guides, ride support, organizations, campaigns, and bike services in one place.',
+        'Find Kathmandu and Nepal MTB trails, local guides, ride support, Local Partners, campaigns, and bike services in one place.',
     },
     heroTitle: 'Find trails worth riding.',
     heroDescription:
@@ -84,13 +84,13 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     supportPrefix: 'If LocoXperts helps you find better rides, consider',
     supportLink: 'supporting the developer',
     supportSuffix: 'so the platform can stay alive, improve, and remain useful for local riders.',
-    expertOrganizationPrompt: 'Verified local guides can upload trails, host rides, and create an organization for campaigns, services, programs, and trail work.',
+    expertOrganizationPrompt: 'Verified local guides can upload trails, host rides, and create a Local Partner profile for campaigns, services, programs, and trail work.',
     expertOrganizationLink: 'Apply as a local guide',
     transparency: {
       eyebrow: 'Platform transparency',
       title: 'What LocoXperts does with your account data',
       description:
-        'LocoXperts is a Nepal trail discovery and ride support platform for riders, local guides, organizations, trail services, campaigns, marketplace listings, and ride notes.',
+        'LocoXperts is a Nepal trail discovery and ride support platform for riders, local guides, Local Partners, trail services, campaigns, marketplace listings, and ride notes.',
       items: [
         {
           title: 'Why we ask you to sign in',
@@ -101,8 +101,8 @@ export const homeCopy: Record<Locale, HomeCopy> = {
           body: 'If you continue with Google, we use your basic Google identity, email, and profile information only to create or access your LocoXperts account.',
         },
         {
-          title: 'Guide and organization tools',
-          body: 'Verified local guides and organizations can manage trails, ride programs, services, campaigns, and marketplace items from their account.',
+          title: 'Guide and Local Partner tools',
+          body: 'Verified local guides and Local Partners can manage trails, ride programs, services, campaigns, and marketplace items from their account.',
         },
       ],
       privacyPrefix: 'We do not sell personal data. Read the',
@@ -117,11 +117,11 @@ export const homeCopy: Record<Locale, HomeCopy> = {
       { label: 'After the big ride', href: '/ride-notes/what-now-after-the-big-ride' },
       { label: 'Bike shops and support', href: '/store-locator' },
       { label: 'Local services', href: '/services' },
-      { label: 'Local organizations', href: '/organizations' },
+      { label: 'Local Partners', href: '/organizations' },
       { label: 'Trail campaigns', href: '/campaigns' },
       { label: 'Share a trail', href: '/upload' },
       { label: 'Become a local guide', href: '/experts/join' },
-      { label: 'Create an organization', href: '/experts/join' },
+      { label: 'Create a Local Partner', href: '/experts/join' },
     ],
   },
   ne: {
@@ -164,7 +164,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
       eyebrow: 'Platform transparency',
       title: 'LocoXperts ले तपाईंको account data कसरी प्रयोग गर्छ',
       description:
-        'LocoXperts नेपालका trail, ride support, local guide, organization, service, campaign, marketplace listing र ride note का लागि बनाइएको platform हो।',
+        'LocoXperts नेपालका trail, ride support, local guide, Local Partner, service, campaign, marketplace listing र ride note का लागि बनाइएको platform हो।',
       items: [
         {
           title: 'Sign in किन चाहिन्छ',
@@ -175,8 +175,8 @@ export const homeCopy: Record<Locale, HomeCopy> = {
           body: 'Google बाट continue गर्दा basic Google identity, email र profile information तपाईंको LocoXperts account create वा access गर्न मात्र प्रयोग हुन्छ।',
         },
         {
-          title: 'Guide र organization tools',
-          body: 'Verified local guide र organization ले account बाट trails, ride programs, services, campaigns र marketplace items manage गर्न सक्छन्।',
+          title: 'Guide र Local Partner tools',
+          body: 'Verified local guide र Local Partner ले account बाट trails, ride programs, services, campaigns र marketplace items manage गर्न सक्छन्।',
         },
       ],
       privacyPrefix: 'हामी personal data बेच्दैनौं। Collection, usage, sharing र deletion details का लागि',

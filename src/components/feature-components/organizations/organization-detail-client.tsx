@@ -37,18 +37,18 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
           href="/organizations"
           className="inline-flex rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          Back to organizations
+          Back to Local Partners
         </Link>
         <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-            {isNotFound ? 'Organization not found' : 'Could not load organization'}
+            {isNotFound ? 'Local Partner not found' : 'Could not load Local Partner'}
           </h1>
           <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
             {isNotFound
-              ? 'This organization may be hidden or the profile link may be incorrect.'
+              ? 'This Local Partner may be hidden or the profile link may be incorrect.'
               : error instanceof Error
                 ? error.message
-                : 'There was a problem loading this organization. Please try again.'}
+                : 'There was a problem loading this Local Partner. Please try again.'}
           </p>
           {!isNotFound && (
             <button
@@ -73,7 +73,7 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
         href="/organizations"
         className="inline-flex rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
       >
-        Back to organizations
+        Back to Local Partners
       </Link>
       <div className="mt-4">
         <OrganizationProfileHeader organization={data.organization} />
@@ -86,7 +86,7 @@ export default function OrganizationDetailClient({ slug }: { slug: string }) {
           <div>
             <h2 className="font-semibold text-gray-950 dark:text-white">Hosting a ride or event?</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-700 dark:text-slate-300">
-              Verified organizations can use their monthly promotion to spotlight an event on this profile.
+              Verified Local Partners can use their monthly promotion to spotlight an event on this profile.
             </p>
           </div>
         </div>

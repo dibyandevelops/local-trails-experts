@@ -106,7 +106,7 @@ export default function OrganizationPromotionsManagementPanel({
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Monthly promotion slot</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            Promote one upcoming ride, event, or service each month on your public organization profile. Link to its details or registration.
+            Promote one upcoming ride, event, or service each month on your public Local Partner profile. Link to its details or registration.
           </p>
         </div>
         <Megaphone className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
@@ -114,7 +114,7 @@ export default function OrganizationPromotionsManagementPanel({
 
       {!canManageFreePartnerFeatures && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/35 dark:text-amber-100">
-          Event promotion is available to verified, active organizations in the free pilot.
+          Event promotion is available to verified, active Local Partners in the free pilot.
         </p>
       )}
 

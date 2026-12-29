@@ -95,9 +95,9 @@ export default function OrganizationSubscriptionPaymentsPanel() {
     <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Organization subscription payments</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Local Partner subscription payments</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            Review historical organization subscription payment proofs. New payments are paused during the free pilot.
+            Review historical Local Partner subscription payment proofs. New payments are paused during the free pilot.
           </p>
         </div>
         <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
@@ -128,7 +128,7 @@ export default function OrganizationSubscriptionPaymentsPanel() {
           <table className="min-w-[1120px] w-full text-left text-sm">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>
-                <th className="px-4 py-3">Organization</th>
+                <th className="px-4 py-3">Local Partner</th>
                 <th className="px-4 py-3">Submitted</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Proof</th>

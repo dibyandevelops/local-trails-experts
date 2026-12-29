@@ -54,7 +54,7 @@ export default function OrganizationProfileHeader({
       : null,
     organization.contact_phone
       ? {
-          label: 'Call organization',
+          label: 'Call Local Partner',
           href: `tel:${organization.contact_phone}`,
           icon: Phone,
           primary: !organization.whatsapp_url,
@@ -62,7 +62,7 @@ export default function OrganizationProfileHeader({
       : null,
     organization.contact_email
       ? {
-          label: 'Email organization',
+          label: 'Email Local Partner',
           href: `mailto:${organization.contact_email}`,
           icon: Mail,
           primary: !organization.whatsapp_url && !organization.contact_phone,

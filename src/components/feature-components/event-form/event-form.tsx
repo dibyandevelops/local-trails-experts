@@ -249,7 +249,7 @@ export default function EventForm({
         : '/api/organizations/me';
       const response = await fetch(url, { cache: 'no-store' });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result?.error || 'Could not load your organizations.');
+      if (!response.ok) throw new Error(result?.error || 'Could not load your Local Partners.');
       return ((result.organizations || []) as EventOrganizationOption[]).filter(
         (organization) => organization.is_verified
       );
@@ -897,7 +897,7 @@ export default function EventForm({
             (currentUser?.role === 'admin' && selectedHostId && selectedHostIsVerified)) && (
             <div>
               <label className={labelClass} htmlFor="event-organization-id">
-                Organization profile <span className="font-normal text-gray-500 dark:text-slate-400">(optional)</span>
+                Local Partner profile <span className="font-normal text-gray-500 dark:text-slate-400">(optional)</span>
               </label>
               <select
                 id="event-organization-id"
@@ -907,10 +907,10 @@ export default function EventForm({
               >
                 <option value="">
                   {loadingEventOrganizations
-                    ? 'Loading organizations…'
+                    ? 'Loading Local Partners…'
                     : currentUser?.role === 'admin' && eventOrganizations.length === 0
-                      ? 'This guide has no eligible organizations'
-                      : 'Do not list this event under an organization'}
+                      ? 'This guide has no eligible Local Partners'
+                      : 'Do not list this event under a Local Partner'}
                 </option>
                 {eventOrganizations.map((organization) => (
                   <option key={organization.id} value={organization.id}>{organization.name}</option>
@@ -918,8 +918,8 @@ export default function EventForm({
               </select>
               <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-slate-400">
                 {currentUser?.role === 'admin'
-                  ? 'Only active organizations this verified guide belongs to can be selected.'
-                  : 'Select an organization you actively belong to. This event will appear on its public profile.'}
+                  ? 'Only active Local Partners this verified guide belongs to can be selected.'
+                  : 'Select a Local Partner you actively belong to. This event will appear on its public profile.'}
               </p>
             </div>
           )}

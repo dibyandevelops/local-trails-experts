@@ -19,7 +19,7 @@ export default function OrganizationEventsSection({ events }: { events: Organiza
         <div>
           <h2 className="text-lg font-semibold text-gray-950 dark:text-white">Upcoming rides and events</h2>
           <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-slate-300">
-            Events hosted by verified guides who are active members of this organization.
+            Events hosted by verified guides who are active members of this Local Partner.
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
@@ -69,7 +69,7 @@ export default function OrganizationEventsSection({ events }: { events: Organiza
               </div>
               <div className="mt-4 flex items-center justify-between gap-3">
                 <span className="text-xs text-gray-500 dark:text-slate-400">
-                  Hosted by {event.host_name || event.organizer_name || 'Organization guide'}
+                  Hosted by {event.host_name || event.organizer_name || 'Local Partner guide'}
                 </span>
                 <Link
                   href={`/events/${event.id}`}

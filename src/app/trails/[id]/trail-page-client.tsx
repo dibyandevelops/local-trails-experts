@@ -262,7 +262,7 @@ function TrailAlertsDropdown({ updates }: TrailAlertsDropdownProps) {
               Trail alerts
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-950 dark:text-slate-50">
-              {count} update{count === 1 ? '' : 's'} from organizations
+              {count} update{count === 1 ? '' : 's'} from Local Partners
             </p>
           </div>
           <div className="max-h-[420px] space-y-2 overflow-y-auto p-3">
@@ -588,7 +588,7 @@ const TrailPageClient: React.FunctionComponent<TrailPageClientProps> = ({
       const response = await fetch(`/api/trails/${trailId}/organizations`, { signal });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to fetch trail organizations');
+        throw new Error(data?.error || 'Failed to fetch trail Local Partners');
       }
       return (data?.organizations || []) as TrailOrganization[];
     },

@@ -32,12 +32,12 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
     metadata: {
       title: 'Purpose: Kathmandu Trails, Local Guides & Ride Support',
       description:
-        'LocoXperts helps riders discover trails, request local guide ride support, read ride notes, find cycle hubs, and support trail organizations and campaigns.',
+        'LocoXperts helps riders discover trails, request local guide ride support, read ride notes, find cycle hubs, and support trail groups and campaigns.',
     },
     badges: ['LocoXperts Purpose', 'Trails + Guides', 'Kathmandu First', 'Community Support'],
     heroTitle: 'Help riders plan better local adventures with real trail context.',
     heroBody: [
-      'LocoXperts brings trail search, route guides, local guides, ride requests, ride notes, cycle hubs, organizations, and campaigns into one practical place.',
+      'LocoXperts brings trail search, route guides, local guides, ride requests, ride notes, cycle hubs, Local Partners, and campaigns into one practical place.',
       'The current focus is simple: make Kathmandu and nearby riding zones easier to discover, understand, and ride with the right local support.',
     ],
     primaryCta: 'Browse trails',
@@ -53,7 +53,7 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
       },
       {
         title: 'For local support',
-        body: 'Organizations, campaigns, cycle hubs, and ride services can be shown near the trails where riders actually need context and support.',
+        body: 'Local Partners, campaigns, cycle hubs, and ride services can be shown near the trails where riders actually need context and support.',
       },
     ],
     implementedTitle: 'What is already in place',
@@ -64,13 +64,13 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
       'Ride with Guides requests and guide-created ride programs',
       'Ride Notes for trail guides, reports, safety notes, and guide notes',
       'Cycle hubs and shop/support listings around riding areas',
-      'Organizations, campaign pages, and trail operations for active trail partners',
+      'Local Partners, campaign pages, and trail operations for active trail partners',
     ],
     scopedTitle: 'What stays intentionally scoped',
     scopedDescription:
-      'LocoXperts should not claim to be a trail construction organization unless that operation is formally active and accountable.',
+      'LocoXperts should not claim to be a trail construction Local Partner unless that operation is formally active and accountable.',
     scopedItems: [
-      'Campaigns support specific organizations and trail work when listed',
+      'Campaigns support specific Local Partners and trail work when listed',
       'Platform support keeps hosting, fixes, content tools, and maps running',
       'Safety information helps riders decide better, but does not replace local judgment',
       'Guides and organizers remain independent hosts unless explicitly stated',
@@ -78,7 +78,7 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
     shortEyebrow: 'Short version',
     shortTitle: 'LocoXperts is a practical trail planning layer for local riders.',
     shortBody:
-      'The platform connects trails, guides, ride requests, ride notes, support hubs, organizations, campaigns, and safety context so a rider can make a better plan before choosing where and how to ride.',
+      'The platform connects trails, guides, ride requests, ride notes, support hubs, Local Partners, campaigns, and safety context so a rider can make a better plan before choosing where and how to ride.',
     rideNotesCta: 'Read ride notes',
     supportCta: 'Support the platform',
   },
@@ -86,12 +86,12 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
     metadata: {
       title: 'उद्देश्य: काठमाडौं ट्रेल, स्थानीय एक्सपर्ट र राइड सपोर्ट',
       description:
-        'LocoXperts ले rider लाई trail खोज्न, local guide ride support माग्न, ride notes पढ्न, cycle hub भेट्न, र trail organization/campaign support गर्न सहयोग गर्छ।',
+        'LocoXperts ले rider लाई trail खोज्न, local guide ride support माग्न, ride notes पढ्न, cycle hub भेट्न, र trail group/campaign support गर्न सहयोग गर्छ।',
     },
     badges: ['LocoXperts उद्देश्य', 'ट्रेल + एक्सपर्ट', 'काठमाडौं पहिलो', 'Community Support'],
     heroTitle: 'राइडरलाई वास्तविक trail context सहित राम्रो local adventure plan गर्न सहयोग गर्नु।',
     heroBody: [
-      'LocoXperts ले trail search, route guide, local guide, ride request, ride notes, cycle hub, organization र campaign लाई एउटै practical ठाउँमा ल्याउँछ।',
+      'LocoXperts ले trail search, route guide, local guide, ride request, ride notes, cycle hub, Local Partner र campaign लाई एउटै practical ठाउँमा ल्याउँछ।',
       'अहिलेको focus सरल छ: काठमाडौं र नजिकका riding zone लाई खोज्न, बुझ्न र सही local support सहित ride गर्न सजिलो बनाउने।',
     ],
     primaryCta: 'ट्रेल हेर्नुहोस्',
@@ -107,7 +107,7 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
       },
       {
         title: 'Local support का लागि',
-        body: 'Organization, campaign, cycle hub र ride service लाई rider लाई context र support चाहिने trail नजिकै देखाउन सकिन्छ।',
+        body: 'Local Partner, campaign, cycle hub र ride service लाई rider लाई context र support चाहिने trail नजिकै देखाउन सकिन्छ।',
       },
     ],
     implementedTitle: 'अहिले उपलब्ध कुरा',
@@ -118,13 +118,13 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
       'Ride with Guides request र guide-created ride programs',
       'Trail guide, ride report, safety note र guide note का लागि Ride Notes',
       'Riding area वरिपरि cycle hub र shop/support listings',
-      'Active trail partners का लागि organization, campaign page र trail operations',
+      'Active trail partners का लागि Local Partner, campaign page र trail operations',
     ],
     scopedTitle: 'जानाजान scope मा राखिएका कुरा',
     scopedDescription:
-      'Formal र accountable operation नभएसम्म LocoXperts ले आफूलाई trail construction organization भनेर claim गर्नु हुँदैन।',
+      'Formal र accountable operation नभएसम्म LocoXperts ले आफूलाई trail construction Local Partner भनेर claim गर्नु हुँदैन।',
     scopedItems: [
-      'Campaigns ले listed specific organization र trail work support गर्छ',
+      'Campaigns ले listed specific Local Partner र trail work support गर्छ',
       'Platform support ले hosting, fixes, content tools र maps चलाइराख्छ',
       'Safety information ले rider लाई राम्रो decision लिन मद्दत गर्छ, तर local judgment replace गर्दैन',
       'Guide र organizer स्पष्ट रूपमा नलेखिएसम्म independent hosts हुन्',
@@ -132,7 +132,7 @@ export const purposeCopy: Record<Locale, PurposeCopy> = {
     shortEyebrow: 'छोटोमा',
     shortTitle: 'LocoXperts local riders का लागि practical trail planning layer हो।',
     shortBody:
-      'Platform ले trails, guides, ride requests, ride notes, support hubs, organizations, campaigns र safety context जोड्छ, ताकि rider ले कहाँ र कसरी ride गर्ने भन्ने राम्रो plan बनाउन सकोस्।',
+      'Platform ले trails, guides, ride requests, ride notes, support hubs, Local Partners, campaigns र safety context जोड्छ, ताकि rider ले कहाँ र कसरी ride गर्ने भन्ने राम्रो plan बनाउन सकोस्।',
     rideNotesCta: 'Ride notes पढ्नुहोस्',
     supportCta: 'Platform support गर्नुहोस्',
   },

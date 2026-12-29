@@ -208,14 +208,14 @@ export default function MobileNavbar({
                   className={`${mobileItemClass} text-left text-emerald-50 hover:bg-white/10`}
                   onClick={closeMobileMenu}
                 >
-                  Organization Dashboard
+                  Local Partner Dashboard
                 </Link>
                 <Link
                   href="/organizations/me/subscription"
                   className={`${mobileItemClass} text-left text-emerald-50 hover:bg-white/10`}
                   onClick={closeMobileMenu}
                 >
-                  Organization Subscription
+                  Local Partner Subscription
                 </Link>
               </>
             )}

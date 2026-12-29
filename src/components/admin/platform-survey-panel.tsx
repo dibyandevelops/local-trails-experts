@@ -27,10 +27,10 @@ type SurveyData = {
 };
 
 const labels: Record<string, string> = {
-  rider: 'Rider', guide: 'Guide', organization: 'Organization', exploring: 'Exploring',
+  rider: 'Rider', guide: 'Guide', organization: 'Local Partner', exploring: 'Exploring',
   better_trail_details: 'More trail routes, GPX, and practical details', group_rides: 'Community rides and events',
   guided_rides: 'Bookable guided rides', local_services: 'Local bike shops and services',
-  organization_pages: 'Clubs and organization pages', trail_conditions: 'Trail conditions and safety updates',
+  organization_pages: 'Clubs and Local Partner pages', trail_conditions: 'Trail conditions and safety updates',
   more_nepali_content: 'More Nepali content', easy_social_ride: 'Easy social rides', beginner_skills: 'Beginner or skills rides',
   guided_trail_ride: 'Guided trail rides', multi_day_tour: 'Long or multi-day tours', women_only_ride: 'Women-only rides',
   training_ride: 'Training rides', yes: 'Yes', maybe: 'Maybe', not_now: 'Not right now',
@@ -67,7 +67,7 @@ export default function PlatformSurveyPanel() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Platform survey</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Anonymous feedback from riders, guides, organizations, and visitors.</p>
+          <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Anonymous feedback from riders, guides, Local Partners, and visitors.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading} className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200">Refresh</button>
       </div>
@@ -81,7 +81,7 @@ export default function PlatformSurveyPanel() {
               ['Average rating', data.summary.average_satisfaction ?? '—'],
               ['Riders', data.summary.rider_count],
               ['Guides', data.summary.guide_count],
-              ['Organizations', data.summary.organization_count],
+              ['Local Partners', data.summary.organization_count],
             ].map(([label, value]) => <div key={label} className="rounded-lg bg-gray-50 p-3 dark:bg-slate-900"><p className="text-xs text-gray-500 dark:text-slate-400">{label}</p><p className="mt-1 text-lg font-bold text-gray-900 dark:text-white">{value}</p></div>)}
           </div>
           {data.responses.length === 0 ? <p className="mt-4 rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-slate-900 dark:text-slate-300">No survey responses yet. The anonymous survey is available from the site footer.</p> : (
@@ -92,7 +92,7 @@ export default function PlatformSurveyPanel() {
                   {item.desired_features.length > 0 && <p className="mt-2 text-sm text-gray-700 dark:text-slate-200"><span className="font-medium">Wants more:</span> {list(item.desired_features)}</p>}
                   {item.ride_intent && <p className="mt-1 text-sm text-gray-700 dark:text-slate-200"><span className="font-medium">Join a ride:</span> {labels[item.ride_intent] ?? item.ride_intent}{item.ride_types.length ? ` · ${list(item.ride_types)}` : ''}</p>}
                   {item.guide_listing_intent && <p className="mt-1 text-sm text-gray-700 dark:text-slate-200"><span className="font-medium">Guide listing:</span> {labels[item.guide_listing_intent] ?? item.guide_listing_intent}</p>}
-                  {item.organization_listing_intent && <p className="mt-1 text-sm text-gray-700 dark:text-slate-200"><span className="font-medium">Organization listing:</span> {labels[item.organization_listing_intent] ?? item.organization_listing_intent}</p>}
+                  {item.organization_listing_intent && <p className="mt-1 text-sm text-gray-700 dark:text-slate-200"><span className="font-medium">Local Partner listing:</span> {labels[item.organization_listing_intent] ?? item.organization_listing_intent}</p>}
                   {item.other_feedback && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700 dark:text-slate-200">{item.other_feedback}</p>}
                 </article>
               ))}

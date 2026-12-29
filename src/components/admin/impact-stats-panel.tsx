@@ -30,7 +30,7 @@ export default function ImpactStatsPanel() {
     <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-6">
       <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Impact Snapshot</h2>
       <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-        Aggregate platform metrics for trails, riders, events, organizations, and funding.
+        Aggregate platform metrics for trails, riders, events, Local Partners, and funding.
       </p>
 
       {isLoading && (
@@ -50,7 +50,7 @@ export default function ImpactStatsPanel() {
           <StatCard label="Total Riders" value={data.totalRiders.toLocaleString()} />
           <StatCard label="Total Events" value={data.totalEvents.toLocaleString()} />
           <StatCard label="Upcoming Events" value={data.upcomingEvents.toLocaleString()} />
-          <StatCard label="Active Organizations" value={data.activeOrganizations.toLocaleString()} />
+          <StatCard label="Active Local Partners" value={data.activeOrganizations.toLocaleString()} />
           <StatCard label="Active Campaigns" value={data.activeCampaigns.toLocaleString()} />
           <StatCard
             label="Funded (NPR)"

@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
   title: 'Platform Updates',
   description:
-    'Recent LocoXperts product updates for trails, local guides, organizations, marketplace, events, and support.',
+    'Recent LocoXperts product updates for trails, local guides, Local Partners, marketplace, events, and support.',
   alternates: { canonical: '/updates' },
 };
 
@@ -31,13 +31,13 @@ const updates = [
   },
   {
     date: 'July 2026',
-    title: 'Local guide and organization tools',
+    title: 'Local guide and Local Partner tools',
     summary:
-      'Guides and organizations now have a clearer path to publish trails, host ride programs, manage services, run campaigns, and coordinate local work.',
+      'Guides and Local Partners now have a clearer path to publish trails, host ride programs, manage services, run campaigns, and coordinate local work.',
     href: '/experts/join',
     points: [
       'Local guides can upload their own trails after verification.',
-      'Organizations can host campaigns, services, programs, and updates.',
+      'Local Partners can host campaigns, services, programs, and updates.',
       'Guide registration copy is shorter and more focused on local guide work.',
     ],
   },
@@ -61,7 +61,7 @@ export default function UpdatesPage() {
       <InfoPageHero
         eyebrow="Product updates"
         title="What changed on LocoXperts recently."
-        description="A simple changelog for riders, local guides, organizations, partners, and admins following the platform's progress."
+        description="A simple changelog for riders, local guides, Local Partners, partners, and admins following the platform's progress."
         actions={[
           { label: 'Open marketplace', href: '/marketplace' },
           { label: 'Read help guide', href: '/help', variant: 'secondary' },

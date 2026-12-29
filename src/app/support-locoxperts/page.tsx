@@ -58,7 +58,7 @@ export default function DonatePage() {
           </p>
           <p className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100">
             Trail-building donations are separate. Use campaign pages when you want to support a
-            specific trail or organization.
+            specific trail or Local Partner.
           </p>
           <Link
             href="/campaigns"

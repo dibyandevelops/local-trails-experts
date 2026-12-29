@@ -94,8 +94,8 @@ export default function OrganizationTrailsManagementPanel({ organizationId, init
 
   return (
     <TrailAssociationsSection
-      title="Trails this organization works on"
-      description="Link trails this organization builds, verifies, or maintains. Other organizations can also work on the same trail with their own relationship."
+      title="Trails this Local Partner works on"
+      description="Link trails this Local Partner builds, verifies, or maintains. Other Local Partners can also work on the same trail with their own relationship."
       trails={trails.map((trail) => ({
         id: `${trail.id}:${trail.relation_type}`,
         name: `${trail.name} · ${relationLabels[trail.relation_type]}`,
@@ -151,7 +151,7 @@ export default function OrganizationTrailsManagementPanel({ organizationId, init
               <div>
                 <Dialog.Title className="text-xl font-bold text-gray-950 dark:text-white">Manage trails</Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-                  Search approved trails, choose the organization relationship, and link only trails this team actively builds, verifies, or maintains. A trail can have multiple organizations, but the same organization cannot duplicate the same relationship.
+                  Search approved trails, choose the Local Partner relationship, and link only trails this team actively builds, verifies, or maintains. A trail can have multiple Local Partners, but the same Local Partner cannot duplicate the same relationship.
                 </Dialog.Description>
               </div>
               <Dialog.Close className="rounded-full border border-gray-200 p-2 text-gray-600 dark:border-slate-700 dark:text-slate-300">
@@ -187,7 +187,7 @@ export default function OrganizationTrailsManagementPanel({ organizationId, init
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-gray-500 dark:text-slate-400">
-                  Trails already linked with the selected relationship are hidden. Choose a different relationship if this organization has another role on the same trail.
+                  Trails already linked with the selected relationship are hidden. Choose a different relationship if this Local Partner has another role on the same trail.
                 </p>
                 <button
                   type="button"

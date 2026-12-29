@@ -99,7 +99,7 @@ const adminNavItems: Array<{
     id: 'operations',
     href: '#operations',
     label: 'Operations',
-    description: 'Stores, organizations, campaigns, and trail ops.',
+    description: 'Stores, Local Partners, campaigns, and trail ops.',
   },
   {
     id: 'accounts',
@@ -203,7 +203,7 @@ export default function AdminPage() {
         onOpenChange={(open) => handleSectionToggle('operations', open)}
         eyebrow="Operations area"
         title="Operations"
-        description="Manage stores, organizations, campaigns, trail operations, moderation, and guide payout records."
+        description="Manage stores, Local Partners, campaigns, trail operations, moderation, and guide payout records."
       >
         <PlatformSurveyPanel />
         <GuidedRidePayoutsPanel />

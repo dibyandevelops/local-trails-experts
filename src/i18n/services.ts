@@ -53,7 +53,7 @@ export const servicesCopy: Record<Locale, ServicesCopy> = {
     metadata: {
       title: 'Business IT and Local Cycling Services | LocoXperts',
       description:
-        'Find website development, digital marketing, sales systems, Google Maps setup, IT support, and cycling services from local organizations.',
+        'Find website development, digital marketing, sales systems, Google Maps setup, IT support, and cycling services from Local Partners.',
     },
     hero: {
       eyebrow: 'Local guide services',
@@ -98,13 +98,13 @@ export const servicesCopy: Record<Locale, ServicesCopy> = {
     },
     directory: {
       eyebrow: 'Community directory',
-      title: 'Services from local organizations',
+      title: 'Services from Local Partners',
       description:
-        'Browse published cycling and business service listings from verified organizations.',
+        'Browse published cycling and business service listings from verified Local Partners.',
     },
     search: {
       label: 'Search services',
-      placeholder: 'Search service, location, or organization',
+      placeholder: 'Search service, location, or Local Partner',
       category: 'Service category',
       all: 'All services',
     },
@@ -115,7 +115,7 @@ export const servicesCopy: Record<Locale, ServicesCopy> = {
       contactForPricing: 'Contact for pricing',
       details: 'Details',
       noResults:
-        'No organization service listings match these filters yet. You can contact LocoXperts about the business services above.',
+        'No Local Partner service listings match these filters yet. You can contact LocoXperts about the business services above.',
       error: 'Could not load services. Please try again.',
     },
     booking: {
@@ -124,19 +124,19 @@ export const servicesCopy: Record<Locale, ServicesCopy> = {
       checking: 'Checking your account. Please try again in a second.',
       signIn: 'Create a free account or sign in to request this service.',
       requestError: 'Failed to request booking.',
-      sent: 'Booking request sent. The organization will confirm the schedule.',
+      sent: 'Booking request sent. The Local Partner will confirm the schedule.',
       title: 'Request service',
       description:
         'Ask {organization} about {service}. They will review your preferred schedule and confirm it.',
       accountNotice:
-        'Requesting as {name}. This sends a service request only. Confirmation and payment happen after the organization replies.',
+        'Requesting as {name}. This sends a service request only. Confirmation and payment happen after the Local Partner replies.',
       date: 'Preferred date',
       time: 'Preferred time',
       groupSize: 'Group size',
       phone: 'Phone',
       phonePlaceholder: 'Contact number',
       notes: 'Notes',
-      notesPlaceholder: 'Tell the organization about your group, requirements, or questions.',
+      notesPlaceholder: 'Tell the Local Partner about your group, requirements, or questions.',
       cancel: 'Cancel',
       sending: 'Sending...',
       send: 'Send request',

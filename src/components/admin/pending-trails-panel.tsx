@@ -73,10 +73,10 @@ export default function PendingTrailsPanel() {
         is_primary: true,
       }),
     onSuccess: () => {
-      setTrailModerationMessage('Organization linked to trail successfully.');
+      setTrailModerationMessage('Local Partner linked to trail successfully.');
     },
     onError: () => {
-      setTrailModerationMessage('Unable to link organization to trail.');
+      setTrailModerationMessage('Unable to link Local Partner to trail.');
     },
   });
 
@@ -93,7 +93,7 @@ export default function PendingTrailsPanel() {
     const organizationId = selectedOrgByTrail[trailId];
     const relationType = selectedRelationByTrail[trailId] || 'built_by';
     if (!organizationId) {
-      setTrailModerationMessage('Please select an organization first.');
+      setTrailModerationMessage('Please select a Local Partner first.');
       return;
     }
     await assignOrgMutation.mutateAsync({ trailId, organizationId, relationType });
@@ -216,7 +216,7 @@ export default function PendingTrailsPanel() {
                     }
                     className="rounded-md border border-cyan-300 bg-white px-2 py-1 text-xs text-cyan-900"
                   >
-                    <option value="">Select organization</option>
+                    <option value="">Select Local Partner</option>
                     {organizations.map((org) => (
                       <option key={org.id} value={org.id}>
                         {org.name}

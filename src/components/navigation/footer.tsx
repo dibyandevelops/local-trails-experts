@@ -31,7 +31,7 @@ const FEATURE_LINKS = [
   { label: 'Ride notes', href: '/ride-notes' },
   { label: 'Events', href: '/events' },
   { label: 'Guide directory', href: '/experts' },
-  { label: 'Organizations', href: '/organizations' },
+  { label: 'Local Partners', href: '/organizations' },
   { label: 'Partner plan', href: '/organizations/subscription' },
   { label: 'Campaigns', href: '/campaigns' },
   { label: 'Cycle hubs', href: '/store-locator' },
@@ -100,7 +100,7 @@ export default function Footer({ initialUser = null }: { initialUser?: User | nu
         <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-gray-950 dark:text-white">Help shape LocoXperts</p>
-            <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">Share what riders, guides, and local organizations need in a one-minute anonymous survey.</p>
+            <p className="mt-1 text-xs text-gray-600 dark:text-slate-300">Share what riders, guides, and Local Partners need in a one-minute anonymous survey.</p>
           </div>
           <button type="button" onClick={() => setPlatformSurveyOpen(true)} className="min-h-10 shrink-0 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-lime-300 dark:text-emerald-950 dark:hover:bg-lime-200">
             Take the survey

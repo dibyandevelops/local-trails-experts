@@ -222,7 +222,7 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
                 <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600">
                   {role === 'expert' && (
                     <div className="col-span-2">
-                      <p className="text-[11px] font-semibold uppercase text-gray-400">Organization</p>
+                      <p className="text-[11px] font-semibold uppercase text-gray-400">Local Partner</p>
                       <GuideOrganizations user={user} />
                     </div>
                   )}
@@ -257,7 +257,7 @@ export default function UsersPanel({ role, title, description }: UsersPanelProps
               <thead className="text-xs uppercase text-gray-500">
                 <tr>
                   <th className="px-3 py-2">{role === 'expert' ? 'Guide' : 'Participant'}</th>
-                  {role === 'expert' && <th className="px-3 py-2">Organization</th>}
+                  {role === 'expert' && <th className="px-3 py-2">Local Partner</th>}
                   <th className="px-3 py-2">City</th>
                   <th className="px-3 py-2">Sports</th>
                   <th className="px-3 py-2">Phone</th>

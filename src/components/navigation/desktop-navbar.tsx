@@ -295,7 +295,7 @@ export default function DesktopNavbar({
                       href="/organizations/me"
                       className={`block text-emerald-50 hover:bg-white/10 data-[highlighted]:bg-white/10 ${dropdownItemClass}`}
                     >
-                      Organization Dashboard
+                      Local Partner Dashboard
                     </Link>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
@@ -303,7 +303,7 @@ export default function DesktopNavbar({
                       href="/organizations/me/subscription"
                       className={`block text-emerald-50 hover:bg-white/10 data-[highlighted]:bg-white/10 ${dropdownItemClass}`}
                     >
-                      Organization Subscription
+                      Local Partner Subscription
                     </Link>
                   </DropdownMenu.Item>
                 </>

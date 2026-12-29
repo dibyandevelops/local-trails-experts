@@ -137,7 +137,7 @@ export default function ServiceBookingButton({
             target="_blank"
             rel="noreferrer noopener"
             aria-label={interpolate(copy.whatsappLabel, {
-              organization: organizationName || (locale === 'ne' ? 'संस्था' : 'the organization'),
+              organization: organizationName || (locale === 'ne' ? 'संस्था' : 'the Local Partner'),
               service: serviceTitle,
             })}
             className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/70"
@@ -164,7 +164,7 @@ export default function ServiceBookingButton({
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                   {interpolate(copy.description, {
-                    organization: organizationName || (locale === 'ne' ? 'संस्था' : 'the organization'),
+                    organization: organizationName || (locale === 'ne' ? 'संस्था' : 'the Local Partner'),
                     service: serviceTitle,
                   })}
                 </Dialog.Description>

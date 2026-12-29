@@ -171,7 +171,7 @@ export default function OrganizationCampaignsManagementPanel({
       </div>
       {!canCreateRevenueFeatures && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/35 dark:text-amber-100">
-          Campaign publishing is available after the organization is verified and subscribed.{' '}
+          Campaign publishing is available after the Local Partner is verified and subscribed.{' '}
           <Link href="/organizations/subscription" className="font-bold underline underline-offset-2">
             View the Partner Plan
           </Link>
@@ -199,7 +199,7 @@ export default function OrganizationCampaignsManagementPanel({
               {campaigns.map((campaign) => (
                 <tr key={campaign.id}>
                   <td className="px-3 py-3 font-semibold text-gray-900 dark:text-white">{campaign.title}</td>
-                  <td className="px-3 py-3 text-gray-600 dark:text-slate-300">{campaign.trail_name || 'Organization-wide'}</td>
+                  <td className="px-3 py-3 text-gray-600 dark:text-slate-300">{campaign.trail_name || 'Network-wide'}</td>
                   <td className="px-3 py-3 text-gray-600 dark:text-slate-300">
                     NPR {Number(campaign.raised_amount_npr || 0).toLocaleString()} / {Number(campaign.target_amount_npr).toLocaleString()}
                   </td>
@@ -259,7 +259,7 @@ export default function OrganizationCampaignsManagementPanel({
                   options={trailOptions}
                   placeholder="Search linked trails"
                   emptyMessage="No linked trails match that search."
-                  helperText="Pick a linked trail when the campaign funds work on a specific route. Leave empty for organization-wide campaigns."
+                  helperText="Pick a linked trail when the campaign funds work on a specific route. Leave empty for network-wide campaigns."
                   onQueryChange={setTrailQuery}
                   onChange={(trail) => {
                     setSelectedTrail(trail);

@@ -13,7 +13,7 @@ import { homeCopy } from '@/i18n/home';
 export const metadata: Metadata = {
   title: 'Kathmandu MTB Trails, Local Guides & Ride Support',
   description:
-    'Find Kathmandu and Nepal MTB trails, local guides, ride support, organizations, campaigns, and bike services in one place.',
+    'Find Kathmandu and Nepal MTB trails, local guides, ride support, Local Partners, campaigns, and bike services in one place.',
   keywords: [
     'Kathmandu MTB trails',
     'best MTB trails in Nepal',
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Kathmandu MTB Trails, Local Guides & Ride Support',
     description:
-      'Find Kathmandu and Nepal MTB trails, local guides, ride support, organizations, campaigns, and bike services in one place.',
+      'Find Kathmandu and Nepal MTB trails, local guides, ride support, Local Partners, campaigns, and bike services in one place.',
     url: '/home',
     type: 'website',
     images: [{ url: absoluteUrl(DEFAULT_OG_IMAGE_PATH), width: 1200, height: 630, alt: SITE_NAME }],
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Kathmandu MTB Trails, Local Guides & Ride Support',
     description:
-      'Find Kathmandu and Nepal MTB trails, local guides, ride support, organizations, campaigns, and bike services in one place.',
+      'Find Kathmandu and Nepal MTB trails, local guides, ride support, Local Partners, campaigns, and bike services in one place.',
     images: [absoluteUrl(DEFAULT_OG_IMAGE_PATH)],
   },
 };

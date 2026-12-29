@@ -28,7 +28,7 @@ const faqGroups: Array<{ title: string; items: FaqItem[] }> = [
       {
         question: 'How are hazards or safety updates handled?',
         answer:
-          'Admins and authorized organization users can publish trail updates. Active alerts are surfaced on relevant trail pages so riders can make better decisions.',
+          'Admins and authorized Local Partner users can publish trail updates. Active alerts are surfaced on relevant trail pages so riders can make better decisions.',
       },
     ],
   },
@@ -53,7 +53,7 @@ const faqGroups: Array<{ title: string; items: FaqItem[] }> = [
     ],
   },
   {
-    title: 'Guides and organizations',
+    title: 'Guides and Local Partners',
     items: [
       {
         question: 'How do guides get verified?',
@@ -61,24 +61,24 @@ const faqGroups: Array<{ title: string; items: FaqItem[] }> = [
           'Guides submit profile and application details. Admin reviews the information and may request more context before approval.',
       },
       {
-        question: 'Do I need an organization to become a guide?',
+        question: 'Do I need a Local Partner profile to become a guide?',
         answer:
-          'No. You can start with an individual guide profile. Creating an organization is optional after your guide account is verified.',
+          'No. You can start with an individual guide profile. Creating a Local Partner profile is optional after your guide account is verified.',
       },
       {
-        question: 'When can I create an organization?',
+        question: 'When can I create a Local Partner profile?',
         answer:
-          'After admin verification, a guide may create and own one organization, then invite other verified guides to help manage it.',
+          'After admin verification, a guide may create and own one Local Partner profile, then invite other verified guides to help manage it.',
       },
       {
-        question: 'What can organizations manage?',
+        question: 'What can Local Partners manage?',
         answer:
-          'Organizations provide a shared workspace for members, linked trails, ride programs, local services, campaigns, updates, and trail work.',
+          'Local Partners provide a shared workspace for members, linked trails, ride programs, local services, campaigns, updates, and trail work.',
       },
       {
         question: 'Can I charge for events or services?',
         answer:
-          'Verified guides can set a fee for hosted events, and organizations can publish priced programs and services. Results depend on rider interest and bookings.',
+          'Verified guides can set a fee for hosted events, and Local Partners can publish priced programs and services. Results depend on rider interest and bookings.',
       },
       {
         question: 'Can shops and partners be listed?',
@@ -146,7 +146,7 @@ export default function FaqPage() {
       <InfoPageHero
         eyebrow="Help center"
         title="Quick answers before you ride, book, or contribute."
-        description="A compact guide to the most common questions about trails, ride support, events, guides, organizations, safety, and privacy."
+        description="A compact guide to the most common questions about trails, ride support, events, guides, Local Partners, safety, and privacy."
         actions={[
           { label: 'Browse trails', href: '/trails' },
           { label: 'Read safety policy', href: '/safety', variant: 'secondary' },

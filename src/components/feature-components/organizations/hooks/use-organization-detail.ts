@@ -152,7 +152,7 @@ async function fetchOrganizationDetail(slug: string): Promise<OrganizationDetail
   const response = await fetch(`/api/organizations/${encodeURIComponent(slug)}?detail=true`);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new OrganizationDetailRequestError(data?.error || 'Failed to load organization', response.status);
+    throw new OrganizationDetailRequestError(data?.error || 'Failed to load Local Partner', response.status);
   }
   return data;
 }

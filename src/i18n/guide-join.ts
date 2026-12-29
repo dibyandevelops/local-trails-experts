@@ -60,8 +60,8 @@ export const guideJoinCopy: Record<Locale, GuideJoinCopy> = {
     },
     verified: {
       title: 'You are already a verified guide',
-      body: 'Manage your guide profile from the dashboard, or create an organization for programs, services, campaigns, and trail work.',
-      action: 'Create organization',
+      body: 'Manage your guide profile from the dashboard, or create a Local Partner profile for programs, services, campaigns, and trail work.',
+      action: 'Create Local Partner',
     },
     admin: {
       title: 'Use a participant account to apply',
@@ -72,7 +72,7 @@ export const guideJoinCopy: Record<Locale, GuideJoinCopy> = {
       eyebrow: 'Local guides',
       title: 'Become a local guide',
       description: 'Share trail knowledge, guide riders, coach skills, or host local rides around Nepal.',
-      opportunity: 'Once verified, you can upload trails you know, host free or paid events, or create an organization for campaigns, services, and ride programs.',
+      opportunity: 'Once verified, you can upload trails you know, host free or paid events, or create a Local Partner profile for campaigns, services, and ride programs.',
     },
     form: {
       existingTitle: 'Apply with this account',
@@ -118,7 +118,7 @@ export const guideJoinCopy: Record<Locale, GuideJoinCopy> = {
     afterItems: [
       'Complete any requested verification details.',
       'We review and publish approved profiles.',
-      'Upload trails, host rides, respond to requests, or build an organization.',
+      'Upload trails, host rides, respond to requests, or create a Local Partner profile.',
     ],
     sportLabels: {},
     acceptTermsError: 'Please accept the terms and privacy policy.',

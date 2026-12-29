@@ -31,7 +31,7 @@ const initialAnswers: SurveyAnswers = {
 const roleOptions: Array<{ value: AudienceRole; label: string }> = [
   { value: 'rider', label: 'I ride or want to ride' },
   { value: 'guide', label: 'I guide rides' },
-  { value: 'organization', label: 'I represent a shop, club, or organization' },
+  { value: 'organization', label: 'I represent a shop, club, or Local Partner' },
   { value: 'exploring', label: 'Just exploring' },
 ];
 
@@ -40,7 +40,7 @@ const featureOptions = [
   { value: 'group_rides', label: 'More community rides and events' },
   { value: 'guided_rides', label: 'More bookable guided rides' },
   { value: 'local_services', label: 'More local bike shops and services' },
-  { value: 'organization_pages', label: 'More clubs and organization pages' },
+  { value: 'organization_pages', label: 'More clubs and Local Partner pages' },
   { value: 'trail_conditions', label: 'Trail conditions and safety updates' },
   { value: 'more_nepali_content', label: 'More content in Nepali' },
 ];
@@ -155,7 +155,7 @@ export default function PlatformSurveyModal({
 
           {sent ? (
             <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100">
-              Thanks for helping us understand what riders, guides, and organizations need.
+              Thanks for helping us understand what riders, guides, and Local Partners need.
               <button type="button" onClick={() => onOpenChange(false)} className="mt-3 block font-bold underline underline-offset-2">Close</button>
             </div>
           ) : (
@@ -226,7 +226,7 @@ export default function PlatformSurveyModal({
 
               {answers.audience_roles.includes('organization') && (
                 <fieldset>
-                  <legend className="text-sm font-semibold text-gray-900 dark:text-white">Would your shop, club, or organization register on LocoXperts?</legend>
+                  <legend className="text-sm font-semibold text-gray-900 dark:text-white">Would your shop, club, or Local Partner register on LocoXperts?</legend>
                   <IntentChoices name="organization_listing_intent" value={answers.organization_listing_intent} onChange={(organization_listing_intent) => setAnswers((current) => ({ ...current, organization_listing_intent }))} />
                 </fieldset>
               )}
